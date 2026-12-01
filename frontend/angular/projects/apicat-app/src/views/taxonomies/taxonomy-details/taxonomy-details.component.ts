@@ -33,6 +33,7 @@ import { Taxonomy } from './taxonomy';
 import * as _ from 'lodash';
 
 import { CommonModule } from '@angular/common';
+import { AuthenticationService } from '@app/services/authentication.service';
 
 @Component({
   selector: 'app-taxonomy-details',
@@ -90,9 +91,15 @@ export class TaxonomyDetailsComponent implements OnInit, OnChanges, OnDestroy {
     public eventsManagerService: EventsManagerService,
     public apiService: OpenAPIService,
     public utils: UtilService,
-    private navigationService: NavigationService
+    private navigationService: NavigationService,
+    private readonly authenticationService: AuthenticationService
   ) {
     this.appConfig = this.configService.getConfiguration();
+  }
+
+  /** Catalogo in sola lettura per l'utente corrente. */
+  get _solaLettura(): boolean {
+    return this.authenticationService.isSolaLettura();
   }
 
   ngOnInit() {

@@ -2279,6 +2279,7 @@ export class AdesioneConfigurazioniComponent implements OnInit, AfterContentChec
     }
 
     _isModifiableMapper = (item: any = null): boolean => {
+        if (this.authenticationService.isSolaLettura()) { return false; }
         if (this._grant) {
             if ((this.environmentId === 'collaudo') && (this._grant.collaudo === RightsEnum.Scrittura)) {
                 return true;

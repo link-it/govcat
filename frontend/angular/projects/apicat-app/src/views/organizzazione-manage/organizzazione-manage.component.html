@@ -45,7 +45,7 @@
         @if (organizzazione.descrizione) {
           <p class="text-muted mb-0">{{ organizzazione.descrizione }}</p>
         }
-        @if (canManage()) {
+        @if (canModify()) {
           <small class="text-muted d-flex align-items-center mt-2">
             <i class="bi bi-info-circle me-2"></i>
             <span>{{ 'APP.ORGANIZATION_MANAGE.HelpText' | translate }}</span>
@@ -113,7 +113,7 @@
         [disabled]="_spin"
         (onAction)="refresh()">
       </lnk-button>
-      @if (canManage()) {
+      @if (canModify()) {
         @if (_activeTab === 'utenti') {
           <lnk-button
             [label]="'APP.UTENTI_ORG.BUTTON.Add'"
@@ -216,7 +216,7 @@
                 [config]="utentiConfig"
                 [hasLink]="canManage()"
                 [linkRoute]="false"
-                [hasAction]="canManage()"
+                [hasAction]="canModify()"
                 [iconAction]="'trash text-danger'"
                 [actionTooltip]="'APP.UTENTI_ORG.BUTTON.Remove' | translate"
                 (itemClick)="openUserDetail(item)"
@@ -251,7 +251,7 @@
                 [config]="dominiConfig"
                 [hasLink]="canManage()"
                 [linkRoute]="false"
-                [hasAction]="canManage()"
+                [hasAction]="canModify()"
                 [iconAction]="'trash text-danger'"
                 [actionTooltip]="'APP.DOMINI.BUTTON.Remove' | translate"
                 (itemClick)="openEditDominio(item)"

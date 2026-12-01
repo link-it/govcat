@@ -67,6 +67,7 @@ export class ServizioRateLimitingRiepilogoComponent implements OnChanges {
     @Input() ruoli: string[] | null = null;
     /** Dati di esempio al posto di quote e fruitori reali; le modifiche restano locali. */
     @Input() mock: boolean = false;
+    @Input() modificabile: boolean = true;
 
     _fruitoriMock: ItemRateLimitingFruitore[] | null = null;
 

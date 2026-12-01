@@ -29,7 +29,7 @@
         </button>
       </div>
     }
-    @if (_canEditDominio) {
+    @if (_canVedereReferenti) {
       <div class="nav-controls">
         @if (!_spin && !_isEdit) {
           <div class="position-relative me-2">
@@ -39,7 +39,7 @@
             </button>
           </div>
         }
-        @if (!_isEdit && !_spin) {
+        @if (_canEditDominio && !_isEdit && !_spin) {
           <div class="position-relative">
             <button aria-label="Modifica" aria-expanded="false" type="button" class="btn btn-default btn-md gl-button btn-icon" [tooltip]="'APP.TOOLTIP.EditDominio' | translate" (click)="_editDominio()">
               <i class="bi bi-pencil"></i>

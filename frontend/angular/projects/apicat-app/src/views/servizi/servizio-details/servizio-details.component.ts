@@ -508,6 +508,8 @@ export class ServizioDetailsComponent implements OnInit, OnChanges, AfterContent
             const _canJoin = this._canJoin();
             switch (item.action) {
                 case 'join_service':
+                    _enabled = _canJoin && !this.authenticationService.isSolaLettura();
+                break;
                 case 'download_service':
                     _enabled = _canJoin;
                 break;
@@ -966,7 +968,7 @@ export class ServizioDetailsComponent implements OnInit, OnChanges, AfterContent
                             } else {
                                 this.router.navigate(['servizi', this.data.id_servizio, 'view']);
                             }
-                            this._showDeleteActions = this.data.eliminabile || false;
+                            this._showDeleteActions = (this.data.eliminabile || false) && !this.authenticationService.isSolaLettura();
                         },
                         error: (error: any) => {
                             Tools.OnError(error);

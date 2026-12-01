@@ -64,6 +64,7 @@ describe('ClientDetailsComponent', () => {
       download: vi.fn().mockReturnValue(of({ body: new Blob() }))
     };
     mockAuthenticationService = {
+      isSolaLettura: vi.fn().mockReturnValue(false),
       _getConfigModule: vi.fn((module: string) => {
         if (module === 'servizio') return { api: { auth_type: [{ type: 'https' }], abilitato: true }, generico: { abilitato: false } };
         if (module === 'monitoraggio') return { abilitato: false, verifiche_abilitate: false };

@@ -531,6 +531,7 @@ export class ServizioComponentiComponent implements OnInit, AfterContentChecked,
   }
 
   _canAddMapper = (): boolean => {
+    if (this.authenticationService.isSolaLettura()) { return false; }
     const _cnm = this.authenticationService._getClassesNotModifiable('servizio', 'servizio', this.service?.stato);
     const _lstPerm = [];
     if (_.indexOf(_cnm, 'referente') === -1) {

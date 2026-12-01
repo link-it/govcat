@@ -168,14 +168,23 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       senza il permesso BE globale sul menu `domini`). */
   get _canEditDominio(): boolean {
     if (this.authenticationService.hasPermission('domini', 'edit')) { return true; }
-    if (this._fromOrgManage) {
-      const orgRole = this.authenticationService.getCurrentOrganizationRole();
-      if (orgRole === 'amministratore_organizzazione') { return true; }
-    }
+    if (this.authenticationService.isSolaLettura()) { return false; }
+    if (this._isAmministratoreDaGestione) { return true; }
     if (this._fromReferente) {
       return this.authenticationService.canEditDominioReferente(this.dominio, this._referentiDominio);
     }
     return false;
+  }
+
+  /** Con il catalogo in sola lettura i referenti restano consultabili da chi potrebbe gestire il dominio. */
+  get _canVedereReferenti(): boolean {
+    if (this._canEditDominio) { return true; }
+    return this.authenticationService.isSolaLettura()
+      && (this.authenticationService.hasPermission('domini', 'view') || this._isAmministratoreDaGestione || this._fromReferente);
+  }
+
+  private get _isAmministratoreDaGestione(): boolean {
+    return this._fromOrgManage && this.authenticationService.getCurrentOrganizationRole() === 'amministratore_organizzazione';
   }
 
   /** Eliminazione esclusa per il referente (resta ad amministratore e gestore). */

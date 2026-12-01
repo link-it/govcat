@@ -49,7 +49,7 @@ describe('ClientsComponent', () => {
     component = new ClientsComponent(
       mockRouter, mockConfigService, mockTools,
       mockEventsManager, mockApiService, mockUtils,
-      mockNavigationService
+      mockNavigationService, { isSolaLettura: () => false } as any
     );
   });
 

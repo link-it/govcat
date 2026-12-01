@@ -43,41 +43,43 @@
             [routerLink]="['adesioni']">
             {{ 'APP.CLIENT.BUTTON.Adesioni' | translate }}
           </button>
-          <div class="dropdown b-dropdown gl-new-dropdown btn-group me-2" id="status_change">
-            <button aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle  dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" id="another_actions">
-              <i class="bi bi-node-plus"></i> <span class="ms-2">{{ 'APP.CLIENT.BUTTON.ChangeStatus' | translate}}</span>
-            </button>
-            <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
-              <div class="gl-new-dropdown-inner">
-                <ul class="gl-new-dropdown-contents" aria-labelledby="sort_toggle">
-                  @if (client?.stato != _statoEnum[0]) {
-                    <li class="gl-new-dropdown-item">
-                      <button type="button" class="dropdown-item" (click)="_onStatusChange(_statoEnum[0])">
-                        <div class="gl-new-dropdown-item-text-wrapper">
-                          <p class="gl-new-dropdown-item-text-primary">{{ 'APP.CLIENT.LABEL.NotConfigured' | translate }}</p>
-                        </div>
-                      </button>
-                    </li>
-                  }
-                  @if (client?.stato != _statoEnum[1]) {
-                    <li class="gl-new-dropdown-item">
-                      <button type="button" class="dropdown-item" (click)="_onStatusChange(_statoEnum[1])">
-                        <div class="gl-new-dropdown-item-text-wrapper">
-                          <p class="gl-new-dropdown-item-text-primary">{{ 'APP.CLIENT.LABEL.Configured' | translate }}</p>
-                        </div>
-                      </button>
-                    </li>
-                  }
-                </ul>
+          @if (!_solaLettura) {
+            <div class="dropdown b-dropdown gl-new-dropdown btn-group me-2" id="status_change">
+              <button aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle  dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" id="another_actions">
+                <i class="bi bi-node-plus"></i> <span class="ms-2">{{ 'APP.CLIENT.BUTTON.ChangeStatus' | translate}}</span>
+              </button>
+              <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
+                <div class="gl-new-dropdown-inner">
+                  <ul class="gl-new-dropdown-contents" aria-labelledby="sort_toggle">
+                    @if (client?.stato != _statoEnum[0]) {
+                      <li class="gl-new-dropdown-item">
+                        <button type="button" class="dropdown-item" (click)="_onStatusChange(_statoEnum[0])">
+                          <div class="gl-new-dropdown-item-text-wrapper">
+                            <p class="gl-new-dropdown-item-text-primary">{{ 'APP.CLIENT.LABEL.NotConfigured' | translate }}</p>
+                          </div>
+                        </button>
+                      </li>
+                    }
+                    @if (client?.stato != _statoEnum[1]) {
+                      <li class="gl-new-dropdown-item">
+                        <button type="button" class="dropdown-item" (click)="_onStatusChange(_statoEnum[1])">
+                          <div class="gl-new-dropdown-item-text-wrapper">
+                            <p class="gl-new-dropdown-item-text-primary">{{ 'APP.CLIENT.LABEL.Configured' | translate }}</p>
+                          </div>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                </div>
               </div>
             </div>
-          </div>
-          <button aria-expanded="false" type="button" class="btn btn-default btn-md gl-button btn-icon" [tooltip]="'APP.TOOLTIP.EditClient' | translate" [attr.aria-label]="'APP.TOOLTIP.EditClient' | translate" (click)="_editClient()">
-            <i class="bi bi-pencil" aria-hidden="true"></i>
-          </button>
+            <button aria-expanded="false" type="button" class="btn btn-default btn-md gl-button btn-icon" [tooltip]="'APP.TOOLTIP.EditClient' | translate" [attr.aria-label]="'APP.TOOLTIP.EditClient' | translate" (click)="_editClient()">
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+            </button>
+          }
         </div>
       }
-      @if (!_isEdit && !_spin) {
+      @if (!_isEdit && !_spin && !_solaLettura) {
         <div class="btn-group- ms-1">
           <div class="dropdown b-dropdown gl-new-dropdown btn-group">
             <button aria-label="Altre azioni" aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle btn-default-tertiary dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" id="other_actions">

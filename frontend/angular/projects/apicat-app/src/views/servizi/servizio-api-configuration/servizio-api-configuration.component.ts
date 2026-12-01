@@ -1105,6 +1105,7 @@ export class ServizioApiConfigurationComponent implements OnInit, OnDestroy, Aft
 
   _canEditMapper = (): boolean => {
     if (this.authenticationService.isGestore(this._grant?.ruoli)) { return true; }
+    if (this.authenticationService.isSolaLettura()) { return false; }
     const mandatoryClasses: string[] = this.authenticationService._getClassesMandatory('servizio', 'api', this.service?.stato || '');
     return !mandatoryClasses.some((item: string) => item === this.environmentId);
   }

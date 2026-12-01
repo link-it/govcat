@@ -21,6 +21,7 @@ import { Routes } from '@angular/router';
 import { OrganizzazioneManageComponent } from './organizzazione-manage.component';
 import { DominioDetailsComponent } from '../domini/dominio-details/dominio-details.component';
 import { UtenteDetailsComponent } from '../utenti/utente-details/utente-details.component';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const ORGANIZZAZIONE_MANAGE_ROUTES: Routes = [
   {
@@ -35,8 +36,9 @@ export const ORGANIZZAZIONE_MANAGE_ROUTES: Routes = [
   // e navigazione di ritorno (back -> `/organizzazione-manage/:id`).
   {
     path: ':id/domini/new',
+    canActivate: [solaLetturaGuard],
     component: DominioDetailsComponent,
-    data: { title: 'Nuovo dominio', fromOrgManage: true }
+    data: { title: 'Nuovo dominio', fromOrgManage: true, solaLetturaRedirect: ['/organizzazione-manage', ':id'] }
   },
   {
     path: ':id/domini/:idDominio',

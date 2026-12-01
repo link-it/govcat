@@ -21,6 +21,7 @@ import { Routes } from '@angular/router';
 import { SoggettiComponent } from './soggetti.component';
 import { SoggettoDetailsComponent } from './soggetti-details/soggetto-details.component';
 import { funzioneMonitoraggioGuard } from '../../guard/funzione-monitoraggio.guard';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const SOGGETTI_ROUTES: Routes = [
   {
@@ -33,7 +34,8 @@ export const SOGGETTI_ROUTES: Routes = [
       },
       {
         path: ':id',
-        data: { breadcrumb: ':id' },
+        canActivate: [solaLetturaGuard],
+        data: { breadcrumb: ':id', solaLetturaNuovo: 'id', solaLetturaRedirect: ['/soggetti'] },
         component: SoggettoDetailsComponent
       },
       {

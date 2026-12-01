@@ -31,6 +31,7 @@ import { NavigationService } from '@app/services/navigation.service';
 import { Page } from '../../models/page';
 
 import { CommonModule } from '@angular/common';
+import { AuthenticationService } from '@app/services/authentication.service';
 
 @Component({
   selector: 'app-taxonomies',
@@ -98,11 +99,17 @@ export class TaxonomiesComponent implements OnInit, OnDestroy {
     public tools: Tools,
     public apiService: OpenAPIService,
     private utils: UtilService,
-    private navigationService: NavigationService
+    private navigationService: NavigationService,
+    private readonly authenticationService: AuthenticationService
   ) {
     this.config = this.configService.getConfiguration();
 
     this._initSearchForm();
+  }
+
+  /** Catalogo in sola lettura per l'utente corrente. */
+  get _solaLettura(): boolean {
+    return this.authenticationService.isSolaLettura();
   }
 
   ngOnInit() {

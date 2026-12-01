@@ -36,6 +36,7 @@ import { CardType } from '@app/lib/ui/card/card.component';
 
 import { CommonModule } from '@angular/common';
 import { TreeViewCategoryComponent } from '@app/components/tree-view-category/tree-view-category.component';
+import { AuthenticationService } from '@app/services/authentication.service';
 
 @Component({
   selector: 'app-taxonomy-categories',
@@ -130,7 +131,8 @@ export class TaxonomyCategoriesComponent implements OnInit, AfterViewInit, After
     public tools: Tools,
     private eventsManagerService: EventsManagerService,
     public apiService: OpenAPIService,
-    public utils: UtilService
+    public utils: UtilService,
+    private readonly authenticationService: AuthenticationService
   ) {
     this.config = this.configService.getConfiguration();
     this.apiUrl = this.config.AppConfig.GOVAPI.HOST;
@@ -138,6 +140,11 @@ export class TaxonomyCategoriesComponent implements OnInit, AfterViewInit, After
     this.taxonomy = _state?.taxonomy || null;
 
     this._initSearchForm();
+  }
+
+  /** Catalogo in sola lettura per l'utente corrente. */
+  get _solaLettura(): boolean {
+    return this.authenticationService.isSolaLettura();
   }
 
   @HostListener('window:resize') _onResize() {

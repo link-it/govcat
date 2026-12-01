@@ -49,6 +49,7 @@ describe('ServizioApiSubscribersComponent', () => {
   } as any;
 
   const mockAuthenticationService = {
+    isSolaLettura: vi.fn().mockReturnValue(false),
     isAnonymous: vi.fn().mockReturnValue(false),
     hasPermission: vi.fn().mockReturnValue(true),
     _getConfigModule: vi.fn().mockReturnValue({})

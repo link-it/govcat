@@ -529,6 +529,23 @@ export class AuthenticationService {
     return false;
   }
 
+  /**
+   * Opzione del catalogo in sola lettura: vale `generale.sola_lettura` del config remoto
+   * se presente, altrimenti `AppConfig.SolaLettura`.
+   */
+  isCatalogoSolaLettura(configurazione: any = Tools.Configurazione): boolean {
+    const _remoto = configurazione?.generale?.sola_lettura;
+    if (typeof _remoto === 'boolean') {
+      return _remoto;
+    }
+    return this.appConfig?.SolaLettura === true;
+  }
+
+  /** Catalogo in sola lettura per l'utente corrente: si applica a tutti tranne il gestore. */
+  isSolaLettura(configurazione: any = Tools.Configurazione): boolean {
+    return this.isCatalogoSolaLettura(configurazione) && !this.isGestore();
+  }
+
   isAdmin() {
     if (this.currentSession) {
       return (this.currentSession.roles.includes('apicat_adm'));
@@ -630,6 +647,7 @@ export class AuthenticationService {
 
   canAdd(module: string, state: string, grant: string[] = []) {
     if (this.isGestore(grant)) { return true; }
+    if (this.isSolaLettura()) { return false; }
     if (state) {
       const _wfcs = this._getWorkflowCambiStato(module, state);
       // Le classi `api` e `comunicazioni` hanno permessi propri: vedi `canManageApi` e `canSendComunicazioni`.
@@ -646,6 +664,7 @@ export class AuthenticationService {
    */
   canSendComunicazioni(grant: Grant | null, fallback: boolean): boolean {
     if (this.isGestore(grant?.ruoli || [])) { return true; }
+    if (this.isSolaLettura()) { return false; }
     if (!grant?.comunicazioni) { return fallback; }
     return grant.comunicazioni === RightsEnum.Scrittura;
   }
@@ -653,11 +672,13 @@ export class AuthenticationService {
   /** Creazione, eliminazione e modifica dell'identificativo delle API del servizio. */
   canManageApi(grant: Grant | null) {
     if (this.isGestore(grant?.ruoli || [])) { return true; }
+    if (this.isSolaLettura()) { return false; }
     return grant?.api === RightsEnum.Scrittura;
   }
 
   canEdit(module: string, submodule: string, state: string, grant: string[] = []) {
     if (this.isGestore(grant)) { return true; }
+    if (this.isSolaLettura()) { return false; }
     if (!state) { return false; }
     if (state === 'archiviato') { return false; }
 
@@ -731,6 +752,7 @@ export class AuthenticationService {
 
   canEditField(module: string, submodule: string, state: string, field: string, grant: string[] = []) {
     if (this.isGestore(grant)) { return true; }
+    if (this.isSolaLettura()) { return false; }
     if (state) {
       const _wfcs = this._getWorkflowCambiStato(module, state);
       const _ssra = (_wfcs?.stato_successivo) ? _wfcs.stato_successivo.ruoli_abilitati : [];
@@ -759,6 +781,7 @@ export class AuthenticationService {
   }
 
   canChangeStatus(module: string, state: string, type: string, grant: string[] = [], currentStatus: string = '', requiredProfiles: string[] = []) {
+    if (this.isSolaLettura()) { return false; }
     const _wfcs = this._getWorkflowCambiStato(module, state);
     const _entry = _wfcs?.[type];
     let _ss: string[] = [];
@@ -835,6 +858,7 @@ export class AuthenticationService {
   canArchiviare(module: string, state: string, grant: string[] = []): boolean {
     // Se è gestore, può sempre archiviare
     if (this.isGestore(grant)) { return true; }
+    if (this.isSolaLettura()) { return false; }
 
     // Altrimenti verifica la configurazione
     const _wfcs = this._getWorkflowCambiStato(module, state);
@@ -861,11 +885,13 @@ export class AuthenticationService {
   tipologieAllegatoScrivibili(grant: Grant | null | undefined): string[] {
     const _tipologie: string[] = ['generico', 'specifica'];
     if (this.isGestore(grant?.ruoli || [])) { return _tipologie; }
+    if (this.isSolaLettura()) { return []; }
     return _tipologie.filter((t: string) => (grant as any)?.[t] === RightsEnum.Scrittura);
   }
 
   canTypeAttachment(module: string, state: string, type: string, grant: string[] = []) {
     if (this.isGestore(grant)) { return true; }
+    if (this.isSolaLettura()) { return false; }
     if (state && type) {
       const _wfcs = this._getWorkflowCambiStato(module, state);
       const _dnm = (_wfcs?.dati_non_modificabili) ? _wfcs.dati_non_modificabili : [];
@@ -968,6 +994,7 @@ export class AuthenticationService {
   }
 
   _isDatoSempreModificabile(module: string, classeDato: string, grant: string[] = []): boolean {
+    if (this.isSolaLettura()) { return false; }
     const _config = this._getConfigModule(module);
     const _datiSempreModificabili = _config?.dati_sempre_modificabili || [];
     const _entry = _datiSempreModificabili.find((item: any) => item.classe_dato === classeDato);
@@ -1048,7 +1075,8 @@ export class AuthenticationService {
     const ruoli = this._effectiveRoles();
     const permessi = configurazione ? (configurazione['amministrazione'] || {}) : {};
 
-    return this.permessiService.verificaPermessi(ruoli, menu, permessi);
+    const _permessi = this.permessiService.verificaPermessi(ruoli, menu, permessi);
+    return this.isSolaLettura() ? { ..._permessi, canWrite: false } : _permessi;
   }
 
   /**
@@ -1076,7 +1104,9 @@ export class AuthenticationService {
    * (il ruolo per-org gia' implica la competenza operativa).
    */
   canCreateServizio(): boolean {
-    if (this.isGestore() || this.isCoordinatore()) { return true; }
+    if (this.isGestore()) { return true; }
+    if (this.isSolaLettura()) { return false; }
+    if (this.isCoordinatore()) { return true; }
     return !!this.getCurrentOrganizationRole();
   }
 
@@ -1086,7 +1116,9 @@ export class AuthenticationService {
    * sessione ha il flag `aderente`.
    */
   canCreateAdesione(): boolean {
-    if (this.isGestore() || this.isCoordinatore()) { return true; }
+    if (this.isGestore()) { return true; }
+    if (this.isSolaLettura()) { return false; }
+    if (this.isCoordinatore()) { return true; }
     const role = this.getCurrentOrganizationRole();
     if (!role) { return false; }
     return !!this.getCurrentOrganization()?.aderente;
@@ -1100,7 +1132,9 @@ export class AuthenticationService {
    * `referenti` e' l'elenco di `GET /domini/{id}/referenti`.
    */
   canManageReferentiDominio(dominio: any, referenti: any[] = []): boolean {
-    if (this.isGestore() || this.isCoordinatore()) { return true; }
+    if (this.isGestore()) { return true; }
+    if (this.isSolaLettura()) { return false; }
+    if (this.isCoordinatore()) { return true; }
     const idOrgDominio = dominio?.soggetto_referente?.organizzazione?.id_organizzazione;
     const idOrgSessione = this.getCurrentOrganization()?.id_organizzazione;
     if (!idOrgDominio || idOrgDominio !== idOrgSessione) { return false; }

@@ -20,6 +20,7 @@ import { Routes } from '@angular/router';
 
 import { TaxonomiesComponent } from './taxonomies.component';
 import { TaxonomyDetailsComponent } from './taxonomy-details/taxonomy-details.component';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const TAXONOMIES_ROUTES: Routes = [
   {
@@ -32,7 +33,8 @@ export const TAXONOMIES_ROUTES: Routes = [
       },
       {
         path: ':id',
-        data: { breadcrumb: ':id' },
+        canActivate: [solaLetturaGuard],
+        data: { breadcrumb: ':id', solaLetturaNuovo: 'id', solaLetturaRedirect: ['/tassonomie'] },
         component: TaxonomyDetailsComponent
       },
       {

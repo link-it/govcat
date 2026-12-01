@@ -2370,7 +2370,7 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
 
     /** Lo skip collaudo dell'adesione e` consentito dal dominio del servizio. */
     get showSkipCollaudo(): boolean {
-        return this.isBozza && !!this.adesione?.servizio?.dominio?.skip_collaudo;
+        return this.isBozza && !!this.adesione?.servizio?.dominio?.skip_collaudo && !this.authenticationService.isSolaLettura();
     };
 
     /** Servizio senza collaudo: l'adesione non puo` prevedere il collaudo */

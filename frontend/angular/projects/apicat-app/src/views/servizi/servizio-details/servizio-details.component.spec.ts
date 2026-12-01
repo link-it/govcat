@@ -65,6 +65,7 @@ describe('ServizioDetailsComponent', () => {
   } as any;
 
   const mockAuthenticationService = {
+    isSolaLettura: vi.fn().mockReturnValue(false),
     _getWorkflowCambiStato: vi.fn().mockReturnValue(null),
     getUser: vi.fn().mockReturnValue({ id_utente: 'u1' }),
     canEditField: vi.fn().mockReturnValue(true),
