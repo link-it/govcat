@@ -2963,6 +2963,7 @@
 			},
 			"TITLE": {
 				"EditAttachments": "Edit attachments",
+				"AddAttachment": "Add attachment",
 				"AddAttachment-generico": "Add generic attachment",
 				"AddAttachment-specifica": "Add specification attachment",
 				"AddAttachments": "Add attachments",

@@ -440,7 +440,7 @@ export class ServizioAllegatiComponent implements OnInit, AfterContentChecked, O
       isEdit: data !== null,
       isNew: data === null,
       showAllAttachments: this._showAllAttachments,
-      multiple: data === null
+      multiple: false
     };
     this.modalAttachmentsRef = this.modalService.show(AllegatiDialogComponent, {
         ignoreBackdropClick: true,

@@ -930,7 +930,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
             isEdit: allegato !== null,
             isNew: allegato === null,
             showAllAttachments: this._showAllAttachments,
-            multiple: allegato === null
+            multiple: false
         };
         const ref = this.modalService.show(AllegatiDialogComponent, { ignoreBackdropClick: true, initialState });
         ref.content?.onClose?.subscribe((result: boolean) => {

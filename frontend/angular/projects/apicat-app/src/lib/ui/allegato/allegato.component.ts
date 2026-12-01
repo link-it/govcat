@@ -21,6 +21,8 @@ import { FormControl } from '@angular/forms';
 
 import { TranslateModule } from '@ngx-translate/core';
 
+let _nextId = 0;
+
 @Component({
     selector: 'ui-allegato',
     templateUrl: './allegato.component.html',
@@ -50,6 +52,9 @@ export class AllegatoComponent implements OnInit {
 
   _file!: File;
   _selected: boolean = false;
+
+  /** Id univoco del campo: il componente convive con altri campi `filename` nella stessa pagina. */
+  readonly inputId: string = `allegato-file-${++_nextId}`;
 
   _file_extension: string = '';
 
@@ -99,9 +104,9 @@ export class AllegatoComponent implements OnInit {
       if (this.multiple) {
         Array.from(event.currentTarget.files as FileList).forEach((file: File) => {
           this._file = file;
-          if (!this.maxUpload || this._file.size < this.maxUpload) {
+          if (!this.maxUpload || file.size < this.maxUpload) {
             if (this.control) {
-              this.toBase64();
+              this.toBase64(file);
             }
           } else {
             this.onOversize();
@@ -140,8 +145,9 @@ export class AllegatoComponent implements OnInit {
     }
   }
 
-  protected toBase64() {
-    if (this._file) {
+  /** Nome e tipo vanno presi dal file letto: con la selezione multipla `_file` cambia prima della fine della lettura. */
+  protected toBase64(file: File = this._file) {
+    if (file) {
       this.hint = '';
       try {
         const reader = new FileReader();
@@ -149,12 +155,12 @@ export class AllegatoComponent implements OnInit {
           const result = e.target.result;
           if (result.toString().indexOf('base64,') !== -1) {
             const b64 = result.toString().split('base64,')[1];
-            const ext: any = (/\.[A-Za-z0-9]+$/).exec(this._file.name);
-            const _fileType = this._file.type || (ext && ext.length ? ext[0].substring(1) : '');
-            this.loadFile(this._file.name, b64, _fileType, result.toString());
+            const ext: any = (/\.[A-Za-z0-9]+$/).exec(file.name);
+            const _fileType = file.type || (ext && ext.length ? ext[0].substring(1) : '');
+            this.loadFile(file.name, b64, _fileType, result.toString());
           }
         };
-        reader.readAsDataURL(this._file);
+        reader.readAsDataURL(file);
       } catch (e) {
         this.hint = 'Errore in lettura';
       }
