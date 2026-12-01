@@ -54,6 +54,7 @@ import org.govway.catalogo.exception.BadRequestException;
 import org.govway.catalogo.exception.InternalException;
 import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.exception.ErrorCode;
+import org.govway.catalogo.services.SoggettoApiService;
 import org.govway.catalogo.services.ProfiloGovwayService;
 import org.govway.catalogo.services.RateLimitingService;
 import org.govway.catalogo.servlets.model.API;
@@ -97,6 +98,12 @@ import org.springframework.hateoas.server.mvc.RepresentationModelAssemblerSuppor
 public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<ApiEntity, API> {
 
 	private Logger logger = LoggerFactory.getLogger(ApiDettaglioAssembler.class);
+
+	@Autowired
+	private SoggettoItemAssembler soggettoItemAssembler;
+
+	@Autowired
+	private SoggettoApiService soggettoApiService;
 
 	@Autowired
 	private DocumentoAssembler allegatoAssembler;
@@ -191,6 +198,9 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 
 		dettaglio.setServizio(this.servizioItemAssembler.toModel(entity.getServizio()));
 		dettaglio.setRuolo(this.apiEngineAssembler.toRuolo(entity.getRuolo()));
+		if(entity.getSoggetto() != null) {
+			dettaglio.setSoggetto(this.soggettoItemAssembler.toModel(entity.getSoggetto()));
+		}
 
 		dettaglio.setProprietaCustom(this.apiEngineAssembler.getApiProprietaCustom(entity));
 		
@@ -321,7 +331,10 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 				|| (Objects.equals(src.getNome(), entity.getNome())
 						&& Objects.equals(src.getVersione(), entity.getVersione())
 						&& src.getRuolo() != null
-						&& this.apiEngineAssembler.toRuolo(src.getRuolo()).equals(entity.getRuolo()));
+						&& this.apiEngineAssembler.toRuolo(src.getRuolo()).equals(entity.getRuolo())
+						// soggetto assente: la console del referente non lo invia (Issue 479)
+						&& (src.getIdSoggetto() == null
+								|| (entity.getSoggetto() != null && src.getIdSoggetto().toString().equals(entity.getSoggetto().getIdSoggetto()))));
 	}
 
 	private boolean isInvariato(DatiGenericiApiUpdate src, ApiEntity entity) {
@@ -484,6 +497,8 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 			entity.getAuthType().addAll(getAuthType(src.getGruppiAuthType(), entity));
 		}
 
+		// Il soggetto dipende dai profili ed e` usato dalle verifiche successive (Issue 479)
+		this.soggettoApiService.assegnaSoggetto(entity, src.getIdSoggetto());
 		this.profiloGovwayService.checkProfili(entity);
 		this.rateLimitingService.checkRateLimiting(entity);
 
@@ -758,13 +773,8 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 					}
 				}
 					
-				if(p.getSoggetti()!= null && !p.getSoggetti().isEmpty()) {
-					if(!p.getSoggetti().stream().anyMatch(dNome -> dNome.equals(d.getSoggettoReferente().getNome()))) {
-						throw new BadRequestException(ErrorCode.VAL_400_PROFILO_SOGGETTO,
-								Map.of(PARAM_PROFILO, gruppo.getProfilo(), "soggetto", d.getSoggettoReferente().getNome(), "dominio", d.getNome(), PARAM_CAMPO, GRUPPI_AUTH_TYPE_PROFILO));
-					}
-				}
-					
+				// La lista dei soggetti del profilo vincola il soggetto dell'API: vedi SoggettoApiService (Issue 479)
+
 				ConfigurazioneCompatibilitaApiEnum comp = null;
 
 				// Il collaudo puo` mancare (es. API in bozza con la sola produzione): si usa la configurazione disponibile (Issue 412)

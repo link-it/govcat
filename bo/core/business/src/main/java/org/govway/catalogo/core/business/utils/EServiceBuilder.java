@@ -28,8 +28,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -675,23 +677,45 @@ public class EServiceBuilder {
 	}
 
 	/**
-	 * Soggetto erogatore del servizio: per le fruizioni è l'ente erogatore indicato sul servizio,
-	 * per le erogazioni il soggetto referente del dominio (per le fruizioni quest'ultimo è invece
-	 * il fruitore interno). Il flag isFruizione() è il segnale autoritativo; il null check su
+	 * Soggetto erogatore dell'API: per le fruizioni è l'ente erogatore indicato sul servizio,
+	 * per le erogazioni il soggetto dell'API (Issue 479), che per le fruizioni è invece il
+	 * fruitore interno. Il flag isFruizione() è il segnale autoritativo; il null check su
 	 * soggettoErogatore protegge da dati sporchi.
-	 * Restituisce null se il servizio non ha un dominio o un soggetto referente valorizzati.
 	 */
-	public SoggettoEntity getSoggettoErogatore(ServizioEntity servizio) {
+	public SoggettoEntity getSoggettoErogatore(ApiEntity api) {
+		ServizioEntity servizio = api.getServizio();
 		if(servizio.isFruizione() && servizio.getSoggettoErogatore() != null) {
 			return servizio.getSoggettoErogatore();
 		}
 
-		return servizio.getDominio() != null ? servizio.getDominio().getSoggettoReferente() : null;
+		return api.getSoggetto();
+	}
+
+	/**
+	 * Soggetti erogatori delle API del servizio, distinti e in ordine di nome: per le fruizioni l'ente
+	 * erogatore indicato sul servizio, per le erogazioni i soggetti delle API (Issue 479). Per i servizi
+	 * senza API (es. package) il soggetto di default del dominio.
+	 */
+	public List<SoggettoEntity> getSoggettiErogatori(ServizioEntity servizio) {
+		if(servizio.isFruizione() && servizio.getSoggettoErogatore() != null) {
+			return List.of(servizio.getSoggettoErogatore());
+		}
+
+		Map<String, SoggettoEntity> soggetti = new TreeMap<>();
+		servizio.getApi().stream()
+			.map(ApiEntity::getSoggetto)
+			.filter(Objects::nonNull)
+			.forEach(s -> soggetti.putIfAbsent(s.getNome(), s));
+
+		if(soggetti.isEmpty() && servizio.getDominio() != null && servizio.getDominio().getSoggettoReferente() != null) {
+			return List.of(servizio.getDominio().getSoggettoReferente());
+		}
+		return new ArrayList<>(soggetti.values());
 	}
 
 	/**
 	 * URL di invocazione principale dell'API per l'ambiente indicato, risolta dalla gerarchia
-	 * api -> servizio -> dominio -> soggetto referente -> configurazione.
+	 * api -> servizio -> dominio -> soggetto dell'api -> configurazione.
 	 */
 	public String getUrlInvocazione(ApiEntity api, boolean collaudo) {
 		return risolviUrlInvocazione(api, collaudo, null, null);
@@ -773,28 +797,28 @@ public class EServiceBuilder {
 
 		String prefix = hasValore(prefixOverride) ? prefixOverride : getPrefix(api, collaudo);
 		// Swap coerente col nuovo modello: per le fruizioni il "referente" della URL è il provider
-		// (ente erogatore indicato sul servizio) e il "soggetto interno" è il referente del dominio.
+		// (ente erogatore indicato sul servizio) e il "soggetto interno" è il soggetto dell'API (Issue 479).
 		String soggettoReferente;
 		String soggettoInterno;
 		if (api.getServizio().isFruizione()) {
-			soggettoReferente = getNome(api.getServizio().getSoggettoErogatore());            // provider
-			soggettoInterno = getNome(api.getServizio().getDominio().getSoggettoReferente()); // interno
+			soggettoReferente = getNome(api.getServizio().getSoggettoErogatore()); // provider
+			soggettoInterno = getNome(api.getSoggetto());                          // interno
 		} else {
-			soggettoReferente = getNome(api.getServizio().getDominio().getSoggettoReferente()); // erogatore interno
-			soggettoInterno = "";                                                              // nessun soggetto interno
+			soggettoReferente = getNome(api.getSoggetto());                        // erogatore interno
+			soggettoInterno = "";                                                  // nessun soggetto interno
 		}
 		
 		String urlInvocazione = hasValore(templateOverride) ? templateOverride : Optional.ofNullable(api.getUrlInvocazione())
 		        .or(() -> Optional.ofNullable(api.getServizio().getUrlInvocazione()))
 		        .or(() -> Optional.ofNullable(api.getServizio().getDominio().getUrlInvocazione()))
-		        .or(() -> Optional.ofNullable(api.getServizio().getDominio().getSoggettoReferente().getUrlInvocazione()))
+		        .or(() -> Optional.ofNullable(api.getSoggetto().getUrlInvocazione()))
 		        .orElse(this.configurazione.getTemplateUrlInvocazione());
 
 		// Campo opzionale: stessa gerarchia/ordine della urlInvocazione, stringa vuota se assente a tutti i livelli
 		String canale = Optional.ofNullable(api.getCanale())
 		        .or(() -> Optional.ofNullable(api.getServizio().getCanale()))
 		        .or(() -> Optional.ofNullable(api.getServizio().getDominio().getCanale()))
-		        .or(() -> Optional.ofNullable(api.getServizio().getDominio().getSoggettoReferente().getCanale()))
+		        .or(() -> Optional.ofNullable(api.getSoggetto().getCanale()))
 		        .orElse("");
 
 		PROTOCOLLO protocollo = getProtocollo(api, collaudo);
@@ -894,14 +918,14 @@ public class EServiceBuilder {
 			        .map(a -> a.getUrlPrefix())
 			        .or(() -> Optional.ofNullable(api.getServizio().getUrlPrefixCollaudo()))
 			        .or(() -> Optional.ofNullable(api.getServizio().getDominio().getUrlPrefixCollaudo()))
-			        .or(() -> Optional.ofNullable(api.getServizio().getDominio().getSoggettoReferente().getUrlPrefixCollaudo()))
+			        .or(() -> Optional.ofNullable(api.getSoggetto().getUrlPrefixCollaudo()))
 			        .orElse(this.configurazione.getDefaultUrlPrefixCollaudo());
 		} else {
 			return Optional.ofNullable(api.getProduzione())
 			        .map(a -> a.getUrlPrefix())
 			        .or(() -> Optional.ofNullable(api.getServizio().getUrlPrefixProduzione()))
 			        .or(() -> Optional.ofNullable(api.getServizio().getDominio().getUrlPrefixProduzione()))
-			        .or(() -> Optional.ofNullable(api.getServizio().getDominio().getSoggettoReferente().getUrlPrefixProduzione()))
+			        .or(() -> Optional.ofNullable(api.getSoggetto().getUrlPrefixProduzione()))
 			        .orElse(this.configurazione.getDefaultUrlPrefixProduzione());
 		}
 	}

@@ -67,6 +67,7 @@ import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.services.ApiUnivocitaService;
 import org.govway.catalogo.services.ProfiloGovwayService;
 import org.govway.catalogo.services.RateLimitingService;
+import org.govway.catalogo.services.SoggettoApiService;
 import org.govway.catalogo.services.RateLimitingService.QuoteApi;
 import org.govway.catalogo.servlets.api.ApiApi;
 import org.govway.catalogo.servlets.model.*;
@@ -113,6 +114,9 @@ public class APIController implements ApiApi {
 
 	@Autowired
 	private ProfiloGovwayService profiloGovwayService;
+
+	@Autowired
+	private SoggettoApiService soggettoApiService;
 
 	@Autowired
 	private RateLimitingService rateLimitingService;
@@ -253,7 +257,7 @@ public class APIController implements ApiApi {
 				this.servizioAuthorization.authorizeModifica(servizio, Arrays.asList(ConfigurazioneClasseDato.IDENTIFICATIVO, ConfigurazioneClasseDato.API));
 				this.logger.debug("Autorizzazione completata con successo");     
 
-				this.apiUnivocitaService.checkUnivocita(apiCreate.getNome(), apiCreate.getVersione(), servizio);
+				this.apiUnivocitaService.checkUnivocita(entity);
 
 				this.service.save(entity);
 				API api = this.dettaglioAssembler.toModel(entity);
@@ -710,6 +714,9 @@ public class APIController implements ApiApi {
 				}
 
 				String profiloGovwayOverridePrima = this.profiloGovwayService.getOverride(entity);
+				String nomePrima = entity.getNome();
+				Integer versionePrima = entity.getVersione();
+				String idSoggettoPrima = entity.getSoggetto() != null ? entity.getSoggetto().getIdSoggetto() : null;
 				QuoteApi quoteRateLimitingPrima = this.rateLimitingService.getQuoteApi(entity);
 
 				List<ConfigurazioneClasseDato> lstClassiDato = new ArrayList<>();
@@ -719,13 +726,6 @@ public class APIController implements ApiApi {
 					// Cambiare nome, versione o ruolo re-identifica l'API: vale come modifica
 					// della composizione della lista delle API del servizio.
 					lstClassiDato.add(ConfigurazioneClasseDato.API);
-					boolean nomeCambiato = !entity.getNome().equals(apiUpdate.getIdentificativo().getNome());
-					boolean versioneCambiata = !entity.getVersione().equals(apiUpdate.getIdentificativo().getVersione());
-
-					if(nomeCambiato || versioneCambiata) {
-						this.apiUnivocitaService.checkUnivocita(apiUpdate.getIdentificativo().getNome(), apiUpdate.getIdentificativo().getVersione(), servizio);
-					}
-
 					this.dettaglioAssembler.toEntity(apiUpdate.getIdentificativo(), entity);
 
 				}
@@ -767,6 +767,17 @@ public class APIController implements ApiApi {
 				if(apiUpdate.getConfigurazioneProduzione()!=null) {
 					lstClassiDato.add(ConfigurazioneClasseDato.PRODUZIONE);
 					this.dettaglioAssembler.toEntityProduzione(apiUpdate.getConfigurazioneProduzione(), entity);
+				}
+
+				// Il soggetto dipende dai profili: si verifica sullo stato finale dell'API, mantenendo quello attuale
+				// se ancora ammesso (Issue 479)
+				if(apiUpdate.getIdentificativo()!=null || apiUpdate.getDatiSpecifica()!=null || entity.getSoggetto()==null) {
+					this.soggettoApiService.assegnaSoggetto(entity,
+							apiUpdate.getIdentificativo()!=null ? apiUpdate.getIdentificativo().getIdSoggetto() : null);
+				}
+
+				if(!entity.getNome().equals(nomePrima) || !entity.getVersione().equals(versionePrima) || !entity.getSoggetto().getIdSoggetto().equals(idSoggettoPrima)) {
+					this.apiUnivocitaService.checkUnivocita(entity);
 				}
 
 				// La compatibilita` dei profili con il profilo di interoperabilita` GovWay si verifica sullo stato

@@ -1626,7 +1626,7 @@
 							"DISABLED": "Membership disabled for service [{{servizio}}]",
 							"VISIBILITY": "Service [{{servizio}}] visibility does not allow direct memberships",
 							"SUBJECT": {
-								"MISMATCH": "Subject [{{soggetto}}] does not match providing subject [{{soggettoInterno}}] for fruition [{{servizio}}]"
+								"MISMATCH": "Subject [{{soggetto}}] does not match the internal subjects [{{soggettoInterno}}] of fruition [{{servizio}}]"
 							}
 						}
 					}
@@ -1663,7 +1663,8 @@
 								"FOUND": "Invocation URL [{{identificativo}}] not available in the configuration for the {{ambiente}} environment"
 							}
 						},
-						"VISIBILITY": "Visibility [{{visibilita}}] not allowed"
+						"VISIBILITY": "Visibility [{{visibilita}}] not allowed",
+						"SOGGETTO": "Subject [{{idSoggetto}}] is not among the subjects of domain [{{dominio}}] allowed by the API profiles: [{{soggettiAmmessi}}]"
 					},
 					"404": {
 						"DEFAULT": "API [{{idApi}}] not found",
@@ -1724,6 +1725,9 @@
 							"RUOLI": {
 								"ABILITATI": "You do not have a role enabled to modify the property group [{{gruppo}}]"
 							}
+						},
+						"SOGGETTO": {
+							"API": "The API subject [{{soggetto}}] can only be chosen by the manager"
 						},
 						"RUOLO": {
 							"PDND": "You do not have the required PDND administrator role for this operation"
@@ -1830,6 +1834,11 @@
 						},
 						"MULTI": {
 							"ADESIONE": "Unable to enable multiple subscriptions on domain [{{nome}}]: {{numeroServizi}} services of the domain do not allow multiple subscriptions"
+						},
+						"SOGGETTO": {
+							"IN": {
+								"USO": "Cannot remove subject [{{nomeSoggetto}}] from domain [{{dominio}}]: it is associated with {{numeroApi}} APIs of the domain services"
+							}
 						}
 					},
 					"404": "Domain [{{idDominio}}] not found",
@@ -1905,7 +1914,7 @@
 							}
 						},
 						"INTERVAL": "Time interval [{{inizio}} - {{fine}}] not valid",
-						"SOGGETTO": "Subject [{{soggetto}}] is not the referent subject of the domain of the monitored service"
+						"SOGGETTO": "Subject [{{soggetto}}] is not one of the subjects of the APIs of the monitored service"
 					},
 					"403": {
 						"DEFAULT": "You do not have a role enabled to monitor the service",
@@ -2032,6 +2041,9 @@
 							"ORG": {
 								"ADERENTE": "Subject [{{nome}}] is the default subject of the adhering organization [{{organizzazione}}] and cannot be set as non-adhering"
 							}
+						},
+						"DOMINIO": {
+							"ORGANIZZAZIONE": "Subject [{{nome}}] is associated with domain [{{dominio}}] together with subjects of another organization: to move it, change the referent subject of the domain first"
 						},
 						"HAS": {
 							"DOMAINS": "Subject [{{nome}}] has active domains"
@@ -2223,7 +2235,7 @@
 							"COMPATIBILITA": "Profile [{{profilo}}] compatible only with [{{compatibilita}}] APIs",
 							"DOMINIO": "Profile [{{profilo}}] not allowed in domain [{{dominio}}]",
 							"GOVWAY": "GovWay interoperability profile [{{valore}}] not valid: allowed values [{{valoriAmmessi}}]",
-							"SOGGETTO": "Profile [{{profilo}}] not allowed for subject [{{soggetto}}], referent of domain [{{dominio}}]",
+							"SOGGETTO": "No subject of domain [{{dominio}}] is allowed by profiles [{{profilo}}]",
 							"TIPO": {
 								"DOMINIO": "Profile [{{profilo}}] allowed only for domain type [{{tipoDominio}}]"
 							}

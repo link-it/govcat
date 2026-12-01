@@ -1626,7 +1626,7 @@
 							"DISABLED": "Adesione disabilitata per il servizio [{{servizio}}]",
 							"VISIBILITY": "Visibilità del servizio [{{servizio}}] non consente adesioni dirette",
 							"SUBJECT": {
-								"MISMATCH": "Soggetto [{{soggetto}}] non corrisponde al soggetto erogatore [{{soggettoInterno}}] della fruizione [{{servizio}}]"
+								"MISMATCH": "Soggetto [{{soggetto}}] non corrisponde ai soggetti interni [{{soggettoInterno}}] della fruizione [{{servizio}}]"
 							}
 						}
 					}
@@ -1663,7 +1663,8 @@
 								"FOUND": "URL di invocazione [{{identificativo}}] non prevista dalla configurazione per l'ambiente di {{ambiente}}"
 							}
 						},
-						"VISIBILITY": "Visibilità [{{visibilita}}] non consentita"
+						"VISIBILITY": "Visibilità [{{visibilita}}] non consentita",
+						"SOGGETTO": "Il soggetto [{{idSoggetto}}] non è tra i soggetti del dominio [{{dominio}}] ammessi dai profili dell'API: [{{soggettiAmmessi}}]"
 					},
 					"404": {
 						"DEFAULT": "API [{{idApi}}] non trovata",
@@ -1724,6 +1725,9 @@
 							"RUOLI": {
 								"ABILITATI": "Non hai un ruolo abilitato alla modifica del gruppo di proprietà [{{gruppo}}]"
 							}
+						},
+						"SOGGETTO": {
+							"API": "Il soggetto [{{soggetto}}] dell'API può essere scelto solo dal gestore"
 						},
 						"RUOLO": {
 							"PDND": "Non hai il ruolo di amministratore PDND richiesto per questa operazione"
@@ -1830,6 +1834,11 @@
 						},
 						"MULTI": {
 							"ADESIONE": "Impossibile attivare la multi adesione sul dominio [{{nome}}]: {{numeroServizi}} servizi del dominio non sono multi adesione"
+						},
+						"SOGGETTO": {
+							"IN": {
+								"USO": "Impossibile togliere il soggetto [{{nomeSoggetto}}] dal dominio [{{dominio}}]: è associato a {{numeroApi}} API dei servizi del dominio"
+							}
 						}
 					},
 					"404": "Dominio [{{idDominio}}] non trovato",
@@ -1905,7 +1914,7 @@
 							}
 						},
 						"INTERVAL": "Intervallo temporale [{{inizio}} - {{fine}}] non valido",
-						"SOGGETTO": "Il soggetto [{{soggetto}}] non è il soggetto referente del dominio del servizio monitorato"
+						"SOGGETTO": "Il soggetto [{{soggetto}}] non è uno dei soggetti delle API del servizio monitorato"
 					},
 					"403": {
 						"DEFAULT": "Non hai un ruolo abilitato al monitoraggio del servizio",
@@ -2032,6 +2041,9 @@
 							"ORG": {
 								"ADERENTE": "Il soggetto [{{nome}}] è il soggetto default dell'organizzazione aderente [{{organizzazione}}] e non può essere reso non aderente"
 							}
+						},
+						"DOMINIO": {
+							"ORGANIZZAZIONE": "Il soggetto [{{nome}}] è associato al dominio [{{dominio}}] insieme a soggetti di un'altra organizzazione: per spostarlo cambiare prima il soggetto referente del dominio"
 						},
 						"HAS": {
 							"DOMAINS": "Soggetto [{{nome}}] ha domini attivi"
@@ -2223,7 +2235,7 @@
 							"COMPATIBILITA": "Profilo [{{profilo}}] compatibile solo con API [{{compatibilita}}]",
 							"DOMINIO": "Profilo [{{profilo}}] non ammesso nel dominio [{{dominio}}]",
 							"GOVWAY": "Profilo di interoperabilità GovWay [{{valore}}] non valido: valori ammessi [{{valoriAmmessi}}]",
-							"SOGGETTO": "Profilo [{{profilo}}] non ammesso per il soggetto [{{soggetto}}] referente del dominio [{{dominio}}]",
+							"SOGGETTO": "Nessun soggetto del dominio [{{dominio}}] è ammesso dai profili [{{profilo}}]",
 							"TIPO": {
 								"DOMINIO": "Profilo [{{profilo}}] ammesso solo per il tipo di dominio [{{tipoDominio}}]"
 							}

@@ -98,6 +98,7 @@ create sequence seq_aziende_esterne start with 1 increment by 1;
         url_invocazione varchar(255),
         canale varchar(255),
         versione integer not null,
+        id_soggetto bigint,
         id_config_collaudo bigint,
         id_config_produzione bigint,
         primary key (id)
@@ -181,6 +182,12 @@ create sequence seq_aziende_esterne start with 1 increment by 1;
         id_classe_utente varchar(255) not null,
         nome varchar(255) not null,
         primary key (id)
+    );
+
+    create table soggetti_domini (
+       id_dominio bigint not null,
+        id_soggetto bigint not null,
+        primary key (id_dominio, id_soggetto)
     );
 
     create table classi_domini (
@@ -775,6 +782,21 @@ create sequence seq_aziende_esterne start with 1 increment by 1;
        add constraint FKjxwk5mj6ytatytcs1t25iv5d8 
        foreign key (id_classe) 
        references classi;
+
+    alter table soggetti_domini 
+       add constraint fk_soggetti_domini_dominio 
+       foreign key (id_dominio) 
+       references domini;
+
+    alter table soggetti_domini 
+       add constraint fk_soggetti_domini_soggetto 
+       foreign key (id_soggetto) 
+       references soggetti;
+
+    alter table api 
+       add constraint fk_api_soggetto 
+       foreign key (id_soggetto) 
+       references soggetti;
 
     alter table classi_domini 
        add constraint FKec0moujsvfq2ck64vlrglcoat 

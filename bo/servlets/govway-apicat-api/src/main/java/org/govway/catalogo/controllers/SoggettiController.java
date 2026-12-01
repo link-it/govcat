@@ -123,7 +123,7 @@ public class SoggettiController implements SoggettiApi {
 				this.authorization.authorizeDelete(entity);
 				this.logger.debug("Autorizzazione completata con successo");     
 	
-				if(!entity.getDomini().isEmpty()) {
+				if(!entity.getDomini().isEmpty() || !entity.getDominiAssociati().isEmpty()) {
 					throw new BadRequestException(ErrorCode.SOG_400_HAS_DOMAINS, Map.of("nome", entity.getNome()));
 				}
 

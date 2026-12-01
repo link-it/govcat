@@ -131,7 +131,10 @@ public class FiltriUtils {
 
 	}
 
-	private Set<ApiEntity> getApiServizio(ServizioEntity servizio) {
+	/**
+	 * API del servizio su cui si interroga il monitoraggio: per i package quelle dei servizi componenti.
+	 */
+	public static Set<ApiEntity> getApiServizio(ServizioEntity servizio) {
 		if(servizio.is_package()) {
 			Set<ApiEntity> apiComponenti = new HashSet<>();
 			for(PackageServizioEntity c: servizio.getComponenti()) {
@@ -337,17 +340,17 @@ public class FiltriUtils {
 						if(fruizione) {
 							// Fruizione: l'erogatore verso GovWay è l'ente erogatore (provider) indicato sul servizio,
 							// anche quando si filtra per adesione. Coerente con il nuovo modello (vedi EServiceBuilder.getUrlInvocazione
-							// e AdesioneDTOConverter): per le fruizioni dominio.getSoggettoReferente() è il fruitore interno, non l'erogatore.
+							// e AdesioneDTOConverter): per le fruizioni il soggetto dell'API è il fruitore interno, non l'erogatore.
 							id.setSoggetto(getSoggettoNome(servizio.getSoggettoErogatore().getNome()));
 							if(adesione != null) {
-								// Il fruitore è sempre il referente del dominio: l'adesione si distingue per l'applicativo fruitore.
+								// Il fruitore è il soggetto dell'API: l'adesione si distingue per l'applicativo fruitore.
 								id.setApplicativoFruitore(getApplicativoFruitore(adesione, ap, ambiente));
 							}
 						} else if(adesione != null) {
 							id.setSoggetto(getSoggettoNome(adesione.getSoggetto().getNome()));
 						} else {
-							// Erogazione: l'erogatore è il soggetto referente del dominio.
-							id.setSoggetto(getSoggettoNome(servizio.getDominio().getSoggettoReferente().getNome()));
+							// Erogazione: l'erogatore è il soggetto dell'API (Issue 479).
+							id.setSoggetto(getSoggettoNome(ap.getSoggetto().getNome()));
 						}
 
 						apiLst.add(id);

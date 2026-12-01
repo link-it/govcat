@@ -125,6 +125,27 @@ public class AdesioneDTOConverter {
 		return dto;
 	}
 
+	/**
+	 * Soggetti GovWay della singola API (Issue 479): le API del servizio possono avere soggetti diversi del dominio.
+	 * Erogazione: erogatore = soggetto dell'API. Fruizione: erogatore = ente erogatore del servizio, fruitore =
+	 * soggetto dell'API. Senza soggetto sull'API valgono quelli dell'adesione.
+	 */
+	void setSoggettiApi(DTOApi apiDto, ApiEntity apiEntity) {
+		if(apiEntity.getSoggetto() == null) {
+			return;
+		}
+
+		if(adesione.getServizio().isFruizione()) {
+			apiDto.setSoggetti(toDTOSoggetto(adesione.getServizio().getSoggettoErogatore()), toDTOSoggetto(apiEntity.getSoggetto()));
+		} else {
+			apiDto.setSoggetti(toDTOSoggetto(apiEntity.getSoggetto()), null);
+		}
+	}
+
+	/**
+	 * Soggetti GovWay dell'adesione, usati per le API che non indicano i propri (vedi {@link #setSoggettiApi}):
+	 * il soggetto referente del dominio e` il soggetto di default.
+	 */
 	void setSoggetti() {
 		SoggettoEntity aderente = adesione.getSoggetto();
 		dto.setSoggettoAderente(toDTOSoggetto(aderente));
@@ -286,6 +307,7 @@ public class AdesioneDTOConverter {
 		List<DTOAdesioneAPI> adesioneList = buildAdesioneList(client, profilo, authTypeEntity, apiEntity);
 
 		DTOApi apiDto = buildDTOApi(apiEntity, estensioniMap, adesioneList);
+		setSoggettiApi(apiDto, apiEntity);
 		apiDto.setRateLimiting(getRateLimiting(apiEntity));
 		setFinalita(apiDto, apiEntity);
 		api.add(apiDto);

@@ -192,7 +192,7 @@ public class TransazioneBuilder {
 			if(apis.size() > 0) {
 				if(apis.size() > 1) {
 					return apis.stream()
-							.filter(a -> a.getServizio().getDominio().getSoggettoReferente().getNome().equals(erogatore)).findAny()
+							.filter(a -> a.getSoggetto() != null && a.getSoggetto().getNome().equals(erogatore)).findAny()
 							.orElse(apis.get(0));
 				} else {
 					return apis.get(0);

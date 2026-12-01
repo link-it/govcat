@@ -23,12 +23,14 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.govway.catalogo.controllers.SoggettiController;
+import org.govway.catalogo.core.orm.entity.DominioEntity;
 import org.govway.catalogo.core.orm.entity.SoggettoEntity;
 import org.govway.catalogo.core.services.OrganizzazioneService;
 import org.govway.catalogo.exception.BadRequestException;
 import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.ConflictException;
+import org.govway.catalogo.services.SoggettoApiService;
 import org.govway.catalogo.servlets.model.Soggetto;
 import org.govway.catalogo.servlets.model.SoggettoCreate;
 import org.govway.catalogo.servlets.model.SoggettoUpdate;
@@ -71,7 +73,23 @@ public class SoggettoDettaglioAssembler extends RepresentationModelAssemblerSupp
 	}
 	
 	public Boolean isVincolaReferente(SoggettoEntity entity) {
-		return !entity.getDomini().isEmpty();
+		return !entity.getDomini().isEmpty() || !entity.getDominiAssociati().isEmpty();
+	}
+
+	/**
+	 * I soggetti di un dominio appartengono tutti alla stessa organizzazione (Issue 479): un soggetto non puo` passare
+	 * a un'altra organizzazione se nei suoi domini ci sono altri soggetti. Per spostare un dominio si cambia prima il
+	 * suo soggetto referente.
+	 */
+	private void checkOrganizzazioneDomini(SoggettoEntity entity) {
+		Long idOrganizzazione = entity.getOrganizzazione().getId();
+		for(DominioEntity dominio: entity.getDominiAssociati()) {
+			boolean altraOrganizzazione = SoggettoApiService.getSoggettiDominio(dominio).stream()
+					.anyMatch(s -> !s.getOrganizzazione().getId().equals(idOrganizzazione));
+			if(altraOrganizzazione) {
+				throw new BadRequestException(ErrorCode.SOG_400_DOMINIO_ORGANIZZAZIONE, Map.of("nome", entity.getNome(), "dominio", dominio.getNome()));
+			}
+		}
 	}
 
 	public Boolean isVincolaAderente(SoggettoEntity entity) {
@@ -124,6 +142,7 @@ public class SoggettoDettaglioAssembler extends RepresentationModelAssemblerSupp
 		entity.setReferente(src.isReferente());
 
 		entity.setOrganizzazione(orgBd.find(src.getIdOrganizzazione()).orElseThrow(() -> new NotFoundException(ErrorCode.ORG_404, Map.of("idOrganizzazione", src.getIdOrganizzazione().toString()))));
+		checkOrganizzazioneDomini(entity);
 		return entity;
 	}
 

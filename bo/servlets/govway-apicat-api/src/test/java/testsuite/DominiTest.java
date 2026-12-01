@@ -560,7 +560,7 @@ public class DominiTest {
         return controller.createDominio(dominioCreate).getBody();
     }
 
-    private void createServizioOpzioniAdesione(Dominio dominio, String nome, boolean multiAdesione, boolean adesioneDisabilitata) {
+    private Servizio createServizioOpzioniAdesione(Dominio dominio, String nome, boolean multiAdesione, boolean adesioneDisabilitata) {
         InfoProfilo info = CommonUtils.getInfoProfilo(UTENTE_GESTORE, utenteService);
 
         ServizioCreate servizioCreate = CommonUtils.getServizioCreate();
@@ -575,7 +575,9 @@ public class DominiTest {
         referente.setIdUtente(UUID.fromString(info.utente.getIdUtente()));
         servizioCreate.setReferenti(List.of(referente));
 
-        assertEquals(HttpStatus.OK, serviziController.createServizio(servizioCreate).getStatusCode());
+        ResponseEntity<Servizio> creato = serviziController.createServizio(servizioCreate);
+        assertEquals(HttpStatus.OK, creato.getStatusCode());
+        return creato.getBody();
     }
 
     private DominioUpdate getDominioUpdateOpzioniAdesione(Dominio dominio, Boolean multiAdesione, Boolean adesioneDisabilitata) {
@@ -2330,4 +2332,154 @@ public class DominiTest {
         assertEquals(ErrorCode.GEN_400_SKIP_COLLAUDO, e.getErrorCode());
     }
 
+
+    // ==================== Issue 479: soggetti del dominio ====================
+
+    @Autowired
+    private org.govway.catalogo.controllers.APIController apiController;
+
+    private UUID creaOrganizzazione(String nome) {
+        org.govway.catalogo.servlets.model.OrganizzazioneCreate org = CommonUtils.getOrganizzazioneCreate();
+        org.setNome(nome);
+        org.setCodiceFiscaleSoggetto(null);
+        org.setCodiceEnte(null);
+        return organizzazioniController.createOrganizzazione(org).getBody().getIdOrganizzazione();
+    }
+
+    private UUID creaSoggettoReferente(String nome, UUID idOrganizzazione, boolean referente) {
+        SoggettoCreate soggettoCreate = this.getSoggettoCreate();
+        soggettoCreate.setNome(nome);
+        soggettoCreate.setReferente(referente);
+        soggettoCreate.setIdOrganizzazione(idOrganizzazione);
+        return soggettiController.createSoggetto(soggettoCreate).getBody().getIdSoggetto();
+    }
+
+    private DominioUpdate getDominioUpdateSoggetti(Dominio dominio, UUID idSoggettoReferente, List<UUID> idSoggetti) {
+        DominioUpdate dominioUpdate = getDominioUpdateOpzioniAdesione(dominio, null, null);
+        dominioUpdate.setIdSoggettoReferente(idSoggettoReferente);
+        dominioUpdate.setIdSoggetti(idSoggetti);
+        return dominioUpdate;
+    }
+
+    private List<String> nomiSoggetti(Dominio dominio) {
+        return dominio.getSoggetti().stream().map(s -> s.getNome()).toList();
+    }
+
+    private UUID creaApiConSoggetto(Dominio dominio, String nomeServizio, UUID idSoggetto) {
+        Servizio servizio = createServizioOpzioniAdesione(dominio, nomeServizio, false, false);
+        org.govway.catalogo.servlets.model.APICreate apiCreate = CommonUtils.getAPICreate();
+        apiCreate.setIdServizio(servizio.getIdServizio());
+        apiCreate.setIdSoggetto(idSoggetto);
+        return apiController.createApi(apiCreate).getBody().getIdApi();
+    }
+
+    @Test
+    public void testDominioSoggettiCreazioneEModifica() {
+        UUID idOrg = creaOrganizzazione("org_soggetti_dominio");
+        UUID idA = creaSoggettoReferente("soggetto_a", idOrg, true);
+        UUID idB = creaSoggettoReferente("soggetto_b", idOrg, true);
+        UUID idC = creaSoggettoReferente("soggetto_c", idOrg, true);
+
+        DominioCreate dominioCreate = this.getDominioCreate();
+        dominioCreate.setIdSoggettoReferente(idB);
+        dominioCreate.setIdSoggetti(List.of(idC, idA, idB));
+        Dominio dominio = controller.createDominio(dominioCreate).getBody();
+
+        // il soggetto di default per primo, poi gli altri in ordine di nome
+        assertEquals(List.of("soggetto_b", "soggetto_a", "soggetto_c"), nomiSoggetti(dominio));
+        assertEquals(List.of("soggetto_b", "soggetto_a", "soggetto_c"), nomiSoggetti(controller.getDominio(dominio.getIdDominio()).getBody()));
+
+        // senza id_soggetti i soggetti restano invariati, anche cambiando il default
+        Dominio aggiornato = controller.updateDominio(dominio.getIdDominio(), getDominioUpdateSoggetti(dominio, idA, null)).getBody();
+        assertEquals("soggetto_a", aggiornato.getSoggettoReferente().getNome());
+        assertEquals(List.of("soggetto_a", "soggetto_b", "soggetto_c"), nomiSoggetti(aggiornato));
+
+        // con id_soggetti si sostituiscono; il default e` sempre compreso
+        aggiornato = controller.updateDominio(dominio.getIdDominio(), getDominioUpdateSoggetti(dominio, idA, List.of(idC))).getBody();
+        assertEquals(List.of("soggetto_a", "soggetto_c"), nomiSoggetti(aggiornato));
+    }
+
+    @Test
+    public void testDominioSoggettiNonReferenteOAltraOrganizzazioneRifiutati() {
+        UUID idOrg = creaOrganizzazione("org_soggetti_dominio");
+        UUID idA = creaSoggettoReferente("soggetto_a", idOrg, true);
+        UUID idNonReferente = creaSoggettoReferente("soggetto_non_referente", idOrg, false);
+        UUID idAltraOrg = creaSoggettoReferente("soggetto_altra_org", creaOrganizzazione("org_altra"), true);
+
+        DominioCreate nonReferente = this.getDominioCreate();
+        nonReferente.setIdSoggettoReferente(idA);
+        nonReferente.setIdSoggetti(List.of(idNonReferente));
+        BadRequestException e = assertThrows(BadRequestException.class, () -> controller.createDominio(nonReferente));
+        assertEquals(ErrorCode.SOG_400_NOT_REFERENTE, e.getErrorCode());
+        assertEquals("id_soggetti", e.getParameters().get("campo"));
+
+        DominioCreate altraOrg = this.getDominioCreate();
+        altraOrg.setIdSoggettoReferente(idA);
+        altraOrg.setIdSoggetti(List.of(idAltraOrg));
+        BadRequestException e2 = assertThrows(BadRequestException.class, () -> controller.createDominio(altraOrg));
+        assertEquals(ErrorCode.SOG_400_ORG_MISMATCH, e2.getErrorCode());
+        assertEquals("soggetto_altra_org", e2.getParameters().get("nomeSoggetto"));
+        assertEquals("org_soggetti_dominio", e2.getParameters().get("nomeOrganizzazione"));
+    }
+
+    @Test
+    public void testDominioSoggettoUsatoDaApiNonRimovibile() {
+        UUID idOrg = creaOrganizzazione("org_soggetti_dominio");
+        UUID idA = creaSoggettoReferente("soggetto_a", idOrg, true);
+        UUID idB = creaSoggettoReferente("soggetto_b", idOrg, true);
+
+        DominioCreate dominioCreate = this.getDominioCreate();
+        dominioCreate.setIdSoggettoReferente(idA);
+        dominioCreate.setIdSoggetti(List.of(idB));
+        Dominio dominio = controller.createDominio(dominioCreate).getBody();
+        creaApiConSoggetto(dominio, "servizio_soggetto_b", idB);
+
+        BadRequestException e = assertThrows(BadRequestException.class,
+                () -> controller.updateDominio(dominio.getIdDominio(), getDominioUpdateSoggetti(dominio, idA, List.of())));
+        assertEquals(ErrorCode.DOM_400_SOGGETTO_IN_USO, e.getErrorCode());
+        assertEquals("soggetto_b", e.getParameters().get("nomeSoggetto"));
+        assertEquals(dominio.getNome(), e.getParameters().get("dominio"));
+        assertEquals("1", e.getParameters().get("numeroApi"));
+
+        // il soggetto non usato si puo` togliere, quello usato no: cambiando il default resta nel dominio
+        Dominio aggiornato = controller.updateDominio(dominio.getIdDominio(), getDominioUpdateSoggetti(dominio, idB, List.of())).getBody();
+        assertEquals(List.of("soggetto_b"), nomiSoggetti(aggiornato));
+    }
+
+    @Test
+    public void testDominioSpostatoInAltraOrganizzazioneRiassegnaLeApi() {
+        UUID idOrg = creaOrganizzazione("org_soggetti_dominio");
+        UUID idA = creaSoggettoReferente("soggetto_a", idOrg, true);
+        UUID idB = creaSoggettoReferente("soggetto_b", idOrg, true);
+        UUID idAltraOrg = creaSoggettoReferente("soggetto_altra_org", creaOrganizzazione("org_altra"), true);
+
+        DominioCreate dominioCreate = this.getDominioCreate();
+        dominioCreate.setIdSoggettoReferente(idA);
+        dominioCreate.setIdSoggetti(List.of(idB));
+        Dominio dominio = controller.createDominio(dominioCreate).getBody();
+        UUID idApi = creaApiConSoggetto(dominio, "servizio_soggetto_b", idB);
+
+        // il dominio passa all'altra organizzazione: i soggetti precedenti non sono piu` ammessi
+        Dominio aggiornato = controller.updateDominio(dominio.getIdDominio(), getDominioUpdateSoggetti(dominio, idAltraOrg, null)).getBody();
+        assertEquals(List.of("soggetto_altra_org"), nomiSoggetti(aggiornato));
+        assertEquals("soggetto_altra_org", apiController.getAPI(idApi).getBody().getSoggetto().getNome());
+    }
+
+    @Test
+    public void testSoggettoDelDominioNonEliminabile() {
+        UUID idOrg = creaOrganizzazione("org_soggetti_dominio");
+        UUID idA = creaSoggettoReferente("soggetto_a", idOrg, true);
+        UUID idB = creaSoggettoReferente("soggetto_b", idOrg, true);
+
+        DominioCreate dominioCreate = this.getDominioCreate();
+        dominioCreate.setIdSoggettoReferente(idA);
+        dominioCreate.setIdSoggetti(List.of(idB));
+        controller.createDominio(dominioCreate);
+        // il lato inverso (soggetto -> domini) si legge dal database, come in una richiesta successiva
+        entityManager.flush();
+        entityManager.clear();
+
+        BadRequestException e = assertThrows(BadRequestException.class, () -> soggettiController.deleteSoggetto(idB));
+        assertEquals(ErrorCode.SOG_400_HAS_DOMAINS, e.getErrorCode());
+    }
 }

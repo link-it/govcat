@@ -50,6 +50,7 @@ import org.govway.catalogo.assembler.ReferenteServizioAssembler;
 import org.govway.catalogo.assembler.ServizioDettaglioAssembler;
 import org.govway.catalogo.assembler.ServizioGruppoItemAssembler;
 import org.govway.catalogo.assembler.ServizioItemAssembler;
+import org.govway.catalogo.assembler.SoggettoItemAssembler;
 import org.govway.catalogo.assembler.StoricoStatiAssembler;
 import org.govway.catalogo.assembler.UtenteItemAssembler;
 import org.govway.catalogo.authorization.AbstractServizioAuthorization;
@@ -110,6 +111,7 @@ import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.exception.RichiestaNonValidaSemanticamenteException;
 import org.govway.catalogo.exception.UpdateEntitaComplessaNonValidaSemanticamenteException;
 import org.govway.catalogo.services.ApiUnivocitaService;
+import org.govway.catalogo.services.SoggettoApiService;
 import org.govway.catalogo.services.DisclaimerService;
 import org.govway.catalogo.services.RateLimitingFinalitaService;
 import org.govway.catalogo.services.RateLimitingFinalitaService.Finalita;
@@ -142,6 +144,7 @@ import org.govway.catalogo.servlets.model.ItemServizio;
 import org.govway.catalogo.servlets.model.ItemServizioGruppo;
 import org.govway.catalogo.servlets.model.ListItemCategoria;
 import org.govway.catalogo.servlets.model.ListItemGruppo;
+import org.govway.catalogo.servlets.model.ListItemSoggetto;
 import org.govway.catalogo.servlets.model.MessaggioCreate;
 import org.govway.catalogo.servlets.model.MessaggioUpdate;
 import org.govway.catalogo.servlets.model.OkKoEnum;
@@ -309,6 +312,12 @@ public class ServiziController implements ServiziApi {
 
 	@Autowired
 	private ApiUnivocitaService apiUnivocitaService;
+
+	@Autowired
+	private SoggettoApiService soggettoApiService;
+
+	@Autowired
+	private SoggettoItemAssembler soggettoItemAssembler;
 
 	@Autowired
 	private RateLimitingAssembler rateLimitingAssembler;
@@ -1393,8 +1402,7 @@ public class ServiziController implements ServiziApi {
 			// Le api dei servizi archiviati non occupano nome e versione: nel frattempo un altro
 			// servizio puo` averle riusate, e il ripristino le riporterebbe in conflitto.
 			if(entity.getDominio() != null) {
-				this.apiUnivocitaService.checkUnivocitaApiServizio(entity,
-						entity.getDominio().getSoggettoReferente(), entity.isFruizione(), entity.getSoggettoErogatore());
+				this.apiUnivocitaService.checkUnivocitaApiServizio(entity, entity.isFruizione(), entity.getSoggettoErogatore());
 			}
 		}
 
@@ -2895,6 +2903,40 @@ public class ServiziController implements ServiziApi {
 				
 			});
 
+		}
+		catch(RuntimeException e) {
+			this.logger.error("Invocazione terminata con errore '4xx': " +e.getMessage(),e);
+			throw e;
+		}
+		catch(Throwable e) {
+			this.logger.error("Invocazione terminata con errore: " +e.getMessage(),e);
+			throw new InternalException(ErrorCode.SYS_500);
+		}
+	}
+
+	/**
+	 * Soggetti che si possono associare alle API del servizio con i profili indicati (Issue 479): il primo e` quello
+	 * associato automaticamente. Serve alla console del gestore per proporre la scelta del soggetto.
+	 */
+	@Override
+	public ResponseEntity<ListItemSoggetto> listSoggettiApiServizio(UUID idServizio, List<String> profilo) {
+		try {
+			return this.service.runTransaction(() -> {
+				this.logger.info("Invocazione in corso ...");
+				this.coreAuthorization.requireLogged();
+
+				ServizioEntity entity = this.findOne(idServizio);
+				this.logger.debug("Autorizzazione completata con successo");
+
+				List<String> profili = profilo != null ? profilo : List.of();
+				ListItemSoggetto lst = new ListItemSoggetto();
+				lst.setContent(this.soggettoApiService.getSoggettiAmmessi(entity.getDominio(), profili).stream()
+						.map(this.soggettoItemAssembler::toModel)
+						.collect(Collectors.toList()));
+
+				this.logger.info("Invocazione completata con successo");
+				return ResponseEntity.ok(lst);
+			});
 		}
 		catch(RuntimeException e) {
 			this.logger.error("Invocazione terminata con errore '4xx': " +e.getMessage(),e);

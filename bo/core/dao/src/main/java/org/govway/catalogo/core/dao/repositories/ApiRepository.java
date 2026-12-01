@@ -19,7 +19,13 @@
  */
 package org.govway.catalogo.core.dao.repositories;
 
+import java.util.Collection;
+import java.util.List;
+
 import org.govway.catalogo.core.orm.entity.ApiEntity;
+import org.govway.catalogo.core.orm.entity.DominioEntity;
+import org.govway.catalogo.core.orm.entity.SoggettoEntity;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.support.JpaRepositoryImplementation;
 
@@ -30,4 +36,13 @@ public interface ApiRepository extends JpaRepositoryImplementation<ApiEntity, Lo
     @Query(value = "SELECT CASE WHEN COUNT(a) > 0 THEN true ELSE false END FROM ApiEntity a JOIN a.servizi s WHERE s.id = ?1")
     public boolean existsByServizioId(Long idServizio);
 
+
+    // Numero di api dei servizi del dominio associate al soggetto (Issue 479)
+    @Query(value = "SELECT COUNT(DISTINCT a) FROM ApiEntity a JOIN a.servizi s WHERE s.dominio = ?1 AND a.soggetto = ?2")
+    public long countByDominioAndSoggetto(DominioEntity dominio, SoggettoEntity soggetto);
+
+    // Api dei servizi del dominio con un soggetto diverso da quelli indicati, a pagine ordinate per id a partire
+    // dall'id indicato (escluso): la paginazione per chiave resta corretta anche se le api lette vengono modificate
+    @Query(value = "SELECT DISTINCT a FROM ApiEntity a JOIN a.servizi s WHERE s.dominio = ?1 AND a.soggetto NOT IN ?2 AND a.id > ?3 ORDER BY a.id")
+    public List<ApiEntity> findByDominioAndSoggettoNotIn(DominioEntity dominio, Collection<SoggettoEntity> soggetti, Long idDa, Pageable pageable);
 }

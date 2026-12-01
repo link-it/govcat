@@ -2721,6 +2721,37 @@ paths:
           $ref: "#/components/responses/503ServiceUnavailable"
         "default":
           $ref: "#/components/responses/default"
+  /servizi/{id_servizio}/soggetti-api:
+    parameters:
+      - $ref: "#/components/parameters/id_servizio"
+    get:
+      tags:
+      - "Servizi"
+      description: "Soggetti che si possono associare alle API del servizio con i profili di autenticazione indicati (Issue 479): soggetti del dominio del servizio ammessi da tutti i profili che ne limitano i soggetti. Il primo e` quello associato automaticamente (primo nell'ordine del primo profilo che indica soggetti, altrimenti il soggetto di default del dominio). Lista vuota se nessun soggetto del dominio e` ammesso dai profili."
+      operationId: "listSoggettiApiServizio"
+      parameters:
+        - $ref: "#/components/parameters/profilo_query_optional"
+      responses:
+        "200":
+          description: "Operazione completata con successo"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListItemSoggetto"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+        "429":
+          $ref: "#/components/responses/429TooManyRequests"
+        "503":
+          $ref: "#/components/responses/503ServiceUnavailable"
+        "default":
+          $ref: "#/components/responses/default"
   /servizi/{id_servizio}/immagine:
     parameters:
       - $ref: "#/components/parameters/id_servizio"
@@ -6678,6 +6709,9 @@ components:
           $ref: "#/components/schemas/IdServizio"
         ruolo:
           $ref: "#/components/schemas/RuoloAPIEnum"
+        id_soggetto:
+          description: "Soggetto dell'API (Issue 479), che con nome e versione ne determina l'univocita`: e` uno dei soggetti del dominio del servizio ammessi dai profili di autenticazione. Lo sceglie solo il gestore; se assente si mantiene quello attuale, se ancora ammesso, altrimenti si applica la regola automatica (vedi GET /servizi/{id_servizio}/soggetti-api). Un utente non gestore puo` indicare solo il soggetto che risulterebbe comunque, altrimenti riceve 403."
+          $ref: "#/components/schemas/IdSoggetto"
         gruppi_auth_type:
           $ref: "#/components/schemas/AuthTypeList"
         configurazione_collaudo:
@@ -7005,6 +7039,9 @@ components:
           format: "int32"
         ruolo:
           $ref: "#/components/schemas/RuoloAPIEnum"
+        id_soggetto:
+          description: "Soggetto dell'API (Issue 479), che con nome e versione ne determina l'univocita`: e` uno dei soggetti del dominio del servizio ammessi dai profili di autenticazione. Lo sceglie solo il gestore; se assente si mantiene quello attuale, se ancora ammesso, altrimenti si applica la regola automatica (vedi GET /servizi/{id_servizio}/soggetti-api). Un utente non gestore puo` indicare solo il soggetto che risulterebbe comunque, altrimenti riceve 403."
+          $ref: "#/components/schemas/IdSoggetto"
     DatiGenericiApiUpdate:
       type: "object"
       properties:
@@ -7092,6 +7129,9 @@ components:
           format: "int32"
         servizio:
           $ref: "#/components/schemas/ItemServizio"
+        soggetto:
+          description: "Soggetto dell'API (Issue 479): erogatore su GovWay per le erogazioni, fruitore interno per le fruizioni"
+          $ref: "#/components/schemas/ItemSoggetto"
         ruolo:
           $ref: "#/components/schemas/RuoloAPIEnum"
         gruppi_auth_type:
@@ -7438,6 +7478,7 @@ components:
           items:
             type: "string"
         soggetti:
+          description: "Nomi dei soggetti a cui il profilo e` limitato. L'ordine conta (Issue 479): alle API con il profilo si associa automaticamente il primo soggetto della lista che appartiene al dominio del servizio. Se assente o vuota il profilo non vincola il soggetto e si usa il soggetto di default del dominio."
           type: array
           items:
             type: "string"
@@ -8971,6 +9012,13 @@ components:
             $ref: '#/components/schemas/Referente'
         page:
           $ref: '#/components/schemas/PageMetadata'
+    ListItemSoggetto:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemSoggetto'
     ListItemGruppo:
       type: object
       properties:
@@ -10773,7 +10821,13 @@ components:
         nome:
           $ref: "#/components/schemas/String255"
         id_soggetto_referente:
+          description: "Soggetto referente del dominio, che e` anche il soggetto di default associato alle API (Issue 479)"
           $ref: "#/components/schemas/IdSoggetto"
+        id_soggetti:
+          description: "Soggetti del dominio (Issue 479), della stessa organizzazione del soggetto referente, che e` il soggetto di default ed e` sempre compreso anche se non indicato. Alle API dei servizi del dominio si associa uno di questi soggetti. In modifica, se assente, i soggetti del dominio restano invariati; non si puo` togliere un soggetto usato da API dei servizi del dominio."
+          type: "array"
+          items:
+            $ref: "#/components/schemas/IdSoggetto"
         visibilita:
           $ref: "#/components/schemas/VisibilitaDominioEnum"
         classi:
@@ -10812,7 +10866,13 @@ components:
         nome:
           $ref: "#/components/schemas/String255"
         id_soggetto_referente:
+          description: "Soggetto referente del dominio, che e` anche il soggetto di default associato alle API (Issue 479)"
           $ref: "#/components/schemas/IdSoggetto"
+        id_soggetti:
+          description: "Soggetti del dominio (Issue 479), della stessa organizzazione del soggetto referente, che e` il soggetto di default ed e` sempre compreso anche se non indicato. Alle API dei servizi del dominio si associa uno di questi soggetti. In modifica, se assente, i soggetti del dominio restano invariati; non si puo` togliere un soggetto usato da API dei servizi del dominio."
+          type: "array"
+          items:
+            $ref: "#/components/schemas/IdSoggetto"
         visibilita:
           $ref: "#/components/schemas/VisibilitaDominioEnum"
         classi:
@@ -10917,6 +10977,11 @@ components:
             \ Considerato solo se la configurazione consente servizi non sottoscrivibili"
         vincola_skip_collaudo:
           type: "boolean"
+        soggetti:
+          description: "Soggetti del dominio (Issue 479): il primo e` il soggetto referente, soggetto di default, seguito dagli altri in ordine di nome"
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ItemSoggetto"
         url_invocazione:
           $ref: "#/components/schemas/String255"
         url_prefix_collaudo:

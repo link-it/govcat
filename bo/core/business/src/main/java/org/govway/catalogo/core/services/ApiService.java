@@ -78,7 +78,7 @@ public class ApiService extends AbstractService {
 	 * Verifica se esiste gia` una api con lo stesso nome e versione nello stesso "namespace" di
 	 * univocita`.
 	 *
-	 * Il namespace e` dato da nome + versione + soggetto referente del dominio; per i servizi
+	 * Il namespace e` dato da nome + versione + soggetto dell'API (Issue 479); per i servizi
 	 * intermediati comprende anche l'ente erogatore. Servizi intermediati e non intermediati
 	 * ricadono quindi in namespace distinti: la stessa api puo` esistere su un servizio non
 	 * intermediato e, contemporaneamente, su servizi intermediati con enti erogatori diversi.
@@ -92,11 +92,11 @@ public class ApiService extends AbstractService {
 	 *        archiviati non occupano nome e versione, come gia` avviene per i servizi. Se null
 	 *        il confronto comprende anche le api dei servizi archiviati.
 	 */
-	public boolean existsApiInConflitto(String nome, Integer versione, UUID idSoggettoReferente, boolean intermediato, UUID idSoggettoErogatore, List<UUID> idApiEscluse, String statoArchiviato) {
+	public boolean existsApiInConflitto(String nome, Integer versione, UUID idSoggetto, boolean intermediato, UUID idSoggettoErogatore, List<UUID> idApiEscluse, String statoArchiviato) {
 		ApiSpecification specification = new ApiSpecification();
 		specification.setNome(Optional.of(nome));
 		specification.setVersione(Optional.of(versione));
-		specification.setIdSoggetto(Optional.of(idSoggettoReferente));
+		specification.setIdSoggetto(Optional.of(idSoggetto));
 		specification.setServizioIntermediato(Optional.of(intermediato));
 
 		if(intermediato) {

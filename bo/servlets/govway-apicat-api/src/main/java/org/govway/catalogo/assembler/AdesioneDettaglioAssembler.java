@@ -57,6 +57,7 @@ import org.govway.catalogo.exception.NotAuthorizedException;
 import org.govway.catalogo.exception.ConflictException;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.NotFoundException;
+import org.govway.catalogo.services.SoggettoApiService;
 import org.govway.catalogo.servlets.model.Adesione;
 import org.govway.catalogo.servlets.model.AdesioneClientCreate;
 import org.govway.catalogo.servlets.model.AdesioneClientProposto;
@@ -414,8 +415,13 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 			throw new BadRequestException(ErrorCode.VAL_400_REQUIRED, Map.of("campo", "id_logico"));
 		}
 
-		if(entity.getServizio().isFruizione() && !entity.getSoggetto().getId().equals(entity.getServizio().getDominio().getSoggettoReferente().getId())) {
-			throw new ConflictException(ErrorCode.ADE_409_STATE_SUBJECT_MISMATCH, java.util.Map.of("servizio", servizioK, "soggetto", entity.getSoggetto().getNome(), "soggettoInterno", entity.getServizio().getDominio().getSoggettoReferente().getNome()));
+		// Fruizione: aderisce uno dei soggetti interni, cioe` dei soggetti del dominio (Issue 479)
+		if(entity.getServizio().isFruizione()) {
+			List<SoggettoEntity> soggettiInterni = SoggettoApiService.getSoggettiDominio(entity.getServizio().getDominio());
+			if(soggettiInterni.stream().noneMatch(s -> s.getId().equals(entity.getSoggetto().getId()))) {
+				throw new ConflictException(ErrorCode.ADE_409_STATE_SUBJECT_MISMATCH, java.util.Map.of("servizio", servizioK, "soggetto", entity.getSoggetto().getNome(),
+						"soggettoInterno", soggettiInterni.stream().map(SoggettoEntity::getNome).collect(Collectors.joining(", "))));
+			}
 		}
 
 		if(!entity.getSoggetto().isAderente()) {

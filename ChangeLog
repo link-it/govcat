@@ -5,6 +5,23 @@
 	  archiviate che l'avevano raggiunta, anche con il servizio archiviato; l'adesione archiviata si
 	  apre sulla fase dello stato precedente. Invariato il blocco dei passaggi verso la produzione.
 
+2026-11-30  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 479: più soggetti per dominio. Il dominio ha una lista di soggetti (id_soggetti/soggetti), della
+	  stessa organizzazione, di cui il soggetto referente è il soggetto di default; un soggetto può stare
+	  in più domini. Non si può togliere dal dominio un soggetto usato da API dei suoi servizi; spostando
+	  il dominio in un'altra organizzazione le API ricevono il soggetto automatico del nuovo dominio.
+	Issue 479: soggetto sull'API (id_soggetto/soggetto), che con nome e versione ne determina
+	  l'univocità ed è l'erogatore su GovWay per le erogazioni e il fruitore interno per le fruizioni
+	  (batch, monitoraggio, URL di invocazione, export CSV). Il soggetto è assegnato automaticamente: il
+	  primo, nell'ordine della lista soggetti del profilo di autenticazione, che appartiene al dominio
+	  (intersezione se l'API ha più profili), altrimenti il soggetto di default. Lo può scegliere solo il
+	  gestore; nelle modifiche si mantiene se ancora ammesso. Nuova API GET
+	  /servizi/{id_servizio}/soggetti-api con i soggetti ammessi per i profili indicati.
+	Issue 479: script di upgrade V2.5.2__soggetti_domini.sql (rieseguibile subito prima dell'avvio della
+	  nuova versione) e V2.5.2__soggetti_domini_cleanup.sql da eseguire dopo il ritiro della precedente.
+
 2026-11-27  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

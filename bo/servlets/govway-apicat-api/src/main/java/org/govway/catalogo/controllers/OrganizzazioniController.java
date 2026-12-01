@@ -191,8 +191,8 @@ public class OrganizzazioniController implements OrganizzazioniApi {
 				if(entity.getSoggettoDefault()!=null && appartieneAOrganizzazione(entity.getSoggettoDefault(), entity)) {
 					sd = entity.getSoggettoDefault();
 
-					if(!sd.getDomini().isEmpty()) {
-						throw new BadRequestException(ErrorCode.SOG_400_HAS_DOMAINS, Map.of("nome", sd.getNome(), "numDomini", String.valueOf(sd.getDomini().size())));
+					if(!sd.getDomini().isEmpty() || !sd.getDominiAssociati().isEmpty()) {
+						throw new BadRequestException(ErrorCode.SOG_400_HAS_DOMAINS, Map.of("nome", sd.getNome(), "numDomini", String.valueOf(Math.max(sd.getDomini().size(), sd.getDominiAssociati().size()))));
 					}
 
 					entity.setAderente(false); //altrimenti no nla fa aggiornare senza il soggetto defult

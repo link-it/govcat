@@ -19,7 +19,6 @@
  */
 package org.govway.catalogo.services;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -38,13 +37,14 @@ import org.springframework.stereotype.Service;
 /**
  * Verifica del criterio di univocita` delle api del catalogo.
  *
- * Il criterio e` nome + versione + soggetto referente del dominio del servizio. Per i servizi
- * INTERMEDIATI (fruizioni) fa parte del criterio anche l'ente erogatore, perche` sul gateway
- * l'identita` di una fruizione comprende il soggetto che eroga: due servizi intermediati sullo
- * stesso dominio possono quindi pubblicare la stessa api se gli enti erogatori sono diversi.
+ * Il criterio e` nome + versione + soggetto dell'api, uno dei soggetti del dominio del servizio
+ * (Issue 479). Per i servizi INTERMEDIATI (fruizioni) fa parte del criterio anche l'ente erogatore,
+ * perche` sul gateway l'identita` di una fruizione comprende il soggetto che eroga: due servizi
+ * intermediati possono quindi pubblicare la stessa api con lo stesso soggetto se gli enti erogatori
+ * sono diversi.
  *
  * Servizi intermediati e non intermediati ricadono in namespace distinti: la stessa api (nome,
- * versione, dominio) puo` esistere una volta su un servizio non intermediato e una volta su
+ * versione, soggetto) puo` esistere una volta su un servizio non intermediato e una volta su
  * ciascun servizio intermediato con ente erogatore diverso.
  *
  * Le api dei servizi archiviati non occupano nome e versione, come gia` avviene per i servizi:
@@ -61,22 +61,25 @@ public class ApiUnivocitaService {
 	private Configurazione configurazione;
 
 	/**
-	 * Verifica l'univocita` di nome/versione nel namespace del servizio indicato.
+	 * Verifica l'univocita` dell'api nel namespace dato dal suo soggetto e dal suo servizio. L'api
+	 * stessa e` esclusa dal confronto: non puo` entrare in conflitto con se stessa.
 	 */
-	public void checkUnivocita(String nome, Integer versione, ServizioEntity servizio) {
-		checkUnivocita(nome, versione, servizio.getDominio().getSoggettoReferente(), servizio.isFruizione(), servizio.getSoggettoErogatore(), new ArrayList<>());
+	public void checkUnivocita(ApiEntity api) {
+		ServizioEntity servizio = api.getServizio();
+		checkUnivocita(api.getNome(), api.getVersione(), api.getSoggetto(), servizio.isFruizione(), servizio.getSoggettoErogatore(),
+				List.of(UUID.fromString(api.getIdApi())));
 	}
 
 	/**
-	 * Verifica che tutte le api del servizio siano univoche nel namespace indicato: serve quando
-	 * la modifica del servizio (dominio, flag di intermediazione o ente erogatore) le sposta in un
-	 * namespace diverso da quello in cui erano state create, e quando il servizio esce dallo
-	 * stato archiviato e le sue api tornano a occupare nome e versione.
+	 * Verifica che tutte le api del servizio siano univoche, ciascuna con il proprio soggetto, nel
+	 * namespace indicato: serve quando la modifica del servizio (dominio, flag di intermediazione o
+	 * ente erogatore) le sposta in un namespace diverso da quello in cui erano state create, e
+	 * quando il servizio esce dallo stato archiviato e le sue api tornano a occupare nome e versione.
 	 *
 	 * Le api del servizio sono escluse dal confronto, perche` non possono entrare in conflitto con
 	 * se stesse.
 	 */
-	public void checkUnivocitaApiServizio(ServizioEntity servizio, SoggettoEntity soggettoReferente, boolean intermediato, SoggettoEntity soggettoErogatore) {
+	public void checkUnivocitaApiServizio(ServizioEntity servizio, boolean intermediato, SoggettoEntity soggettoErogatore) {
 		List<ApiEntity> apiServizio = this.apiService.findByServizio(UUID.fromString(servizio.getIdServizio()));
 
 		if(apiServizio.isEmpty()) {
@@ -88,26 +91,24 @@ public class ApiUnivocitaService {
 				.collect(Collectors.toList());
 
 		for(ApiEntity api: apiServizio) {
-			checkUnivocita(api.getNome(), api.getVersione(), soggettoReferente, intermediato, soggettoErogatore, idApiEscluse);
+			checkUnivocita(api.getNome(), api.getVersione(), api.getSoggetto(), intermediato, soggettoErogatore, idApiEscluse);
 		}
 	}
 
 	/**
-	 * Verifica l'univocita` di nome/versione in un namespace descritto esplicitamente: serve
-	 * quando il namespace di destinazione non e` ancora quello dell'entita` (es. modifica di
-	 * dominio, flag di intermediazione o ente erogatore di un servizio).
+	 * Verifica l'univocita` di nome/versione in un namespace descritto esplicitamente.
 	 *
 	 * @param idApiEscluse api da non considerare nel confronto, tipicamente quelle del servizio
 	 *        che si sta modificando: non possono entrare in conflitto con se stesse.
 	 */
-	public void checkUnivocita(String nome, Integer versione, SoggettoEntity soggettoReferente, boolean intermediato, SoggettoEntity soggettoErogatore, List<UUID> idApiEscluse) {
-		UUID idSoggettoReferente = UUID.fromString(soggettoReferente.getIdSoggetto());
+	private void checkUnivocita(String nome, Integer versione, SoggettoEntity soggetto, boolean intermediato, SoggettoEntity soggettoErogatore, List<UUID> idApiEscluse) {
+		UUID idSoggetto = UUID.fromString(soggetto.getIdSoggetto());
 		SoggettoEntity erogatore = intermediato ? soggettoErogatore : null;
 		UUID idSoggettoErogatore = erogatore != null ? UUID.fromString(erogatore.getIdSoggetto()) : null;
 
 		String statoArchiviato = this.configurazione.getServizio().getWorkflow().getStatoArchiviato();
 
-		if(!this.apiService.existsApiInConflitto(nome, versione, idSoggettoReferente, intermediato, idSoggettoErogatore, idApiEscluse, statoArchiviato)) {
+		if(!this.apiService.existsApiInConflitto(nome, versione, idSoggetto, intermediato, idSoggettoErogatore, idApiEscluse, statoArchiviato)) {
 			return;
 		}
 
@@ -115,14 +116,14 @@ public class ApiUnivocitaService {
 			throw new ConflictException(ErrorCode.API_409_INTERMEDIATO, Map.of(
 					"nome", nome,
 					"versione", String.valueOf(versione),
-					"soggetto", soggettoReferente.getNome(),
+					"soggetto", soggetto.getNome(),
 					"erogatore", erogatore.getNome()));
 		}
 
 		throw new ConflictException(ErrorCode.API_409, Map.of(
 				"nome", nome,
 				"versione", String.valueOf(versione),
-				"soggetto", soggettoReferente.getNome()));
+				"soggetto", soggetto.getNome()));
 	}
 
 }

@@ -46,7 +46,7 @@ import org.springframework.stereotype.Service;
  * Un profilo della configurazione (servizio.api.profili) può essere limitato a un solo profilo di
  * interoperabilità GovWay tramite profilo_govway. Il profilo di interoperabilità di un'API è quello
  * ridefinito dal gestore tramite la proprietà custom indicata in servizio.api.proprieta_profilo_govway,
- * altrimenti il tipo gateway del soggetto (referente del dominio per le erogazioni, ente erogatore per
+ * altrimenti il tipo gateway del soggetto (soggetto dell'API per le erogazioni, ente erogatore per
  * le fruizioni), altrimenti soggetto.profilo_gateway_default.
  *
  * La ridefinizione influenza la scelta dei profili e il monitoraggio, non la configurazione di GovWay.
@@ -127,7 +127,7 @@ public class ProfiloGovwayService {
 			return override;
 		}
 
-		SoggettoEntity soggetto = getSoggetto(api.getServizio());
+		SoggettoEntity soggetto = getSoggetto(api);
 		if(soggetto != null && !isBlank(soggetto.getTipoGateway())) {
 			return soggetto.getTipoGateway();
 		}
@@ -138,14 +138,12 @@ public class ProfiloGovwayService {
 		return null;
 	}
 
-	private SoggettoEntity getSoggetto(ServizioEntity servizio) {
-		if(servizio == null) {
-			return null;
-		}
+	private SoggettoEntity getSoggetto(ApiEntity api) {
+		ServizioEntity servizio = api.getServizio();
 		if(servizio.isFruizione() && servizio.getSoggettoErogatore() != null) {
 			return servizio.getSoggettoErogatore();
 		}
-		return servizio.getDominio() != null ? servizio.getDominio().getSoggettoReferente() : null;
+		return api.getSoggetto();
 	}
 
 	/**
