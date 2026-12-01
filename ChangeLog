@@ -1,3 +1,10 @@
+2026-12-01  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 493: wizard adesione, la fase Produzione resta consultabile (e conclusa) per le adesioni
+	  archiviate che l'avevano raggiunta, anche con il servizio archiviato; l'adesione archiviata si
+	  apre sulla fase dello stato precedente. Invariato il blocco dei passaggi verso la produzione.
+
 2026-11-27  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

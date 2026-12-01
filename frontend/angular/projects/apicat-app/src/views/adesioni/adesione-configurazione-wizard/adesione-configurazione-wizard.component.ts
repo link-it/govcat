@@ -408,15 +408,16 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
     /**
      * Inizializza/aggiorna `_selectedFase` allo step corrente del
      * `stepWizard` config: cerca lo step il cui array `stati`
-     * contiene lo stato corrente dell'adesione. Fallback: primo step
-     * (`info_generali`).
+     * contiene lo stato corrente dell'adesione (per un'adesione
+     * archiviata, lo stato da cui e` stata archiviata). Fallback:
+     * primo step (`info_generali`).
      */
     _initSelectedFase(): void {
         if (!this.stepWizard?.length) {
             this._selectedFase = 'info_generali';
             return;
         }
-        const currentState = this.adesione?.stato;
+        const currentState = this._statoFase();
         if (currentState) {
             // Regola speciale: `pubblicato_collaudo` e` terminale di
             // Collaudo ("configurato") ed e` anche il primo sub-step
@@ -1099,9 +1100,23 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
         return !!statoNome && statoNome.includes('produzione');
     }
 
-    /** Codici delle fasi da disabilitare nella `<app-wizard-fasi-bar>`. */
+    /** Stato su cui si basa la scelta della fase: per un'adesione
+     *  archiviata e` lo stato da cui e` stata archiviata. Non usarlo
+     *  per permessi e cambi di stato. */
+    _statoFase(): string | undefined {
+        const stato = this.adesione?.stato;
+        if (stato === Tools.StatoAdesione.ARCHIVIATO.Code && this.adesione?.stato_precedente) {
+            return this.adesione.stato_precedente;
+        }
+        return stato;
+    }
+
+    /** Codici delle fasi da disabilitare nella `<app-wizard-fasi-bar>`:
+     *  la fase Produzione resta consultabile se l'adesione l'ha gia`
+     *  raggiunta, anche con il servizio non piu` in produzione. */
     getDisabledFasiCodes(): string[] {
-        return this._isProduzioneBloccata() ? ['produzione'] : [];
+        const raggiunta = this._isStatoProduzione(this._statoFase() || '');
+        return this._isProduzioneBloccata() && !raggiunta ? ['produzione'] : [];
     }
 
     /** Codici delle fasi da marcare come "saltate" nella
