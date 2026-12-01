@@ -3706,6 +3706,8 @@
 			"componente": "Component",
 			"default": "Default",
 			"EreditataDominio": "Inherited from the domain",
+			"StessaDelDominio": "Same visibility as the domain ({{visibilita}})",
+			"StessaDelDominioNonScelto": "Same visibility as the domain",
 			"generico": "Generic",
 			"gestore": "Manager",
 			"private": "Private",

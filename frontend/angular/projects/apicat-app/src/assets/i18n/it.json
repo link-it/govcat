@@ -3706,6 +3706,8 @@
 			"componente": "Componente",
 			"default": "Default",
 			"EreditataDominio": "Ereditata dal dominio",
+			"StessaDelDominio": "Stessa visibilità del dominio ({{visibilita}})",
+			"StessaDelDominioNonScelto": "Stessa visibilità del dominio",
 			"generico": "Generico",
 			"gestore": "Gestore",
 			"private": "Privato",

@@ -1,6 +1,9 @@
 2026-12-01  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]
+	Issue 495: visibilità del servizio, l'opzione ereditata diventa "Stessa visibilità del dominio
+	  (<visibilità del dominio>)" in creazione e modifica, con le altre opzioni tradotte; visibilità
+	  e classi una sotto l'altra.
 	Issue 494: allegati, con più file selezionati ognuno mantiene il proprio nome e tipo (prima
 	  prendevano tutti quelli dell'ultimo); allegati dei servizi un file alla volta, delle API
 	  ancora multipli. Componente di upload: icona non più focalizzabile e id del campo univoco.

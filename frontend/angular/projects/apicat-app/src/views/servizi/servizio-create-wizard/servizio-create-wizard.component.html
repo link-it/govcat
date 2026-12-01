@@ -307,7 +307,7 @@
           <div class="lnk-phase-section-body">
 
             <div class="row visibilita">
-              <div class="col-6">
+              <div class="col-12">
                 <div class="form-group visibilita">
                   <label class="label-bold" for="visibilita">{{ 'APP.LABEL.VisibilitaServizio' | translate }}
                     <span appMarkAsterisk [formGroup]="_formGroup" [controlName]="'visibilita'"></span>
@@ -321,11 +321,13 @@
                     [searchable]="false"
                     [placeholder]="'APP.MESSAGE.SelectVisibilty' | translate"
                     formControlName="visibilita">
+                    <ng-template ng-label-tmp let-item="item">{{ _etichettaVisibilita(item.value) }}</ng-template>
+                    <ng-template ng-option-tmp let-item="item">{{ _etichettaVisibilita(item.value) }}</ng-template>
                   </ng-select>
                   <ui-input-help field="visibilita_servizio" context="SERVICE"></ui-input-help>
                 </div>
               </div>
-              <div class="col-6">
+              <div class="col-12">
                 @if (_isVisibilita('riservato')) {
                   <div class="form-group classi">
                     <label class="label-bold" for="classi">{{ 'APP.LABEL.classi' | translate }}

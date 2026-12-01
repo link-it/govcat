@@ -46,6 +46,7 @@ import { ErrorViewComponent } from '@app/components/error-view/error-view.compon
 import { MarkdownModule } from 'ngx-markdown';
 import { MapperPipe } from '@app/lib/pipes/mapper.pipe';
 import { motivoSkipCollaudoBloccato } from '../servizio-verifica-stato';
+import { etichettaVisibilitaServizio } from '../servizio-visibilita';
 import { HttpImgSrcPipe } from '@app/lib/pipes/http-img-src.pipe';
 import { PagedTypeahead, PaginaTypeahead, paginaDaRisposta } from '@app/lib/utils/paged-typeahead';
 import { OpzioneIntermediazione, opzioneIntermediazione, opzioniIntermediazione } from '../opzioni-intermediazione';
@@ -1224,13 +1225,13 @@ export class ServizioCreateWizardComponent implements OnInit, OnDestroy {
     }
 
     _summaryVisibilita(): string {
-        const v = this.f['visibilita']?.value;
-        if (!v || v === 'null') {
-            return this.translate.instant('APP.VISIBILITY.EreditataDominio');
-        }
-        const key = 'APP.VISIBILITY.' + v;
-        const t = this.translate.instant(key);
-        return (t && t !== key) ? t : v;
+        return this._etichettaVisibilita(this.f['visibilita']?.value);
+    }
+
+    /** Etichetta di una visibilita'; quella ereditata riporta la visibilita' del dominio del form. */
+    _etichettaVisibilita(visibilita: string | null): string {
+        const _dominio = this.selectedDominio || (this._hasMultiDominio ? null : this._dominioDefault);
+        return etichettaVisibilitaServizio(this.translate, visibilita, _dominio?.visibilita);
     }
 
     _summaryClassi(): string {

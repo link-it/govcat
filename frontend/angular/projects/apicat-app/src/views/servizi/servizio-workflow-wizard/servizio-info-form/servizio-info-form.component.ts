@@ -36,6 +36,7 @@ import { MarkdownModule } from 'ngx-markdown';
 import { HttpImgSrcPipe } from '@app/lib/pipes/http-img-src.pipe';
 import { MapperPipe } from '@app/lib/pipes/mapper.pipe';
 import { motivoSkipCollaudoBloccato } from '../../servizio-verifica-stato';
+import { etichettaVisibilitaServizio } from '../../servizio-visibilita';
 
 import { concat, forkJoin, Observable, of, Subject, throwError } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, startWith, switchMap, tap } from 'rxjs/operators';
@@ -446,11 +447,13 @@ export class ServizioInfoFormComponent implements OnInit, OnChanges {
     }
 
     _visibilitaLabel(): string {
-        const v = this.data?.visibilita;
-        if (!v) { return this.translate.instant('APP.VISIBILITY.EreditataDominio'); }
-        const key = 'APP.VISIBILITY.' + v;
-        const t = this.translate.instant(key);
-        return (t && t !== key) ? t : v;
+        return this._etichettaVisibilita(this.data?.visibilita);
+    }
+
+    /** Etichetta di una visibilita'; quella ereditata riporta la visibilita' del dominio scelto nel form. */
+    _etichettaVisibilita(visibilita: string | null): string {
+        const _dominio = this.selectedDominio !== undefined ? this.selectedDominio : this.data?.dominio;
+        return etichettaVisibilitaServizio(this.translate, visibilita, _dominio?.visibilita);
     }
 
     _getLogoMapper = (data: any): string => {

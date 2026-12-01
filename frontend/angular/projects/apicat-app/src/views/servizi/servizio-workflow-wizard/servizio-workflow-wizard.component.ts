@@ -76,6 +76,7 @@ import {
 import { LocaleNumberPipe } from '@app/pipes/locale-number.pipe';
 import { LnkRuoloNonValidoComponent } from '@app/components/lnk-ui/ruolo-non-valido/ruolo-non-valido.component';
 import { motivoNonEliminabile } from '../servizio-non-eliminabile';
+import { etichettaVisibilitaServizio } from '../servizio-visibilita';
 
 declare const saveAs: any;
 
@@ -1369,11 +1370,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
 
     /** Etichetta tradotta della visibilita` del servizio per il riepilogo info. */
     _visibilitaLabel(): string {
-        const v = this.data?.visibilita;
-        if (!v) { return this.translate.instant('APP.VISIBILITY.EreditataDominio'); }
-        const key = 'APP.VISIBILITY.' + v;
-        const t = this.translate.instant(key);
-        return (t && t !== key) ? t : v;
+        return etichettaVisibilitaServizio(this.translate, this.data?.visibilita, this.data?.dominio?.visibilita);
     }
 
     /** Fase "collaudo" saltata quando il servizio ha `skip_collaudo`. */
