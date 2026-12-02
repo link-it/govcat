@@ -2267,6 +2267,9 @@
 						},
 						"COMPLEX": "Update entità complessa non valida semanticamente",
 						"DEFAULT": "Richiesta non valida semanticamente",
+						"PROFILO": {
+							"GOVWAY": "Il profilo [{{profilo}}] non è compatibile con il profilo di interoperabilità GovWay dell'API: il profilo richiede [{{profiloGovwayProfilo}}], l'API usa [{{profiloGovwayApi}}]"
+						},
 						"REFERENTI": {
 							"ORGANIZZAZIONE": "I referenti [{{referenti}}] non sono associati all'organizzazione [{{orgNome}}] con almeno il ruolo di Operatore API: sostituirli o assegnare loro il ruolo prima di spostare la risorsa nell'organizzazione"
 						}

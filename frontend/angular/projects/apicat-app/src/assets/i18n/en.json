@@ -2267,6 +2267,9 @@
 						},
 						"COMPLEX": "Semantically invalid complex entity update",
 						"DEFAULT": "Semantically invalid request",
+						"PROFILO": {
+							"GOVWAY": "Profile [{{profilo}}] is not compatible with the GovWay interoperability profile of the API: the profile requires [{{profiloGovwayProfilo}}], the API uses [{{profiloGovwayApi}}]"
+						},
 						"REFERENTI": {
 							"ORGANIZZAZIONE": "Referents [{{referenti}}] are not associated with organization [{{orgNome}}] with at least the API Operator role: replace them or assign them the role before moving the resource to the organization"
 						}
