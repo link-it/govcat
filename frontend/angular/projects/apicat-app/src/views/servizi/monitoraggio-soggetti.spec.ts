@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { erogatoreFruizione, soggettoMonitoraggio, tipoMonitoraggio } from './monitoraggio-soggetti';
+import { erogatoreFruizione, soggettoMonitoraggio, soggettoServizio, tipoMonitoraggio } from './monitoraggio-soggetti';
 
 describe('monitoraggio-soggetti (Issue #424)', () => {
   const erogazione = { dominio: { soggetto_referente: { nome: 'Ente' } } };
@@ -15,6 +15,21 @@ describe('monitoraggio-soggetti (Issue #424)', () => {
     expect(soggettoMonitoraggio(fruizione)).toBe('Regione');
     expect(soggettoMonitoraggio(erogazione)).toBe('Ente');
     expect(soggettoMonitoraggio(null)).toBe('');
+  });
+
+  it('should use the subject of the API, falling back to the domain default', () => {
+    expect(soggettoMonitoraggio(erogazione, { soggetto: { nome: 'Ente-B' } })).toBe('Ente-B');
+    expect(soggettoMonitoraggio(erogazione, { nome: 'api' })).toBe('Ente');
+    expect(soggettoMonitoraggio(erogazione, null)).toBe('Ente');
+  });
+
+  it('should use the subject common to all the APIs of the service, otherwise the domain default', () => {
+    const b = { soggetto: { nome: 'Ente-B' } };
+    expect(soggettoServizio(erogazione, [b, b])).toBe('Ente-B');
+    expect(soggettoServizio(erogazione, [b, { soggetto: { nome: 'Ente' } }])).toBe('Ente');
+    expect(soggettoServizio(erogazione, [b, {}])).toBe('Ente');
+    expect(soggettoServizio(erogazione, [])).toBe('Ente');
+    expect(soggettoServizio(erogazione, null)).toBe('Ente');
   });
 
   it('should give the remote provider only for a fruition', () => {

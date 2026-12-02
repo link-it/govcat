@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { of, Subject, throwError, EMPTY } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Tools } from '@linkit/components';
 import { AdesioneDetailsComponent } from './adesione-details.component';
@@ -1280,7 +1280,7 @@ describe('AdesioneDetailsComponent', () => {
       component.debugMandatoryFields = true;
       const data = { ...new AdesioneCreate() };
       component._initForm(data);
-      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+      vi.spyOn(console, 'log').mockImplementation(() => {});
       const groupSpy = vi.spyOn(console, 'group').mockImplementation(() => {});
       const groupEndSpy = vi.spyOn(console, 'groupEnd').mockImplementation(() => {});
       component._showMandatoryFields(data);
@@ -1396,6 +1396,34 @@ describe('AdesioneDetailsComponent', () => {
       component._checkSoggetto({ soggetto_default: { id_soggetto: 'DEF', nome: 'Default' } });
       expect(component._formGroup.controls.id_soggetto.value).toBe('SR1');
       expect(component._formGroup.controls.soggetto_nome.value).toBe('Ref Dominio');
+    });
+
+    it('servizio intermediato, non gestore: mantiene il soggetto attuale dell\'adesione (Issue 479)', () => {
+      mockApiService.getList.mockImplementation((url: string) => of({ content: url.includes('soggetti-api')
+        ? [{ id_soggetto: 'SR1', nome: 'Ref Dominio' }, { id_soggetto: 'SB', nome: 'Soggetto B' }]
+        : [{ id_soggetto: 'DEF' }, { id_soggetto: 'B' }] }));
+      component.adesione = { soggetto: { id_soggetto: 'SB', nome: 'Soggetto B' } } as any;
+      component._servizio = { id_servizio: 'S1', fruizione: true, dominio: { soggetto_referente: { id_soggetto: 'SR1', nome: 'Ref Dominio' } } } as any;
+      component._checkSoggetto({ soggetto_default: { id_soggetto: 'DEF', nome: 'Default' } });
+      expect(component._formGroup.controls.id_soggetto.value).toBe('SB');
+      expect(component._disabled_id_soggetto).toBe('SB');
+      expect(component._hideSoggettoDropdown).toBe(true);
+      mockApiService.getList.mockReset().mockReturnValue(of({ content: [] }));
+    });
+
+    it('servizio intermediato, gestore: soggetti del dominio piu` l\'attuale se non compreso (Issue 479)', () => {
+      mockApiService.getList.mockImplementation((url: string) => of({ content: url.includes('soggetti-api')
+        ? [{ id_soggetto: 'SR1', nome: 'Ref Dominio' }, { id_soggetto: 'SB', nome: 'Soggetto B' }]
+        : [{ id_soggetto: 'DEF' }, { id_soggetto: 'B' }] }));
+      mockAuthService.isGestore.mockReturnValue(true);
+      component.adesione = { soggetto: { id_soggetto: 'SC', nome: 'Soggetto C' } } as any;
+      component._servizio = { id_servizio: 'S1', fruizione: true, dominio: { soggetto_referente: { id_soggetto: 'SR1', nome: 'Ref Dominio' } } } as any;
+      component._checkSoggetto({ soggetto_default: { id_soggetto: 'DEF', nome: 'Default' } });
+      expect(component._elencoSoggetti.map((s: any) => s.id_soggetto)).toEqual(['SR1', 'SB', 'SC']);
+      expect(component._formGroup.controls.id_soggetto.value).toBe('SC');
+      expect(component._hideSoggettoDropdown).toBe(false);
+      mockAuthService.isGestore.mockReturnValue(false);
+      mockApiService.getList.mockReset().mockReturnValue(of({ content: [] }));
     });
   });
 });

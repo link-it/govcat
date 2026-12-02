@@ -708,7 +708,7 @@
 				"ViewSubtitle": "Domain data and options applied to its services.",
 				"GeneraleTag": "DOMAIN",
 				"GeneraleTitle": "General information",
-				"GeneraleDesc": "Name, description, tag and referent subject of the domain.",
+				"GeneraleDesc": "Name, description, tag and subjects of the domain.",
 				"VisibilitaTag": "ACCESS",
 				"VisibilitaTitle": "Visibility",
 				"VisibilitaDesc": "Who can see the services of the domain.",
@@ -727,7 +727,10 @@
 			},
 			"MESSAGE": {
 				"RemoveConfirm": "Are you sure you want to delete the domain **{{nome}}**? This action cannot be undone.",
-				"MultiAdesioneHelp": "Enable it only if all the services of the domain must allow multiple subscriptions: the flag enforces multiple subscriptions on every service of the domain. If the domain mixes services with multiple and single subscriptions, leave it disabled and set the option on each service."
+				"ConfirmChangeOrganization": "The new referent subject belongs to another organization: the domain moves to that organization, the other subjects are removed and the subject of the APIs of the domain services is reassigned automatically. Do you want to continue?",
+				"MultiAdesioneHelp": "Enable it only if all the services of the domain must allow multiple subscriptions: the flag enforces multiple subscriptions on every service of the domain. If the domain mixes services with multiple and single subscriptions, leave it disabled and set the option on each service.",
+				"OtherSubjectsHelp": "Referent subjects of the same organization as the referent subject, to be associated with the APIs of the domain services. The referent subject is always included and is the default subject.",
+				"OtherSubjectsNoReferent": "Choose the referent subject first"
 			},
 			"VALIDATION": {
 				"NameAlreadyExists": "A domain with this name already exists. Please choose another one."
@@ -741,9 +744,10 @@
 				"DominiDeprecati": "Deprecated domains",
 				"IncludiDeprecati": "Include deprecated domains",
 				"Name": "Name",
+				"OtherSubjects": "Other subjects",
 				"Private": "Private",
 				"Public": "Public",
-				"ReferentSubject": "Referent subject",
+				"ReferentSubject": "Referent subject (default)",
 				"Reserved": "reserved",
 				"SkipCollaudo": "Allow skipping testing",
 				"SoloDeprecati": "Deprecated only",
@@ -2362,6 +2366,7 @@
 			"SelectTaxonomytHelp": "Choose a taxonomy and press the \"Submit\" button",
 			"SelectVisibilty": "Select visibility...",
 			"Sign_in_message": "Sign in with your account",
+			"SoggettoApiHelp": "Subject the API is configured with on GovWay, among the domain subjects allowed by the chosen profiles. The first one is assigned automatically.",
 			"TypeToSearchText": "Type to search...",
 			"Unimplemented": "Unimplemented yet",
 			"VALIDATION": {

@@ -815,7 +815,7 @@ describe('VerificheComponent', () => {
         { nome_soggetto: 'SoggettoPDND' }
       ]);
 
-      expect(component._isSoggettoPDND()).toBe(true);
+      expect(component._isSoggettoPDND({})).toBe(true);
     });
 
     it('should return false when soggetto_referente is not in PDND list', () => {
@@ -826,7 +826,7 @@ describe('VerificheComponent', () => {
         { nome_soggetto: 'SoggettoPDND' }
       ]);
 
-      expect(component._isSoggettoPDND()).toBe(false);
+      expect(component._isSoggettoPDND({})).toBe(false);
     });
 
     it('should return false when service has no dominio', () => {
@@ -835,7 +835,7 @@ describe('VerificheComponent', () => {
         { nome_soggetto: 'SoggettoPDND' }
       ]);
 
-      expect(component._isSoggettoPDND()).toBe(false);
+      expect(component._isSoggettoPDND({})).toBe(false);
     });
 
     it('should return false when PDND config returns empty array', () => {
@@ -844,7 +844,20 @@ describe('VerificheComponent', () => {
       };
       mockAuthenticationService._getConfigModule.mockReturnValue([]);
 
-      expect(component._isSoggettoPDND()).toBe(false);
+      expect(component._isSoggettoPDND({})).toBe(false);
+    });
+
+    it('should use the subject of the API, without falling back to the domain default', () => {
+      component.service = {
+        dominio: { soggetto_referente: { nome: 'SoggettoPDND' } }
+      };
+      mockAuthenticationService._getConfigModule.mockReturnValue([
+        { nome_soggetto: 'SoggettoPDND' }
+      ]);
+
+      expect(component._isSoggettoPDND({ soggetto: { nome: 'AltroSoggetto' } })).toBe(false);
+      expect(component._hasIdentificativoeServicePDNDMapper({ soggetto: { nome: 'AltroSoggetto' } })).toBe(false);
+      expect(component._isSoggettoPDND({ soggetto: { nome: 'SoggettoPDND' } })).toBe(true);
     });
   });
 

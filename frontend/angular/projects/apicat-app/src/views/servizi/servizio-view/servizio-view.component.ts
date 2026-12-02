@@ -28,6 +28,7 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 
 import { ConfigService, EventsManagerService, MenuAction, EventType, Tools, COMPONENTS_IMPORTS, YesnoDialogBsComponent } from '@linkit/components';
 import { apiHasPdndProfile, isApiPdndConfigured, isSoggettoInPdndConfig, getPdndProducerIds } from '../pdnd-menu.util';
+import { soggettoMonitoraggio, soggettoServizio } from '../monitoraggio-soggetti';
 import { PdndMenuDialogComponent } from '../pdnd-menu-dialog/pdnd-menu-dialog.component';
 import { ServizioRateLimitingDialogComponent } from '../servizio-rate-limiting/servizio-rate-limiting-dialog.component';
 import { puoGestireRateLimiting } from '../rate-limiting';
@@ -1188,8 +1189,9 @@ export class ServizioViewComponent implements OnInit, OnChanges, AfterContentChe
     // aprono una dialog con selettore delle API abilitate e la relativa pagina
     // PDND (Informazioni / Fruitori) in modalità embedded.
 
-    _soggettoReferenteNome(): string | null {
-        return this.data?.dominio?.soggetto_referente?.nome || null;
+    /** Soggetto PDND del servizio: quello comune a tutte le API, altrimenti il default del dominio. */
+    _soggettoPdndServizio(): string | null {
+        return soggettoServizio(this.data, this._allServiceApis()) || null;
     }
 
     private _allServiceApis(): any[] {
@@ -1197,21 +1199,24 @@ export class ServizioViewComponent implements OnInit, OnChanges, AfterContentChe
     }
 
     /** API con il menù PDND abilitato: profilo con `pdnd_type`, configurate
-     *  correttamente e con soggetto referente in config PDND. */
+     *  correttamente e sul soggetto PDND del servizio, che è in config PDND
+     *  (il produttore è unico per il menù: le API su altri soggetti restano fuori). */
     _enabledPdndApis(): any[] {
-        if (!isSoggettoInPdndConfig(this._soggettoReferenteNome(), this._pdnd)) {
+        const _soggetto = this._soggettoPdndServizio();
+        if (!isSoggettoInPdndConfig(_soggetto, this._pdnd)) {
             return [];
         }
         return this._allServiceApis().filter((api: any) =>
-            isApiPdndConfigured(api, this._profili || [], this._pdndTypes || []));
+            isApiPdndConfigured(api, this._profili || [], this._pdndTypes || [])
+            && soggettoMonitoraggio(this.data, api) === _soggetto);
     }
 
     /** Il menù PDND nell'hero è mostrato a chi può gestire il servizio, se esiste
-     *  almeno una API con profilo PDND e il soggetto referente è in config PDND. */
+     *  almeno una API con profilo PDND e il soggetto PDND del servizio è in config PDND. */
     _canShowPdndHeroMenu(): boolean {
         return this._canManagementMapper()
             && this._allServiceApis().some((api: any) => apiHasPdndProfile(api, this._profili || []))
-            && isSoggettoInPdndConfig(this._soggettoReferenteNome(), this._pdnd);
+            && isSoggettoInPdndConfig(this._soggettoPdndServizio(), this._pdnd);
     }
 
     /**
@@ -1244,7 +1249,7 @@ export class ServizioViewComponent implements OnInit, OnChanges, AfterContentChe
         if (_chiave !== this._pdndChiaveConteggio) { this._pdndInAttesa = null; }
         this._pdndChiaveConteggio = _chiave;
         this._pdndConteggioSub?.unsubscribe();
-        const _producerIds = getPdndProducerIds(this._soggettoReferenteNome()!, this._pdnd);
+        const _producerIds = getPdndProducerIds(this._soggettoPdndServizio()!, this._pdnd);
         this._pdndConteggioSub = contaAzioniPdndInAttesa(this.apiService, this.pdndService, _apis, _producerIds).subscribe({
             next: (n: number) => { this._pdndInAttesa = n; },
             error: () => { this._pdndInAttesa = 0; }
@@ -1280,7 +1285,7 @@ export class ServizioViewComponent implements OnInit, OnChanges, AfterContentChe
             this._alertPdndNotAvailable();
             return;
         }
-        const _producerIds = getPdndProducerIds(this._soggettoReferenteNome()!, this._pdnd);
+        const _producerIds = getPdndProducerIds(this._soggettoPdndServizio()!, this._pdnd);
         const _modalRef = this.modalService.show(PdndMenuDialogComponent, {
             class: 'modal-lg-custom modal-with-65 modal-fullscreen-sm-down',
             ignoreBackdropClick: false,
@@ -1490,7 +1495,6 @@ export class ServizioViewComponent implements OnInit, OnChanges, AfterContentChe
     }
 
     _onScrollToTop() {
-        const _curPos = this.myScroll.nativeElement.scrollTop;
         this.myScroll.nativeElement.scrollTop = 0;
     }
 

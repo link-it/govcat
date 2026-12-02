@@ -46,8 +46,8 @@ import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap,
 import moment from 'moment';
 import { Utente } from '@app/model/utente';
 import { Profilo } from '@app/model/profilo';
-import { Ruolo } from '@app/views/utenti/utente-details/utente';
 import { ServiceBreadcrumbsData } from '@app/views/servizi/route-resolver/service-breadcrumbs.resolver';
+import { opzioniSoggettoFruizione, soggettiDominioServizio$, soggettoFruizioneIniziale } from '../soggetto-fruizione';
 
 /**
  * Form di creazione adesione (FASE 0 wizard-like). Componente dedicato
@@ -755,9 +755,9 @@ export class AdesioneCreateComponent implements OnInit {
           const _orgObj = this.selectedOrganizzazione?.organizzazione || this.selectedOrganizzazione;
 
           if (this._servizio?.fruizione) {
-            // Servizio intermediato: soggetto SEMPRE = referente del dominio,
-            // bloccato e select sempre nascosta (a prescindere dal parametro).
-            const _soggReferenteDominio = this._servizio?.dominio?.soggetto_referente;
+            // Servizio intermediato: soggetto = default del dominio, bloccato e select nascosta
+            // (a prescindere dal parametro); solo il gestore sceglie fra i soggetti del dominio.
+            const _soggReferenteDominio = soggettoFruizioneIniziale(this._servizio, null);
             if (_soggReferenteDominio?.id_soggetto) {
               this._initSoggettiSelect([_soggReferenteDominio]);
               controls.id_soggetto.patchValue(_soggReferenteDominio.id_soggetto);
@@ -772,6 +772,7 @@ export class AdesioneCreateComponent implements OnInit {
             controls.soggetto_nome.updateValueAndValidity();
             this._disabled_id_soggetto = _soggReferenteDominio?.id_soggetto ?? null;
             this._hideSoggettoDropdown = true;
+            this._abilitaSceltaSoggettoFruizione(null);
           } else if (result.length === 1) {
             this._hideSoggettoDropdown = true;
 
@@ -838,6 +839,21 @@ export class AdesioneCreateComponent implements OnInit {
 
   _onChangeSoggetto(event: any) {
     console.log('_onChangeSoggetto', event)
+  }
+
+  /** Fruizione: il gestore sceglie il soggetto aderente fra quelli del dominio, se più di uno. */
+  _abilitaSceltaSoggettoFruizione(attuale: any | null) {
+    const _servizio = this._servizio;
+    if (!_servizio?.fruizione || !this.authenticationService.isGestore()) { return; }
+    soggettiDominioServizio$(this.apiService, _servizio.id_servizio).subscribe((list: any[]) => {
+      const _opzioni = opzioniSoggettoFruizione(list, attuale);
+      if (this._servizio !== _servizio || _opzioni.length <= 1) { return; }
+      this._elencoSoggetti = _opzioni;
+      this._hideSoggettoDropdown = false;
+      this._formGroup.controls.id_soggetto.enable();
+      this._disabled_id_soggetto = null;
+      this._formGroup.updateValueAndValidity();
+    });
   }
 
   async _onChangeServizio(servizio?: Servizio) {

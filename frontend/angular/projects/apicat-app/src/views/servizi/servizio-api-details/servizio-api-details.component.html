@@ -306,6 +306,25 @@
                       }
                     </div>
                   </div>
+                  @if (_mostraSceltaSoggetto) {
+                    <div class="row">
+                      <div class="col-12">
+                        <div class="form-group id_soggetto mb-3">
+                          <label class="label-bold" for="id_soggetto">{{ 'APP.LABEL.id_soggetto' | translate }}</label>
+                          <ng-select [items]="_opzioniSoggettoApi" bindValue="id_soggetto" bindLabel="nome" labelForId="id_soggetto"
+                            [searchable]="false" [clearable]="false" [loading]="_soggettiApi === null"
+                            [notFoundText]="'APP.MESSAGE.NotFoundItem' | translate"
+                            aria-describedby="id_soggetto-help"
+                            formControlName="id_soggetto" (change)="_onChangeSoggettoApi()">
+                          </ng-select>
+                          <p class="form-text text-muted mb-0" id="id_soggetto-help">{{ 'APP.MESSAGE.SoggettoApiHelp' | translate }}</p>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                  @if (_profiliSenzaSoggetto) {
+                    <div class="gl-alert gl-alert-warning mb-3" role="alert">{{ _messaggioProfiliSenzaSoggetto() }}</div>
+                  }
                   @if (_isNew) {
                     <div class="row">
                       @if (!_specificaObbligatorio) {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { of, Subject, throwError, EMPTY } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { UntypedFormGroup, UntypedFormControl, Validators } from '@angular/forms';
 import { DominioDetailsComponent } from './dominio-details.component';
 import { Dominio } from './dominio';
@@ -960,6 +960,103 @@ describe('DominioDetailsComponent', () => {
       expect(component._formGroup.get('visibilita')?.value).toBe('riservato');
       expect(component._formGroup.get('classi')?.value).toEqual(['c1']);
       expect(component._spin).toBe(false);
+    });
+  });
+  describe('soggetti del dominio', () => {
+    const ORG = { id_organizzazione: 'org1' };
+    const ref = { id_soggetto: 'ref', nome: 'Ente', organizzazione: ORG };
+    const dominio = {
+      id_dominio: 'd1', nome: 'Dominio', visibilita: 'pubblico', classi: [], descrizione: '',
+      soggetto_referente: ref,
+      soggetti: [ref, { id_soggetto: 'b', nome: 'Ente-B', organizzazione: ORG }]
+    };
+
+    beforeEach(() => {
+      mockApiService.getList.mockReturnValue(of({ content: [ref, { id_soggetto: 'b', nome: 'Ente-B' }, { id_soggetto: 'c', nome: 'Ente-C' }] }));
+    });
+
+    it('should put the other subjects in the form, without the referent', () => {
+      component._isEdit = true;
+      component._initForm({ ...new Dominio(dominio) });
+      expect(component._formGroup.get('soggetti')?.value).toEqual(['b']);
+    });
+
+    it('should offer the referent subjects of the organization of the referent, without the referent', () => {
+      component._isEdit = true;
+      component._initForm({ ...new Dominio(dominio) });
+      expect(mockApiService.getList).toHaveBeenCalledWith('soggetti', { params: { referente: true, id_organizzazione: 'org1', size: 100 } });
+      expect(component._altriSoggetti.map((s: any) => s.id_soggetto)).toEqual(['b', 'c']);
+    });
+
+    it('should not load the options in view mode', () => {
+      component._initForm({ ...new Dominio(dominio) });
+      expect(mockApiService.getList).not.toHaveBeenCalled();
+    });
+
+    it('should show the other subjects in view mode', () => {
+      component.dominio = dominio;
+      expect(component._altriSoggettiDominio.map((s: any) => s.nome)).toEqual(['Ente-B']);
+    });
+
+    it('should clear the other subjects when the referent moves to another organization', () => {
+      component._isEdit = true;
+      component._initForm({ ...new Dominio(dominio) });
+      component.onChangeSoggetto({ id_soggetto: 'x', nome: 'Altro', organizzazione: { id_organizzazione: 'org2' } });
+      expect(component._formGroup.get('soggetti')?.value).toEqual([]);
+      expect(component._organizzazioneReferente).toBe('org2');
+    });
+
+    it('should drop the new referent from the other subjects in the same organization', () => {
+      component._isEdit = true;
+      component._initForm({ ...new Dominio(dominio) });
+      component.onChangeSoggetto({ id_soggetto: 'b', nome: 'Ente-B', organizzazione: ORG });
+      expect(component._formGroup.get('soggetti')?.value).toEqual([]);
+      expect(component._altriSoggetti.map((s: any) => s.id_soggetto)).toEqual(['ref', 'c']);
+    });
+
+    it('should send the other subjects on create only when chosen', () => {
+      mockApiService.saveElement.mockReturnValue(of({ id_dominio: 'd1', soggetto_referente: ref }));
+      component.__onSave({ nome: 'N', visibilita: 'pubblico', soggetto_referente: 'ref', soggetti: ['b'] });
+      expect(mockApiService.saveElement).toHaveBeenCalledWith('domini', expect.objectContaining({ id_soggetto_referente: 'ref', id_soggetti: ['b'] }));
+      expect(mockApiService.saveElement.mock.calls[0][1].soggetti).toBeUndefined();
+
+      mockApiService.saveElement.mockClear();
+      component.__onSave({ nome: 'N', visibilita: 'pubblico', soggetto_referente: 'ref', soggetti: [] });
+      expect(mockApiService.saveElement.mock.calls[0][1].id_soggetti).toBeUndefined();
+    });
+
+    it('should always send the other subjects on update', () => {
+      mockApiService.putElement.mockReturnValue(of(dominio));
+      component.__onUpdate('d1' as any, { nome: 'N', visibilita: 'pubblico', soggetto_referente: 'ref', soggetti: [] });
+      expect(mockApiService.putElement).toHaveBeenCalledWith('domini', 'd1', expect.objectContaining({ id_soggetti: [] }));
+    });
+
+    it('should ask for confirmation before moving the domain to another organization', () => {
+      const onClose = new Subject<boolean>();
+      mockModalService.show.mockReturnValue({ content: { onClose } });
+      mockApiService.putElement.mockReturnValue(of(dominio));
+      component.dominio = dominio;
+      component._isEdit = true;
+      component._initForm({ ...new Dominio(dominio) });
+      component.onChangeSoggetto({ id_soggetto: 'x', nome: 'Altro', organizzazione: { id_organizzazione: 'org2' } });
+      component._formGroup.get('soggetto_referente')?.setValue('x');
+
+      component._onSubmit(component._formGroup.getRawValue());
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(mockApiService.putElement).not.toHaveBeenCalled();
+
+      onClose.next(true);
+      expect(mockApiService.putElement).toHaveBeenCalledWith('domini', 'd1', expect.objectContaining({ id_soggetto_referente: 'x', id_soggetti: [] }));
+    });
+
+    it('should not ask for confirmation when the organization does not change', () => {
+      mockApiService.putElement.mockReturnValue(of(dominio));
+      component.dominio = dominio;
+      component._isEdit = true;
+      component._initForm({ ...new Dominio(dominio) });
+      component._onSubmit(component._formGroup.getRawValue());
+      expect(mockModalService.show).not.toHaveBeenCalled();
+      expect(mockApiService.putElement).toHaveBeenCalledWith('domini', 'd1', expect.objectContaining({ id_soggetti: ['b'] }));
     });
   });
 });

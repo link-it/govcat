@@ -37,7 +37,7 @@ import { idLogicoMancante, normalizzaIdLogico, validatoriIdLogico } from '../../
 
 import { Utente } from '@app/model/utente';
 import { Profilo } from '@app/model/profilo';
-import { Ruolo } from '@app/views/utenti/utente-details/utente';
+import { opzioniSoggettoFruizione, soggettiDominioServizio$, soggettoFruizioneIniziale } from '../../soggetto-fruizione';
 
 @Component({
     selector: 'app-adesione-form',
@@ -165,10 +165,10 @@ export class AdesioneFormComponent implements OnInit, OnChanges {
     loadSoggetti() {
         const _abilitaSelezioneSoggetto = this.generalConfig?.adesione?.abilita_selezione_soggetto ?? false;
 
-        // Servizio intermediato: soggetto SEMPRE = referente del dominio, bloccato
-        // e select sempre nascosta, a prescindere da `abilita_selezione_soggetto`.
+        // Servizio intermediato: soggetto = attuale dell'adesione o default del dominio, bloccato e
+        // select nascosta (a prescindere da `abilita_selezione_soggetto`); solo il gestore sceglie.
         if (this.servizio?.fruizione) {
-            const _soggReferenteDominio = this.servizio?.dominio?.soggetto_referente || this.adesione?.soggetto;
+            const _soggReferenteDominio = soggettoFruizioneIniziale(this.servizio, this.adesione?.soggetto);
             this.elencoSoggetti = _soggReferenteDominio ? [_soggReferenteDominio] : [];
             if (_soggReferenteDominio?.id_soggetto) {
                 this.formGroup.controls.id_soggetto.patchValue(_soggReferenteDominio.id_soggetto);
@@ -179,6 +179,7 @@ export class AdesioneFormComponent implements OnInit, OnChanges {
             this.hideSoggettoInfo = this.hideSoggettoDropdown;
             this.formGroup.controls.id_soggetto.updateValueAndValidity();
             this.formGroup.updateValueAndValidity();
+            this.abilitaSceltaSoggettoFruizione(this.adesione?.soggetto);
             return;
         }
 
@@ -408,6 +409,22 @@ export class AdesioneFormComponent implements OnInit, OnChanges {
         console.log('onChangeSoggetto', event)
     }
 
+    /** Fruizione: il gestore sceglie il soggetto aderente fra quelli del dominio, se più di uno. */
+    abilitaSceltaSoggettoFruizione(attuale: any | null) {
+        const _servizio = this.servizio;
+        if (!_servizio?.fruizione || !this.authenticationService.isGestore(this.grant?.ruoli)) { return; }
+        soggettiDominioServizio$(this.apiService, _servizio.id_servizio).subscribe((list: any[]) => {
+            const _opzioni = opzioniSoggettoFruizione(list, attuale);
+            if (this.servizio !== _servizio || _opzioni.length <= 1) { return; }
+            this.elencoSoggetti = _opzioni;
+            this.hideSoggettoDropdown = false;
+            this.hideSoggettoInfo = false;
+            this.formGroup.controls.id_soggetto.enable();
+            this.disabled_id_soggetto = null;
+            this.formGroup.updateValueAndValidity();
+        });
+    }
+
     async onChangeServizio(event?: any, fromInit: boolean = false) {
         this.servizio = event.item;
 
@@ -486,11 +503,11 @@ export class AdesioneFormComponent implements OnInit, OnChanges {
                     const _abilitaSelezioneSoggetto = this.generalConfig?.adesione?.abilita_selezione_soggetto ?? false;
 
                     if (this.servizio?.fruizione) {
-                        // Servizio intermediato: il soggetto e` SEMPRE il referente
-                        // del dominio, a prescindere da `abilita_selezione_soggetto`
-                        // e dal numero di soggetti. Il campo resta bloccato e la
-                        // select sempre nascosta.
-                        const _soggReferenteDominio = this.servizio?.dominio?.soggetto_referente;
+                        // Servizio intermediato: soggetto = attuale dell'adesione o default del
+                        // dominio, a prescindere da `abilita_selezione_soggetto`. Campo bloccato e
+                        // select nascosta; solo il gestore sceglie fra i soggetti del dominio.
+                        const _attuale = this.adesione?.id_adesione ? this.adesione?.soggetto : null;
+                        const _soggReferenteDominio = soggettoFruizioneIniziale(this.servizio, _attuale);
                         if (_soggReferenteDominio?.id_soggetto) {
                             this.elencoSoggetti = [_soggReferenteDominio];
                             controls.id_soggetto.patchValue(_soggReferenteDominio.id_soggetto);
@@ -505,6 +522,7 @@ export class AdesioneFormComponent implements OnInit, OnChanges {
                         controls.soggetto_nome.updateValueAndValidity();
                         this.disabled_id_soggetto = _soggReferenteDominio?.id_soggetto ?? null;
                         this.hideSoggettoDropdown = true;
+                        this.abilitaSceltaSoggettoFruizione(_attuale);
                     } else if (result.length === 1) {
                         this.hideSoggettoDropdown = true;
 

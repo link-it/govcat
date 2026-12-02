@@ -16,9 +16,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import moment from 'moment';
-import { VisibilitaEnum } from '@app/model/visibilitaEnum';
-
 
 export interface Organizzazione {
   id_organizzazione: string | null;
@@ -41,6 +38,8 @@ export class Dominio {
   // visibilita: VisibilitaEnum | null = null;
   visibilita: string | null = null;
   soggetto_referente: SoggettoReferente | null = null;
+  /** Soggetti del dominio: il primo è il soggetto referente, cioè il default. */
+  soggetti: SoggettoReferente[] = [];
   descrizione: string | null = null;
   classi: any[] = [];
   tag: string | null = null;

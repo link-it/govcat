@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import { Component, HostListener, Input, SimpleChanges } from '@angular/core';
+import { Component, Input, SimpleChanges } from '@angular/core';
 
 import { TranslateModule } from '@ngx-translate/core';
 
@@ -408,7 +408,7 @@ export class VerificaApiComponent {
   }
 
   _getSoggettoNome(verifica: string) {
-    return soggettoMonitoraggio(this.service);
+    return soggettoMonitoraggio(this.service, this.api);
   }
 
   scrollToBottom() {

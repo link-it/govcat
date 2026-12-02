@@ -78,7 +78,7 @@ export function isApiPdndConfigured(api: any, profili: any[], pdndTypes: any[]):
   });
 }
 
-/** Vero se il soggetto referente del dominio è presente nella config PDND. */
+/** Vero se il soggetto è presente nella config PDND (ha un produttore PDND). */
 export function isSoggettoInPdndConfig(soggettoNome: string | null | undefined, pdndList: any[] | null): boolean {
   if (!soggettoNome || !pdndList) {
     return false;

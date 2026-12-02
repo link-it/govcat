@@ -204,6 +204,39 @@
                 }
               </div>
 
+              <div class="form-group soggetti">
+                <label class="label-bold" for="soggetti">{{ 'APP.DOMINI.LABEL.OtherSubjects' | translate }}</label>
+                @if (_isEdit) {
+                  <ng-select class="select-custom"
+                    [items]="_altriSoggetti"
+                    [multiple]="true"
+                    [closeOnSelect]="false"
+                    [notFoundText]="'APP.MESSAGE.NotFoundItem' | translate"
+                    [placeholder]="(_organizzazioneReferente ? '' : 'APP.DOMINI.MESSAGE.OtherSubjectsNoReferent') | translate"
+                    [readonly]="!_organizzazioneReferente"
+                    bindValue="id_soggetto"
+                    bindLabel="nome"
+                    labelForId="soggetti"
+                    aria-describedby="soggetti-help"
+                    formControlName="soggetti">
+                    <ng-template ng-option-tmp let-item="item" let-item$="item$" let-index="index">
+                      <input id="soggetto-{{index}}" type="checkbox" [checked]="item$.selected" aria-hidden="true" tabindex="-1"/> {{ item.nome }}
+                    </ng-template>
+                  </ng-select>
+                  <p class="form-text text-muted mb-0" id="soggetti-help">{{ 'APP.DOMINI.MESSAGE.OtherSubjectsHelp' | translate }}</p>
+                } @else {
+                  @if (_altriSoggettiDominio.length) {
+                    <div class="mt-1" id="soggetti">
+                      @for (soggetto of _altriSoggettiDominio; track soggetto.id_soggetto) {
+                        <span class="badge rounded-pill badge-tag text-bg-tags me-1 mb-1">{{ soggetto.nome }}</span>
+                      }
+                    </div>
+                  } @else {
+                    <input type="text" readonly class="form-control-plaintext" id="soggetti" value="-">
+                  }
+                }
+              </div>
+
               <div class="form-group deprecato mb-0">
                 <span class="label-bold label-checkbox" aria-hidden="true">{{ 'APP.DOMINI.LABEL.Deprecato' | translate }}</span>
                 @if (_isEdit) {

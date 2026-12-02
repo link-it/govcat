@@ -90,6 +90,11 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
   soggettiLoading: boolean = false;
   selectedSoggetto: any;
 
+  /** Altri soggetti selezionabili: referenti dell'organizzazione del soggetto referente, escluso il referente. */
+  _altriSoggetti: any[] = [];
+  /** Organizzazione del soggetto referente scelto nel form. */
+  _organizzazioneReferente: string | null = null;
+
   minLengthTerm = 1;
 
   _spin: boolean = true;
@@ -266,6 +271,12 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
             value = data[key]?.id_soggetto ? data[key].id_soggetto : null;
             _group[key] = new UntypedFormControl(value, [Validators.required]);
             break;
+          case 'soggetti': {
+            const _idReferente = data.soggetto_referente?.id_soggetto;
+            const _altri = (data[key] || []).filter((s: any) => s.id_soggetto !== _idReferente);
+            _group[key] = new UntypedFormControl(_altri.map((s: any) => s.id_soggetto), []);
+            break;
+          }
           case 'descrizione':
             value = data[key] ? data[key] : null;
             _group[key] = new UntypedFormControl(value, [
@@ -294,7 +305,33 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       this._enableDisableSkipCollaudo(data.soggetto_referente);
       this.checkClassiState(data.visibilita);
       this._bindAdesioneFlagsExclusion();
+      this._organizzazioneReferente = data.soggetto_referente?.organizzazione?.id_organizzazione || null;
+      this._loadAltriSoggetti(data.soggetto_referente?.id_soggetto || null);
     }
+  }
+
+  /** Carica i soggetti referenti dell'organizzazione del soggetto referente, escluso il referente. */
+  _loadAltriSoggetti(idReferente: string | null) {
+    if (!this._isEdit && !this._isNew) { return; }
+    if (!this._organizzazioneReferente) {
+      this._altriSoggetti = [];
+      return;
+    }
+    const _options: any = { params: { referente: true, id_organizzazione: this._organizzazioneReferente, size: 100 } };
+    this.apiService.getList('soggetti', _options).subscribe({
+      next: (resp: any) => {
+        this._altriSoggetti = (resp?.content || []).filter((s: any) => s.id_soggetto !== idReferente);
+      },
+      error: () => {
+        this._altriSoggetti = [];
+      }
+    });
+  }
+
+  /** Altri soggetti del dominio in vista: tutti tranne il referente (default). */
+  get _altriSoggettiDominio(): any[] {
+    const _idReferente = this.dominio?.soggetto_referente?.id_soggetto;
+    return (this.dominio?.soggetti || []).filter((s: any) => s.id_soggetto !== _idReferente);
   }
 
   /** "Adesione disabilitata" e' prevista solo se la configurazione consente servizi non sottoscrivibili. */
@@ -340,6 +377,8 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     _body.multi_adesione = !!body.multi_adesione;
     _body.id_soggetto_referente = body.soggetto_referente;
     delete _body.soggetto_referente;
+    _body.id_soggetti = body.soggetti?.length ? body.soggetti : null;
+    delete _body.soggetti;
     this._removeNullProperties(_body);
 
     console.log('POST: ', _body)
@@ -380,6 +419,7 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       visibilita: body.visibilita,
       classi: body.classi,
       id_soggetto_referente: body.soggetto_referente,
+      id_soggetti: body.soggetti || [],
       descrizione: body.descrizione,
       tag: body.tag || null,
       deprecato: body.deprecato,
@@ -411,10 +451,37 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       this._closeEdit = close;
       if (this._isNew) {
         this.__onSave(form);
+      } else if (this._cambiaOrganizzazione()) {
+        this._confermaCambioOrganizzazione(() => this.__onUpdate(this.dominio.id_dominio, form));
       } else {
         this.__onUpdate(this.dominio.id_dominio, form);
       }
     }
+  }
+
+  /** Vero se il nuovo soggetto referente sposta il dominio in un'altra organizzazione. */
+  _cambiaOrganizzazione(): boolean {
+    const _attuale = this.dominio?.soggetto_referente?.organizzazione?.id_organizzazione;
+    return !!_attuale && !!this._organizzazioneReferente && (_attuale !== this._organizzazioneReferente);
+  }
+
+  _confermaCambioOrganizzazione(onConfirm: () => void) {
+    const initialState = {
+      title: this.translate.instant('APP.TITLE.Attention'),
+      messages: [
+        this.translate.instant('APP.DOMINI.MESSAGE.ConfirmChangeOrganization')
+      ],
+      cancelText: this.translate.instant('APP.BUTTON.Cancel'),
+      confirmText: this.translate.instant('APP.BUTTON.Confirm'),
+      confirmColor: 'confirm'
+    };
+    this._modalConfirmRef = this.modalService.show(YesnoDialogBsComponent, {
+      ignoreBackdropClick: true,
+      initialState: initialState
+    });
+    this._modalConfirmRef.content.onClose.subscribe((response: any) => {
+      if (response) { onConfirm(); }
+    });
   }
 
   _deleteDominio() {
@@ -563,6 +630,15 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
 
   onChangeSoggetto(event: any) {
     this._enableDisableSkipCollaudo(event);
+    const _organizzazione = event?.organizzazione?.id_organizzazione || null;
+    const _altri = this._formGroup.get('soggetti');
+    if (_organizzazione !== this._organizzazioneReferente) {
+      _altri?.setValue([]);
+    } else if (event?.id_soggetto) {
+      _altri?.setValue((_altri.value || []).filter((id: string) => id !== event.id_soggetto));
+    }
+    this._organizzazioneReferente = _organizzazione;
+    this._loadAltriSoggetti(event?.id_soggetto || null);
   }
 
   _initBreadcrumb() {
@@ -604,8 +680,8 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
   }
 
   _editDominio() {
-    this._initForm({ ...this._dominio });
     this._isEdit = true;
+    this._initForm({ ...this._dominio });
     this._error = false;
   }
 

@@ -708,7 +708,7 @@
 				"ViewSubtitle": "Dati del dominio e opzioni applicate ai suoi servizi.",
 				"GeneraleTag": "DOMINIO",
 				"GeneraleTitle": "Informazioni generali",
-				"GeneraleDesc": "Nome, descrizione, tag e soggetto referente del dominio.",
+				"GeneraleDesc": "Nome, descrizione, tag e soggetti del dominio.",
 				"VisibilitaTag": "ACCESSO",
 				"VisibilitaTitle": "Visibilità",
 				"VisibilitaDesc": "Chi può vedere i servizi del dominio.",
@@ -727,7 +727,10 @@
 			},
 			"MESSAGE": {
 				"RemoveConfirm": "Confermi di voler eliminare il dominio **{{nome}}**? L'operazione non è reversibile.",
-				"MultiAdesioneHelp": "Attivalo solo se tutti i servizi del dominio devono essere multi adesione: il flag impone la multi adesione a ogni servizio del dominio. Se nel dominio convivono servizi multi adesione e servizi ad adesione singola, lascia il flag disattivato e imposta la multi adesione sui singoli servizi."
+				"ConfirmChangeOrganization": "Il nuovo soggetto referente appartiene a un'altra organizzazione: il dominio passa a quell'organizzazione, gli altri soggetti vengono tolti e alle API dei servizi del dominio viene riassegnato in automatico il soggetto. Vuoi continuare?",
+				"MultiAdesioneHelp": "Attivalo solo se tutti i servizi del dominio devono essere multi adesione: il flag impone la multi adesione a ogni servizio del dominio. Se nel dominio convivono servizi multi adesione e servizi ad adesione singola, lascia il flag disattivato e imposta la multi adesione sui singoli servizi.",
+				"OtherSubjectsHelp": "Soggetti referenti della stessa organizzazione del soggetto referente, da associare alle API dei servizi del dominio. Il soggetto referente è sempre compreso ed è il soggetto di default.",
+				"OtherSubjectsNoReferent": "Scegli prima il soggetto referente"
 			},
 			"VALIDATION": {
 				"NameAlreadyExists": "Esiste già un dominio con questo nome. Scegline un altro."
@@ -741,9 +744,10 @@
 				"DominiDeprecati": "Domini deprecati",
 				"IncludiDeprecati": "Includi domini deprecati",
 				"Name": "Nome",
+				"OtherSubjects": "Altri soggetti",
 				"Private": "privato",
 				"Public": "pubblico",
-				"ReferentSubject": "Soggetto referente",
+				"ReferentSubject": "Soggetto referente (default)",
 				"Reserved": "riservato",
 				"SkipCollaudo": "Consenti di saltare il collaudo",
 				"SoloDeprecati": "Solo deprecati",
@@ -2362,6 +2366,7 @@
 			"SelectTaxonomytHelp": "Scegli una tassonomia e premi il pulsante \"Invia\"",
 			"SelectVisibilty": "Seleziona visibilità...",
 			"Sign_in_message": "Accedi con il tuo account",
+			"SoggettoApiHelp": "Soggetto con cui l'API è configurata su GovWay, fra quelli del dominio ammessi dai profili scelti. Il primo è quello assegnato in automatico.",
 			"TypeToSearchText": "Digita per cercare...",
 			"Unimplemented": "Funzionalità attualmente non disponibile",
 			"VALIDATION": {

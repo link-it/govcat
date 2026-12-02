@@ -20,7 +20,7 @@ import { AfterContentChecked, AfterViewInit, Component, HostListener, OnDestroy,
 import { Router, ActivatedRoute } from '@angular/router';
 import { AbstractControl, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpHeaders } from '@angular/common/http';
 
 import { TranslateService } from '@ngx-translate/core';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
@@ -39,6 +39,7 @@ import { Page } from '@app/models/page';
 
 import { apiConAudit, auditAbilitato, erroreAudit, pathConAudit, ProprietaAudit, richiedenteConAudit } from './audit';
 import { soggettoMonitoraggio, tipoMonitoraggio } from '../monitoraggio-soggetti';
+import { isSoggettoInPdndConfig } from '../pdnd-menu.util';
 import { ServizioMonitorMenuComponent } from '../components/servizio-monitor-menu/servizio-monitor-menu.component';
 import { QUERY_PARAM_AMBIENTE, ambienteServizio, collaudoSaltato } from '../ambiente-servizio';
 
@@ -1014,17 +1015,13 @@ export class TransazioniComponent implements OnInit, AfterViewInit, AfterContent
     return _hasPDND;
   }
 
+  /** Il soggetto del path del monitoraggio ha un produttore PDND. */
   _isSoggettoPDND() {
-    const _soggettoServizio = this.service?.dominio?.soggetto_referente?.nome || '';
-    const _soggettiPDND = this.authenticationService._getConfigModule('pdnd') || [];
-
-    const _index = _soggettiPDND.findIndex((item: any) => item.nome_soggetto === _soggettoServizio);
-
-    return (_index !== -1);
+    return isSoggettoInPdndConfig(this._getSoggettoNome(), this.authenticationService._getConfigModule('pdnd'));
   }
 
   _getSoggettoNome() {
-    return soggettoMonitoraggio(this.service);
+    return soggettoMonitoraggio(this.service, this._apiSelected);
   }
 
   _tipoVerifica(api: any) {

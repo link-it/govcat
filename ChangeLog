@@ -1,3 +1,11 @@
+2026-12-02  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 479: dominio con più soggetti (altri soggetti dell'organizzazione del referente, conferma
+	  al cambio di organizzazione); il gestore sceglie il soggetto dell'API fra quelli ammessi dai
+	  profili, indicato nell'etichetta del ruolo; monitoraggio e PDND usano il soggetto dell'API;
+	  adesioni a servizi di fruizione sul soggetto di default, scelta solo per il gestore.
+
 2026-12-02  Giovanni De Luca <giovanni.deluca@link.it>
 
 	* [GovwayAPICatalogo]

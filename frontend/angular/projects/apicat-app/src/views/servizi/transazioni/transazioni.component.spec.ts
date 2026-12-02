@@ -337,6 +337,12 @@ describe('TransazioniComponent', () => {
     expect((component as any)._getSoggettoNome()).toBe('SogRef');
   });
 
+  it('should _getSoggettoNome from the subject of the selected API', () => {
+    component.service = { dominio: { soggetto_referente: { nome: 'SogRef' } } };
+    (component as any)._apiSelected = { id_api: 'a1', soggetto: { nome: 'SogB' } };
+    expect((component as any)._getSoggettoNome()).toBe('SogB');
+  });
+
   // ==================== _initSearchForm ====================
 
   describe('_initSearchForm', () => {
@@ -1403,6 +1409,14 @@ describe('TransazioniComponent', () => {
   // ==================== _isSoggettoPDND ====================
 
   describe('_isSoggettoPDND', () => {
+    it('should check the subject of the selected API', () => {
+      component.service = { dominio: { soggetto_referente: { nome: 'SogPDND' } } };
+      (component as any)._apiSelected = { soggetto: { nome: 'SogB' } };
+      mockAuthenticationService._getConfigModule.mockReturnValue([{ nome_soggetto: 'SogPDND' }]);
+      expect((component as any)._isSoggettoPDND()).toBe(false);
+      (component as any)._apiSelected = null;
+    });
+
     it('should return true when soggetto is in PDND config', () => {
       component.service = { dominio: { soggetto_referente: { nome: 'SogPDND' } } };
       mockAuthenticationService._getConfigModule.mockReturnValue([

@@ -33,6 +33,7 @@ import { APIErogazione } from './aPIErogazione';
 import { ProtocolloEnum } from './protocolloEnum';
 import { RuoloAPIEnum } from './ruoloAPIEnum';
 import { Documento } from './documento';
+import { ItemSoggetto } from './itemSoggetto';
 
 
 export interface API { 
@@ -46,6 +47,7 @@ export interface API {
     dati_erogazione?: APIErogazione;
     descrizione?: string;
     allegati?: Array<Allegato>;
+    soggetto?: ItemSoggetto;
 }
 export namespace API {
 }
