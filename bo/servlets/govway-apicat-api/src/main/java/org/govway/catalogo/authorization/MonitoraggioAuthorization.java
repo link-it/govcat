@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.core.dao.specifications.ApiSpecification;
 import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.PackageServizioEntity;
@@ -70,6 +71,9 @@ public class MonitoraggioAuthorization {
 	@Autowired
 	private FiltriUtils filtriUtils;
 
+	@Autowired
+	private AuditContesto auditContesto;
+
 	/**
 	 * Monitoraggio del servizio consentito all'utente in sessione. Il soggetto, se indicato, e' quello del path
 	 * con cui si interroga GovWay e deve essere il soggetto di una delle API del servizio (Issue 479) o il soggetto
@@ -90,6 +94,8 @@ public class MonitoraggioAuthorization {
 			if(soggetto != null && !getSoggettiMonitoraggio(servizio).contains(soggetto)) {
 				throw new BadRequestException(ErrorCode.MON_400_SOGGETTO, Map.of("soggetto", soggetto));
 			}
+
+			this.auditContesto.registraServizio(servizio, () -> this.servizioAuthorization.getRuoliUtenteSessione(servizio));
 		});
 	}
 

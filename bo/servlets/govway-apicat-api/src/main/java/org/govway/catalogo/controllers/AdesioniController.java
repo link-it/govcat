@@ -36,6 +36,7 @@ import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.ApiV1Controller;
 import org.govway.catalogo.assembler.AdesioneDettaglioAssembler;
 import org.govway.catalogo.assembler.AdesioneItemAssembler;
@@ -231,6 +232,9 @@ public class AdesioniController implements AdesioniApi {
 
 	@Autowired
 	private RateLimitingAssembler rateLimitingAssembler;
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	@Autowired
 	private RateLimitingFinalitaService rateLimitingFinalitaService;
@@ -797,6 +801,7 @@ public class AdesioniController implements AdesioniApi {
 					itemStato.setAutore(itemUtenteAssembler.toModel(stato.getUtente()));
 					itemStato.setData(stato.getData().toInstant().atOffset(ZoneOffset.UTC));
 					itemStato.setStato(stato.getStato());
+					itemStato.setOrigine(StoricoStatiAssembler.toOrigine(stato.getOrigine()));
 					
 					content.add(itemStato);
 				}
@@ -858,7 +863,7 @@ public class AdesioniController implements AdesioniApi {
 
 				// size+1 righe: l'ultima serve solo a ricavare lo stato precedente dell'ultimo cambio della pagina
 				List<StoricoStatiAssembler.CambioStato> cambi = this.service.findStatiAdesione(entity, (long) page * size, (long) size + 1).stream()
-						.map(s -> new StoricoStatiAssembler.CambioStato(s.getData(), s.getUtente(), s.getStato()))
+						.map(s -> new StoricoStatiAssembler.CambioStato(s.getData(), s.getUtente(), s.getStato(), s.getOrigine()))
 						.toList();
 				long totaleCambi = this.service.countStatiAdesione(entity);
 				StoricoStatiAssembler.CambioStato creazione = new StoricoStatiAssembler.CambioStato(entity.getDataCreazione(), entity.getRichiedente(),
@@ -2343,11 +2348,14 @@ public class AdesioniController implements AdesioniApi {
 				this.rateLimitingService.authorizeModifica(entity, ambiente);
 				this.logger.debug("Autorizzazione completata con successo");
 
+				RateLimitingAdesione prima = this.rateLimitingAssembler.toModel(this.rateLimitingService.getRateLimiting(entity, ambiente));
 				this.rateLimitingService.setRateLimiting(rateLimitingAdesione.getRateLimiting(), entity, ambiente);
 				this.dettaglioAssembler.setUltimaModifica(entity);
 
 				this.service.save(entity);
 				RateLimitingAdesione model = this.rateLimitingAssembler.toModel(this.rateLimitingService.getRateLimiting(entity, ambiente));
+				this.auditContesto.registraDettaglio("rate_limiting", "ambiente", ambiente.name(),
+						"prima", prima.getRateLimiting(), "dopo", model.getRateLimiting());
 
 				this.logger.info("Invocazione completata con successo");
 				return ResponseEntity.ok(model);

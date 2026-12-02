@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.AdesioneAuthorization;
 import org.govway.catalogo.authorization.ServizioAuthorization;
 import org.govway.catalogo.core.dao.repositories.AdesioneRateLimitingRepository;
@@ -111,6 +112,9 @@ public class RateLimitingService {
 
 	@Autowired
 	private AdesioneRepository adesioneRepository;
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	// ==================== API ====================
 
@@ -260,6 +264,9 @@ public class RateLimitingService {
 	 */
 	public void authorizeModifica(ApiEntity api, QuoteApi prima) {
 		QuoteApi dopo = getQuoteApi(api);
+		if(!prima.equals(dopo)) {
+			this.auditContesto.registraDettaglio("quote_api", "id_api", api.getIdApi(), "prima", prima, "dopo", dopo);
+		}
 		RateLimitingRegole.Regola regola = this.rateLimitingRegole.getRegola(api);
 		if(!prima.totale().equals(dopo.totale()) && regola.quotaTotale() != null) {
 			checkRuoliAbilitati(regola.quotaTotale().ruoliAbilitati(), api.getServizio(), QUOTA_TOTALE);

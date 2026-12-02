@@ -28,6 +28,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.CoreAuthorization;
 import org.govway.catalogo.authorization.ServizioAuthorization;
 import org.govway.catalogo.controllers.ServiziController;
@@ -122,6 +123,9 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 	
 	@Autowired
 	private ServizioAuthorization servizioAuthorization;   
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	@Autowired
 	private CoreAuthorization coreAuthorization;   
@@ -442,6 +446,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 	}
 
 	public ServizioEntity toEntity(StatoUpdate src, ServizioEntity entity) {
+		String statoPrecedente = entity.getStato();
 		BeanUtils.copyProperties(src, entity);
 		
 		StatoServizioEntity e = new StatoServizioEntity();
@@ -452,6 +457,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 		e.setData(new Date());
 		e.setUtente(engine.getUtenteSessione());
 		entity.getStati().add(e);
+		this.auditContesto.registraCambioStato(entity.getIdServizio(), statoPrecedente, entity.getStato());
 		setUltimaModifica(entity);
 		return entity;
 	}
@@ -460,6 +466,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 	public void setUltimaModifica(ServizioEntity entity) {
 		entity.setDataUltimaModifica(new Date());
 		entity.setUtenteUltimaModifica(engine.getUtenteSessione());
+		this.auditContesto.registraServizio(entity, () -> this.servizioAuthorization.getRuoliUtenteSessione(entity));
 	}
 
 	public ServizioEntity toEntity(ServizioCreate src) {

@@ -28,6 +28,7 @@ import java.util.UUID;
 
 
 import org.govway.catalogo.core.configurazione.ConfigurazioneAdesioneInput;
+import org.govway.catalogo.core.configurazione.AbstractEsitoConfigurazione;
 import org.govway.catalogo.core.configurazione.EsitoConfigurazioneAdesione;
 import org.govway.catalogo.core.configurazione.IConfigurazioneExecutor;
 import org.govway.catalogo.core.dao.repositories.ClientRepository;
@@ -39,6 +40,7 @@ import org.govway.catalogo.core.orm.entity.AdesioneEntity.STATO_CONFIGURAZIONE;
 import org.govway.catalogo.core.orm.entity.AmbienteEnum;
 import org.govway.catalogo.core.orm.entity.ClientAdesioneEntity;
 import org.govway.catalogo.core.orm.entity.ClientEntity;
+import org.govway.catalogo.core.orm.entity.OrigineOperazione;
 import org.govway.catalogo.core.orm.entity.StatoAdesioneEntity;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.slf4j.Logger;
@@ -83,6 +85,9 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
     @Autowired
 	IntermediateStateService updateService;
 
+    @Autowired
+	AuditConfigurazioneBatch auditConfigurazioneBatch;
+
     private final List<Map<String, String>> statoConf;
 
 
@@ -119,6 +124,7 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
 	@Override
 	public AdesioneEntity process(AdesioneEntity entity) throws Exception {
 		logger.info("[Processor] Configurazione della adesione [ {} ] in corso",entity.getIdAdesione());
+		long inizio = System.currentTimeMillis();
 
 		entity.setStatoConfigurazione(STATO_CONFIGURAZIONE.IN_CODA);
 		updateService.updateIntermediateState(entity);
@@ -142,6 +148,7 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
 			logger.error("[Processor] Adesione [ {} ]: {}", entity.getIdAdesione(), messaggio);
 			entity.setStatoConfigurazione(STATO_CONFIGURAZIONE.KO);
 			entity.setMessaggioConfigurazione(messaggio);
+			this.auditConfigurazioneBatch.registra(entity, null, statoInConf, inizio, AuditConfigurazioneBatch.AUTORE_NON_DETERMINATO, messaggio);
 			return entity;
 		}
 
@@ -176,6 +183,8 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
 			e.setStato(statoFinale);
 			e.setData(new Date());
 			e.setUtente(autore.get());
+			// cambio di stato eseguito dal batch per conto dell'utente che ha richiesto la configurazione (Issue 411)
+			e.setOrigine(OrigineOperazione.BATCH);
 			logger.debug("# stati:  {}", entity.getStati().size());
 			entity.getStati().add(e);
 			entity.getStati().forEach(s -> logger.debug("[Processor] stato durante la gestione della adesione: uuid={}, stato={}, data={}", s.getUuid(), s.getStato(), s.getData()));
@@ -201,6 +210,9 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
 			}
 			break;
 		}
+
+		String codiceErrore = AbstractEsitoConfigurazione.ESITO.OK.equals(configurato.getEsito()) ? null : String.valueOf(configurato.getEsito());
+		this.auditConfigurazioneBatch.registra(entity, autore.get(), statoInConf, inizio, codiceErrore, configurato.getMessaggioErrore());
 
 		logger.info("[Processor] Configurazione della adesione [ {} ] completata",entity.getIdAdesione());
 

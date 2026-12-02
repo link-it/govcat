@@ -3,8 +3,24 @@ package testsuite;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
+import java.util.Map;
+import java.util.Optional;
+
+import org.govway.catalogo.audit.AuditInterceptor;
+import org.govway.catalogo.core.dao.specifications.AuditOperazioneSpecification;
+import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
+import org.govway.catalogo.core.services.AuditService;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerMapping;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -146,6 +162,12 @@ public class WorkflowServiziTest {
     @PersistenceContext
     private EntityManager entityManager;
 
+    @Autowired
+    private AuditInterceptor auditInterceptor;
+
+    @Autowired
+    private AuditService auditService;
+
     private UUID idServizio;
     private UUID idOrganizzazione;
     
@@ -163,6 +185,89 @@ public class WorkflowServiziTest {
         SecurityContextHolder.clearContext();
     }
     
+    /**
+     * Issue 411: il cambio di stato del servizio e` registrato nel registro di audit con l'utente,
+     * il suo ruolo sul servizio, la risorsa, il passaggio di stato e l'esito. La richiesta HTTP e`
+     * simulata facendola passare dall'interceptor come farebbe Spring MVC.
+     */
+    @Test
+    public void cambioStatoServizioTracciatoNelRegistroDiAudit() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	this.getAPI();
+
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    statoServizioUpdate.setCommento("richiesta di collaudo");
+	    invocaTracciata(null, () -> serviziController.updateStatoServizio(idServizio, statoServizioUpdate, null));
+
+	    List<AuditOperazioneEntity> righe = righeAudit("updateStatoServizio");
+	    assertEquals(1, righe.size());
+	    AuditOperazioneEntity riga = righe.get(0);
+	    assertEquals(AuditOperazioneEntity.AMBITO.CATALOGO, riga.getAmbito());
+	    assertEquals(AuditOperazioneEntity.TIPO_OPERAZIONE.SCRITTURA, riga.getTipoOperazione());
+	    assertEquals(AuditOperazioneEntity.ESITO.OK, riga.getEsito());
+	    assertEquals("servizi", riga.getTipoRisorsa());
+	    assertEquals(idServizio.toString(), riga.getIdRisorsa());
+	    assertEquals(idServizio.toString(), riga.getIdServizio());
+	    assertEquals(idOrganizzazione.toString(), riga.getIdOrganizzazioneErogatrice());
+	    assertEquals(ID_UTENTE_GESTORE.toString(), riga.getIdUtente());
+	    assertEquals(UTENTE_GESTORE, riga.getPrincipal());
+	    assertEquals("AMMINISTRATORE", riga.getRuolo());
+	    assertTrue(riga.getRuoliRisorsa().contains("gestore"), riga.getRuoliRisorsa());
+	    assertTrue(riga.getDettaglio().contains("\"stato_precedente\":\"bozza\""), riga.getDettaglio());
+	    assertTrue(riga.getDettaglio().contains("\"stato\":\"richiesto_collaudo\""), riga.getDettaglio());
+    }
+
+    /**
+     * Issue 411: la sola verifica di un cambio di stato (check_only) non modifica nulla e non e` registrata.
+     */
+    @Test
+    public void verificaCambioStatoServizioNonTracciata() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	this.getAPI();
+
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    invocaTracciata("true", () -> serviziController.updateStatoServizio(idServizio, statoServizioUpdate, true));
+
+	    assertTrue(righeAudit("updateStatoServizio").isEmpty());
+    }
+
+    private void invocaTracciata(String checkOnly, Runnable invocazione) throws Exception {
+    	MockHttpServletRequest request = new MockHttpServletRequest("PUT", "/api/v1/servizi/" + idServizio + "/stato");
+    	if(checkOnly != null) {
+    		request.setParameter("check_only", checkOnly);
+    	}
+    	request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/api/v1/servizi/{id_servizio}/stato");
+    	request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, Map.of("id_servizio", idServizio.toString()));
+    	MockHttpServletResponse response = new MockHttpServletResponse();
+    	HandlerMethod handler = new HandlerMethod(serviziController,
+    			ServiziController.class.getMethod("updateStatoServizio", UUID.class, StatoUpdate.class, Boolean.class));
+
+    	RequestAttributes precedente = RequestContextHolder.getRequestAttributes();
+    	RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request, response));
+    	try {
+    		auditInterceptor.preHandle(request, response, handler);
+    		invocazione.run();
+    		auditInterceptor.afterCompletion(request, response, handler, null);
+    	} finally {
+    		RequestContextHolder.setRequestAttributes(precedente);
+    	}
+    }
+
+    private List<AuditOperazioneEntity> righeAudit(String operazione) {
+    	AuditOperazioneSpecification spec = new AuditOperazioneSpecification();
+    	spec.setIdServizio(Optional.of(idServizio.toString()));
+    	spec.setOperazione(Optional.of(operazione));
+    	return auditService.findAll(spec, PageRequest.of(0, 10)).getContent();
+    }
+
     @Test
     public void daStatoBozzaAStatoRichiestoInCollaudo() {
     	

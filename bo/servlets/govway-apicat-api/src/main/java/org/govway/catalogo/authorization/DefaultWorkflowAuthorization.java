@@ -561,6 +561,14 @@ public abstract class DefaultWorkflowAuthorization<CREATE,UPDATE,ENTITY> extends
 
 	protected abstract List<Ruolo> getRuoli(ENTITY entity);
 
+	/**
+	 * Ruoli dell'utente in sessione sull'entita` (gli stessi del grant), senza calcolare i permessi
+	 * sulle classi di dato: usati dal registro di audit (Issue 411).
+	 */
+	public List<Ruolo> getRuoliUtenteSessione(ENTITY entity) {
+		return getRuoli(entity);
+	}
+
 	protected abstract void checkCampiObbligatori(List<ConfigurazioneClasseDato> datiObbligatori, ENTITY entity, String stato);
 
 	public abstract String getStato(ENTITY entity);

@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.ApiV1Controller;
 import org.govway.catalogo.assembler.ClientDettaglioAssembler;
 import org.govway.catalogo.assembler.ClientEngineAssembler;
@@ -116,6 +117,9 @@ public class ClientController implements ClientApi {
 
 	@Autowired
 	private KeycloakClientSecretService keycloakClientSecretService;
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	private Logger logger = LoggerFactory.getLogger(ClientController.class);
 
@@ -240,6 +244,8 @@ public class ClientController implements ClientApi {
 						.findFirst()
 						.orElseThrow(() -> new BadRequestException(ErrorCode.CLT_400_CONFIG, Map.of("missing", "client_id")));
 
+				// lettura di un dato riservato: tracciata nel registro di audit anche se in GET (Issue 411)
+				this.auditContesto.richiediTracciamento();
 				String secret;
 				try {
 					secret = this.keycloakClientSecretService.getSecret(clientId, entity.getAmbiente());

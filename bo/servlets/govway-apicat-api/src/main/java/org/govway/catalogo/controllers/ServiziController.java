@@ -982,6 +982,7 @@ public class ServiziController implements ServiziApi {
 					itemStato.setAutore(itemUtenteAssembler.toModel(stato.getUtente()));
 					itemStato.setData(stato.getData().toInstant().atOffset(ZoneOffset.UTC));
 					itemStato.setStato(stato.getStato());
+					itemStato.setOrigine(StoricoStatiAssembler.toOrigine(null));
 
 					content.add(itemStato);
 				}

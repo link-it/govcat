@@ -22,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import batch.AuditConfigurazioneBatch;
 import batch.ConfigurazioneItemProcessor;
 import batch.IntermediateStateService;
 import batch.SoggettoDTOFactory;
@@ -40,6 +41,9 @@ public class ConfigurazioneItemProcessorTest {
 
     @Mock
     private IConfigurazioneExecutor mockExecutor;
+
+    @Mock
+    private AuditConfigurazioneBatch auditConfigurazioneBatch;
 
     private ConfigurazioneItemProcessor processor;
     private AdesioneEntity testAdesione;
@@ -82,6 +86,7 @@ public class ConfigurazioneItemProcessorTest {
         ReflectionTestUtils.setField(processor, "utenteRepository", utenteRepository);
         ReflectionTestUtils.setField(processor, "soggettoDTOFactory", soggettoDTOFactory);
         ReflectionTestUtils.setField(processor, "updateService", updateService);
+        ReflectionTestUtils.setField(processor, "auditConfigurazioneBatch", auditConfigurazioneBatch);
         ReflectionTestUtils.setField(processor, "numeroMassimoTentativi", 3);
         ReflectionTestUtils.setField(processor, "utenteConfiguratore", "test-configuratore");
         ReflectionTestUtils.setField(processor, "configurazioneJsonPath", "/test/path/configurazione.json");
@@ -136,6 +141,10 @@ public class ConfigurazioneItemProcessorTest {
         assertNull(result.getMessaggioConfigurazione());
         assertEquals(2, result.getStati().size());
         assertSame(richiedente, statoFinale(result).getUtente());
+        // Issue 411: il cambio di stato e` marcato come eseguito dal batch e tracciato nel registro di audit
+        assertEquals(OrigineOperazione.BATCH, statoFinale(result).getOrigine());
+        verify(auditConfigurazioneBatch).registra(same(result), same(richiedente), eq("collaudo_ready"), anyLong(),
+                isNull(), eq("Configuration successful"));
         
         // Verify interactions
         verify(updateService).updateIntermediateState(any(AdesioneEntity.class));
@@ -163,6 +172,8 @@ public class ConfigurazioneItemProcessorTest {
         assertEquals(AdesioneEntity.STATO_CONFIGURAZIONE.KO, result.getStatoConfigurazione());
         assertEquals(1, result.getTentativi());
         assertEquals("Configuration failed permanently", result.getMessaggioConfigurazione());
+        verify(auditConfigurazioneBatch).registra(same(result), same(richiedente), eq("collaudo_ready"), anyLong(),
+                eq("KO_DEFINITIVO"), eq("Configuration failed permanently"));
     }
 
     @Test
@@ -379,6 +390,8 @@ public class ConfigurazioneItemProcessorTest {
         assertTrue(result.getStati().isEmpty());
         verify(spyProcessor, never()).configurazioneExecutor();
         verifyNoInteractions(utenteRepository);
+        verify(auditConfigurazioneBatch).registra(same(result), isNull(), eq("collaudo_ready"), anyLong(),
+                eq("AUTORE_NON_DETERMINATO"), anyString());
     }
 
     @Test

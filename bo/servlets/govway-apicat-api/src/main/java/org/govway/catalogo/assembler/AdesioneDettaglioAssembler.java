@@ -31,6 +31,7 @@ import java.util.Map.Entry;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.AdesioneAuthorization;
 import org.govway.catalogo.controllers.AdesioniController;
 import org.govway.catalogo.core.dao.specifications.ServizioSpecification;
@@ -46,6 +47,7 @@ import org.govway.catalogo.core.orm.entity.ErogazioneEntity.StatoEnum;
 import org.govway.catalogo.core.orm.entity.EstensioneAdesioneEntity;
 import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.govway.catalogo.core.orm.entity.SoggettoEntity;
+import org.govway.catalogo.core.orm.entity.OrigineOperazione;
 import org.govway.catalogo.core.orm.entity.StatoAdesioneEntity;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.govway.catalogo.core.services.ApiService;
@@ -134,6 +136,9 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 	
 	@Autowired
 	private AdesioneAuthorization adesioneAuthorization;   
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	public AdesioneDettaglioAssembler() {
 		super(AdesioniController.class, Adesione.class);
@@ -328,6 +333,7 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 	}
 
 	public AdesioneEntity toEntity(StatoUpdate src, AdesioneEntity entity) {
+		String statoPrecedente = entity.getStato();
 		BeanUtils.copyProperties(src, entity);
 		
 		StatoAdesioneEntity e = new StatoAdesioneEntity();
@@ -337,8 +343,10 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 		e.setAdesione(entity);
 		e.setData(new Date());
 		e.setUtente(getUtenteSessione());
+		e.setOrigine(OrigineOperazione.UTENTE);
 		entity.getStati().add(e);
 
+		this.auditContesto.registraCambioStato(entity.getIdAdesione(), statoPrecedente, entity.getStato());
 		setUltimaModifica(entity);
 		return entity;
 	}
@@ -347,6 +355,7 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 	public void setUltimaModifica(AdesioneEntity entity) {
 		entity.setDataUltimaModifica(new Date());
 		entity.setUtenteUltimaModifica(getUtenteSessione());
+		this.auditContesto.registraAdesione(entity, () -> this.adesioneAuthorization.getRuoliUtenteSessione(entity));
 	}
 
 	public AdesioneEntity toEntity(AdesioneCreate src) {

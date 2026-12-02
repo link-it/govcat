@@ -19,6 +19,7 @@
  */
 package org.govway.catalogo;
 
+import org.govway.catalogo.audit.AuditInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
@@ -49,6 +50,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebMvcConfig implements WebMvcConfigurer {
 
     @Autowired
+    private AuditInterceptor auditInterceptor;
+
+    @Autowired
     private ReadOnlyModeInterceptor readOnlyModeInterceptor;
 
     @Autowired
@@ -59,6 +63,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // Registro di audit (Issue 411): primo della catena, cosi` traccia anche le richieste
+        // bloccate dagli interceptor successivi
+        registry.addInterceptor(auditInterceptor)
+                .addPathPatterns("/**");
         // Registra l'interceptor per la modalità readonly su tutti i path
         registry.addInterceptor(readOnlyModeInterceptor)
                 .addPathPatterns("/**");

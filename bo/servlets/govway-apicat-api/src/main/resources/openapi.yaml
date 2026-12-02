@@ -22,6 +22,8 @@ tags:
 - name: "Classi Utente"
 - name: "Client"
 - name: "Notifiche"
+- name: "Audit"
+  description: "Registro di audit delle operazioni (Issue 411)"
 paths:
   /status:
     get:
@@ -593,6 +595,58 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CountNotifica"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "429":
+          $ref: "#/components/responses/429TooManyRequests"
+        "503":
+          $ref: "#/components/responses/503ServiceUnavailable"
+        "default":
+          $ref: "#/components/responses/default"
+  /audit:
+    get:
+      tags:
+      - "Audit"
+      description: |
+        Ricerca nel registro di audit delle operazioni, dalla piu` recente.
+        Sono registrate le scritture sulle API del catalogo, tutte le richieste verso la PDND e il monitoraggio
+        GovWay, le letture del catalogo che interrogano la PDND, le letture di dati riservati e le configurazioni
+        eseguite dal batch.
+        La visibilita` dipende dall'utente in sessione: gestore e coordinatore vedono tutto il registro,
+        l'amministratore di organizzazione (header X-Organization-Context) le operazioni proprie e quelle
+        eseguite nel contesto della sua organizzazione o sui suoi servizi e adesioni, gli altri utenti solo
+        le proprie.
+      operationId: "listAudit"
+      parameters:
+      - $ref: "#/components/parameters/data_da_query_optional"
+      - $ref: "#/components/parameters/data_a_query_optional"
+      - $ref: "#/components/parameters/id_utente_query_optional"
+      - $ref: "#/components/parameters/principal_query_optional"
+      - $ref: "#/components/parameters/origine_operazione_query_optional"
+      - $ref: "#/components/parameters/ambito_audit_query_optional"
+      - $ref: "#/components/parameters/tipo_operazione_audit_query_optional"
+      - $ref: "#/components/parameters/operazione_audit_query_optional"
+      - $ref: "#/components/parameters/tipo_risorsa_audit_query_optional"
+      - $ref: "#/components/parameters/id_risorsa_audit_query_optional"
+      - $ref: "#/components/parameters/id_servizio_query_optional"
+      - $ref: "#/components/parameters/id_adesione_query_optional"
+      - $ref: "#/components/parameters/id_organizzazione_query_optional"
+      - $ref: "#/components/parameters/esito_audit_query_optional"
+      - $ref: "#/components/parameters/ambiente_audit_query_optional"
+      - $ref: "#/components/parameters/page_query_optional"
+      - $ref: "#/components/parameters/size_query_optional"
+      - $ref: "#/components/parameters/sort_query_optional"
+      responses:
+        "200":
+          description: "Operazione completata con successo"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagedModelItemAudit"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
         "401":
           $ref: "#/components/responses/401Unauthorized"
         "403":
@@ -6337,6 +6391,139 @@ paths:
           $ref: "#/components/responses/default"
 components:
   schemas:
+    OrigineOperazioneEnum:
+      description: "Chi ha eseguito l'operazione: un utente oppure il batch di configurazione automatica, per conto dell'utente indicato"
+      type: "string"
+      enum:
+        - "utente"
+        - "batch"
+    AmbitoAuditEnum:
+      description: "catalogo: API del catalogo; pdnd: operazioni verso la PDND; monitoraggio: transazioni, statistiche e verifiche lette da GovWay; configurazione_govway: configurazione di GovWay eseguita dal batch"
+      type: "string"
+      enum:
+        - "catalogo"
+        - "pdnd"
+        - "monitoraggio"
+        - "configurazione_govway"
+    TipoOperazioneAuditEnum:
+      type: "string"
+      enum:
+        - "lettura"
+        - "scrittura"
+    EsitoAuditEnum:
+      type: "string"
+      enum:
+        - "ok"
+        - "ko"
+    ItemAudit:
+      type: object
+      required:
+        - id_operazione
+        - data
+        - origine
+        - ambito
+        - tipo_operazione
+        - operazione
+        - esito
+      properties:
+        id_operazione:
+          type: "string"
+          format: "uuid"
+        data:
+          type: "string"
+          format: "date-time"
+          example: "2026-12-01T17:32:28Z"
+        durata:
+          description: "Durata dell'operazione in millisecondi"
+          type: integer
+          format: int64
+        origine:
+          $ref: "#/components/schemas/OrigineOperazioneEnum"
+        ambito:
+          $ref: "#/components/schemas/AmbitoAuditEnum"
+        tipo_operazione:
+          $ref: "#/components/schemas/TipoOperazioneAuditEnum"
+        operazione:
+          description: "Operazione eseguita: operationId dell'API invocata o operazione del batch (configurazioneAutomaticaAdesione)"
+          type: "string"
+        metodo_http:
+          type: "string"
+        path:
+          type: "string"
+        ambiente:
+          type: "string"
+        tipo_risorsa:
+          description: "Tipo della risorsa indicata dalla richiesta (es. servizi, adesioni, agreements, purposes)"
+          type: "string"
+        id_risorsa:
+          type: "string"
+        descrizione_risorsa:
+          description: "Servizio o adesione coinvolti al momento dell'operazione"
+          type: "string"
+        id_servizio:
+          $ref: "#/components/schemas/IdServizio"
+        id_adesione:
+          $ref: "#/components/schemas/IdAdesione"
+        id_organizzazione_erogatrice:
+          $ref: "#/components/schemas/IdOrganizzazione"
+        id_organizzazione_aderente:
+          $ref: "#/components/schemas/IdOrganizzazione"
+        id_utente:
+          description: "Utente che ha eseguito l'operazione o, per il batch, per conto del quale e` stata eseguita"
+          type: "string"
+          format: "uuid"
+        principal:
+          type: "string"
+        ruolo:
+          description: "Ruolo globale dell'utente al momento dell'operazione"
+          type: "string"
+        ruolo_pdnd:
+          type: "string"
+        id_organizzazione:
+          description: "Organizzazione di sessione"
+          type: "string"
+          format: "uuid"
+        nome_organizzazione:
+          type: "string"
+        ruolo_organizzazione:
+          type: "string"
+        ruoli_risorsa:
+          description: "Ruoli dell'utente sul servizio o sull'adesione coinvolti"
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Ruolo"
+        modalita_autenticazione:
+          type: "string"
+        token_issuer:
+          type: "string"
+        token_subject:
+          type: "string"
+        token_id:
+          description: "Identificativo del token (claim jti): il token non viene registrato"
+          type: "string"
+        token_client:
+          description: "Client a cui e` stato rilasciato il token (claim azp)"
+          type: "string"
+        esito:
+          $ref: "#/components/schemas/EsitoAuditEnum"
+        stato_http:
+          type: integer
+          format: int32
+        codice_errore:
+          type: "string"
+        dettaglio:
+          description: "Dettaglio sintetico: cambi di stato (cambi_stato), quote prima e dopo (rate_limiting, quote_api), operazioni PDND invocate (operazioni_pdnd), esito della configurazione del batch"
+          type: object
+          additionalProperties: true
+    PagedModelItemAudit:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemAudit'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
     AmbienteEnum:
       type: "string"
       enum:
@@ -11745,6 +11932,10 @@ components:
           $ref: "#/components/schemas/ItemUtente"
         stato:
           $ref: "#/components/schemas/String255"
+        origine:
+          description: "Solo per i cambi di stato: utente o batch di configurazione automatica"
+          allOf:
+            - $ref: "#/components/schemas/OrigineOperazioneEnum"
         oggetto:
           $ref: "#/components/schemas/String255"
         testo:
@@ -11769,6 +11960,8 @@ components:
           $ref: "#/components/schemas/String255"
         stato:
           $ref: "#/components/schemas/String255"
+        origine:
+          $ref: "#/components/schemas/OrigineOperazioneEnum"
     VisibilitaAllegatoEnum:
       type: "string"
       example: "pubblico"
@@ -12542,6 +12735,73 @@ components:
         type: array
         items:
           $ref: "#/components/schemas/IdAdesione"
+    data_da_query_optional:
+      name: "data_da"
+      in: "query"
+      description: "Data di inizio (inclusa)"
+      required: false
+      schema:
+        type: "string"
+        format: "date-time"
+      example: "2026-12-01T00:00:00Z"
+    data_a_query_optional:
+      name: "data_a"
+      in: "query"
+      description: "Data di fine (inclusa)"
+      required: false
+      schema:
+        type: "string"
+        format: "date-time"
+      example: "2026-12-31T23:59:59Z"
+    origine_operazione_query_optional:
+      name: "origine"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/OrigineOperazioneEnum"
+    ambito_audit_query_optional:
+      name: "ambito"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/AmbitoAuditEnum"
+    tipo_operazione_audit_query_optional:
+      name: "tipo_operazione"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/TipoOperazioneAuditEnum"
+    operazione_audit_query_optional:
+      name: "operazione"
+      in: "query"
+      description: "Operazione eseguita (operationId)"
+      required: false
+      schema:
+        $ref: "#/components/schemas/String255"
+    tipo_risorsa_audit_query_optional:
+      name: "tipo_risorsa"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/String255"
+    id_risorsa_audit_query_optional:
+      name: "id_risorsa"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/String255"
+    esito_audit_query_optional:
+      name: "esito"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/EsitoAuditEnum"
+    ambiente_audit_query_optional:
+      name: "ambiente"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/AmbienteEnum"
     page_query_optional:
       name: "page"
       in: "query"

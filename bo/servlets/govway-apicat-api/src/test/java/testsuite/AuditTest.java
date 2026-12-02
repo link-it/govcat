@@ -1,0 +1,316 @@
+/*
+ * GovCat - GovWay API Catalogue
+ * https://github.com/link-it/govcat
+ *
+ * Copyright (c) 2021-2026 Link.it srl (https://link.it).
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3, as published by
+ * the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+package testsuite;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
+
+import java.time.OffsetDateTime;
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.govway.catalogo.InfoProfilo;
+import org.govway.catalogo.OpenAPI2SpringBoot;
+import org.govway.catalogo.OrganizationContext;
+import org.govway.catalogo.controllers.AuditController;
+import org.govway.catalogo.controllers.OrganizzazioniController;
+import org.govway.catalogo.controllers.UtentiController;
+import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
+import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity.AMBITO;
+import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity.ESITO;
+import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity.TIPO_OPERAZIONE;
+import org.govway.catalogo.core.orm.entity.OrganizzazioneEntity;
+import org.govway.catalogo.core.orm.entity.OrigineOperazione;
+import org.govway.catalogo.core.orm.entity.RuoloOrganizzazione;
+import org.govway.catalogo.core.services.AuditService;
+import org.govway.catalogo.core.services.OrganizzazioneService;
+import org.govway.catalogo.core.services.UtenteService;
+import org.govway.catalogo.exception.NotAuthorizedException;
+import org.govway.catalogo.servlets.model.AmbitoAuditEnum;
+import org.govway.catalogo.servlets.model.EsitoAuditEnum;
+import org.govway.catalogo.servlets.model.ItemAudit;
+import org.govway.catalogo.servlets.model.Organizzazione;
+import org.govway.catalogo.servlets.model.OrganizzazioneCreate;
+import org.govway.catalogo.servlets.model.OrigineOperazioneEnum;
+import org.govway.catalogo.servlets.model.PagedModelItemAudit;
+import org.govway.catalogo.servlets.model.Ruolo;
+import org.govway.catalogo.servlets.model.RuoloOrganizzazioneEnum;
+import org.govway.catalogo.servlets.model.RuoloUtenteEnum;
+import org.govway.catalogo.servlets.model.UtenteCreate;
+import org.govway.catalogo.servlets.model.UtenteOrganizzazioneCreate;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase.Replace;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.annotation.DirtiesContext.ClassMode;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Ricerca nel registro di audit (Issue 411): filtri e visibilita` per ruolo.
+ *
+ * Le righe sono scritte con {@link AuditService#registra}, che usa una transazione propria e non
+ * viene annullata a fine test: ogni test le distingue con un'operazione univoca.
+ */
+@ExtendWith(SpringExtension.class)
+@SpringBootTest(classes = OpenAPI2SpringBoot.class)
+@EnableAutoConfiguration
+@AutoConfigureTestDatabase(replace = Replace.ANY)
+@ActiveProfiles("test")
+@DirtiesContext(classMode = ClassMode.BEFORE_CLASS)
+@TestInstance(TestInstance.Lifecycle.PER_METHOD)
+@Transactional
+public class AuditTest {
+
+	private static final String UTENTE_GESTORE = "gestore";
+	private static final String UTENTE_ORGANIZZAZIONE = "cesare";
+
+	@Mock
+	private SecurityContext securityContext;
+
+	@Mock
+	private Authentication authentication;
+
+	@Autowired
+	private AuditController auditController;
+
+	@Autowired
+	private AuditService auditService;
+
+	@Autowired
+	private UtenteService utenteService;
+
+	@Autowired
+	private UtentiController utentiController;
+
+	@Autowired
+	private OrganizzazioniController organizzazioniController;
+
+	@Autowired
+	private OrganizzazioneService organizzazioneService;
+
+	@Autowired
+	private OrganizationContext organizationContext;
+
+	private String operazione;
+
+	@BeforeEach
+	public void setUp() {
+		MockitoAnnotations.initMocks(this);
+		SecurityContextHolder.setContext(this.securityContext);
+		autentica(UTENTE_GESTORE);
+		this.operazione = "test-" + UUID.randomUUID();
+		this.organizationContext.setIdOrganizzazione(null);
+		this.organizationContext.setRuoloOrganizzazione(null);
+		this.organizationContext.setInitialized(false);
+	}
+
+	@AfterEach
+	public void tearDown() {
+		SecurityContextHolder.clearContext();
+	}
+
+	@Test
+	public void gestoreVedeTuttoIlRegistro() {
+		registra(idUtente(UTENTE_ORGANIZZAZIONE), null, ESITO.OK);
+		registra(idUtente(UTENTE_GESTORE), null, ESITO.KO);
+		registra(null, null, ESITO.OK);
+
+		assertEquals(3, cerca().size());
+	}
+
+	@Test
+	public void utenteVedeSoloLeProprieOperazioni() {
+		AuditOperazioneEntity propria = registra(idUtente(UTENTE_ORGANIZZAZIONE), null, ESITO.OK);
+		registra(idUtente(UTENTE_GESTORE), null, ESITO.OK);
+
+		autentica(UTENTE_ORGANIZZAZIONE);
+
+		List<ItemAudit> righe = cerca();
+		assertEquals(1, righe.size());
+		assertEquals(propria.getIdOperazione(), righe.get(0).getIdOperazione().toString());
+	}
+
+	@Test
+	public void amministratoreOrganizzazioneVedeLeOperazioniDellaSuaOrganizzazione() {
+		Organizzazione org = creaOrganizzazione("org-audit-" + UUID.randomUUID());
+		String idOrg = org.getIdOrganizzazione().toString();
+		creaUtente("amm.org.audit." + UUID.randomUUID(), org, RuoloOrganizzazioneEnum.AMMINISTRATORE_ORGANIZZAZIONE);
+
+		AuditOperazioneEntity contesto = registra(idUtente(UTENTE_GESTORE), idOrg, ESITO.OK);
+		AuditOperazioneEntity erogatrice = nuova(idUtente(UTENTE_GESTORE), ESITO.OK);
+		erogatrice.setIdOrganizzazioneErogatrice(idOrg);
+		this.auditService.registra(erogatrice);
+		AuditOperazioneEntity aderente = nuova(idUtente(UTENTE_GESTORE), ESITO.OK);
+		aderente.setIdOrganizzazioneAderente(idOrg);
+		this.auditService.registra(aderente);
+		AuditOperazioneEntity altra = nuova(idUtente(UTENTE_GESTORE), ESITO.OK);
+		altra.setIdOrganizzazioneErogatrice(UUID.randomUUID().toString());
+		this.auditService.registra(altra);
+
+		// senza contesto di sessione l'amministratore vede solo le proprie operazioni (nessuna)
+		assertEquals(0, cerca().size());
+
+		simulaContestoSessione(org, RuoloOrganizzazione.AMMINISTRATORE_ORGANIZZAZIONE);
+		Set<String> visibili = cerca().stream().map(i -> i.getIdOperazione().toString()).collect(Collectors.toSet());
+		assertEquals(Set.of(contesto.getIdOperazione(), erogatrice.getIdOperazione(), aderente.getIdOperazione()), visibili);
+
+		// con un ruolo diverso da amministratore nella stessa organizzazione la visibilita` non si allarga
+		simulaContestoSessione(org, RuoloOrganizzazione.OPERATORE_API);
+		assertEquals(0, cerca().size());
+	}
+
+	@Test
+	public void filtriDiRicerca() {
+		AuditOperazioneEntity ko = registra(idUtente(UTENTE_ORGANIZZAZIONE), null, ESITO.KO);
+		registra(idUtente(UTENTE_ORGANIZZAZIONE), null, ESITO.OK);
+		AuditOperazioneEntity batch = nuova(idUtente(UTENTE_ORGANIZZAZIONE), ESITO.OK);
+		batch.setOrigine(OrigineOperazione.BATCH);
+		batch.setAmbito(AMBITO.CONFIGURAZIONE_GOVWAY);
+		batch.setRuoliRisorsa("gestore,referente");
+		batch.setDettaglio("{\"stato\":\"collaudo_configurato\"}");
+		this.auditService.registra(batch);
+
+		List<ItemAudit> soloKo = this.auditController.listAudit(null, null, null, null, null, null, null, this.operazione,
+				null, null, null, null, null, EsitoAuditEnum.KO, null, 0, 20, null).getBody().getContent();
+		assertEquals(1, soloKo.size());
+		assertEquals(ko.getIdOperazione(), soloKo.get(0).getIdOperazione().toString());
+
+		List<ItemAudit> soloBatch = this.auditController.listAudit(null, null, null, null, OrigineOperazioneEnum.BATCH,
+				AmbitoAuditEnum.CONFIGURAZIONE_GOVWAY, null, this.operazione, null, null, null, null, null, null, null, 0, 20, null)
+				.getBody().getContent();
+		assertEquals(1, soloBatch.size());
+		assertEquals(List.of(Ruolo.GESTORE, Ruolo.REFERENTE), soloBatch.get(0).getRuoliRisorsa());
+		assertEquals("collaudo_configurato", soloBatch.get(0).getDettaglio().get("stato"));
+
+		List<ItemAudit> futuro = this.auditController.listAudit(OffsetDateTime.now().plusDays(1), null, null, null, null, null,
+				null, this.operazione, null, null, null, null, null, null, null, 0, 20, null).getBody().getContent();
+		assertTrue(futuro.isEmpty());
+
+		List<ItemAudit> perUtente = this.auditController.listAudit(null, null, UUID.fromString(idUtente(UTENTE_ORGANIZZAZIONE)),
+				"CESARE", null, null, null, this.operazione, null, null, null, null, null, null, null, 0, 20, null)
+				.getBody().getContent();
+		assertEquals(3, perUtente.size());
+	}
+
+	@Test
+	public void ordinamentoPredefinitoDallaPiuRecente() {
+		AuditOperazioneEntity vecchia = nuova(idUtente(UTENTE_GESTORE), ESITO.OK);
+		vecchia.setData(new Date(System.currentTimeMillis() - 60_000));
+		this.auditService.registra(vecchia);
+		AuditOperazioneEntity recente = registra(idUtente(UTENTE_GESTORE), null, ESITO.OK);
+
+		PagedModelItemAudit pagina = this.auditController.listAudit(null, null, null, null, null, null, null, this.operazione,
+				null, null, null, null, null, null, null, 0, 1, null).getBody();
+		assertEquals(1, pagina.getContent().size());
+		assertEquals(recente.getIdOperazione(), pagina.getContent().get(0).getIdOperazione().toString());
+		assertEquals(2L, pagina.getPage().getTotalElements());
+	}
+
+	@Test
+	public void utenteAnonimoNonAutorizzato() {
+		when(this.authentication.getPrincipal()).thenReturn(null);
+		assertThrows(NotAuthorizedException.class, this::cerca);
+	}
+
+	private List<ItemAudit> cerca() {
+		return this.auditController.listAudit(null, null, null, null, null, null, null, this.operazione, null, null, null,
+				null, null, null, null, 0, 50, null).getBody().getContent();
+	}
+
+	private AuditOperazioneEntity nuova(String idUtente, ESITO esito) {
+		AuditOperazioneEntity o = new AuditOperazioneEntity();
+		o.setIdOperazione(UUID.randomUUID().toString());
+		o.setData(new Date());
+		o.setOrigine(OrigineOperazione.UTENTE);
+		o.setAmbito(AMBITO.CATALOGO);
+		o.setTipoOperazione(TIPO_OPERAZIONE.SCRITTURA);
+		o.setOperazione(this.operazione);
+		o.setIdUtente(idUtente);
+		o.setPrincipal(idUtente != null ? principal(idUtente) : null);
+		o.setEsito(esito);
+		return o;
+	}
+
+	private AuditOperazioneEntity registra(String idUtente, String idOrganizzazione, ESITO esito) {
+		AuditOperazioneEntity o = nuova(idUtente, esito);
+		o.setIdOrganizzazione(idOrganizzazione);
+		assertTrue(this.auditService.registra(o));
+		return o;
+	}
+
+	private String principal(String idUtente) {
+		return this.utenteService.find(UUID.fromString(idUtente)).map(u -> u.getPrincipal()).orElse(null);
+	}
+
+	private String idUtente(String principal) {
+		return this.utenteService.findByPrincipal(principal).get().getIdUtente();
+	}
+
+	private void autentica(String principal) {
+		InfoProfilo info = CommonUtils.getInfoProfilo(principal, this.utenteService);
+		when(this.authentication.getPrincipal()).thenReturn(info);
+		when(this.securityContext.getAuthentication()).thenReturn(this.authentication);
+	}
+
+	private Organizzazione creaOrganizzazione(String nome) {
+		OrganizzazioneCreate oc = CommonUtils.getOrganizzazioneCreate();
+		oc.setNome(nome);
+		return this.organizzazioniController.createOrganizzazione(oc).getBody();
+	}
+
+	private void creaUtente(String principal, Organizzazione org, RuoloOrganizzazioneEnum ruolo) {
+		UtenteCreate uc = CommonUtils.getUtenteCreate();
+		uc.setPrincipal(principal);
+		uc.setEmailAziendale(principal + "@test.it");
+		uc.setRuolo(RuoloUtenteEnum.UTENTE_ORGANIZZAZIONE);
+		UtenteOrganizzazioneCreate assoc = new UtenteOrganizzazioneCreate();
+		assoc.setIdOrganizzazione(org.getIdOrganizzazione());
+		assoc.setRuoloOrganizzazione(ruolo);
+		uc.setOrganizzazioni(List.of(assoc));
+		this.utentiController.createUtente(uc);
+		autentica(principal);
+	}
+
+	private void simulaContestoSessione(Organizzazione organizzazione, RuoloOrganizzazione ruolo) {
+		OrganizzazioneEntity orgEntity = this.organizzazioneService.find(organizzazione.getIdOrganizzazione()).get();
+		this.organizationContext.setIdOrganizzazione(orgEntity.getId());
+		this.organizationContext.setRuoloOrganizzazione(ruolo);
+		this.organizationContext.setInitialized(true);
+	}
+}

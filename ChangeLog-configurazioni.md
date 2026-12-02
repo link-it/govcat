@@ -44,6 +44,9 @@ Le versioni precedenti alla 2.5.1 non sono censite.
 |---|---|---|---|---|
 | `monitor.audit.pool_size` | Aggiunta | `10` | `Nessuna`: numero di thread per recuperare l'audit delle transazioni nelle liste con `includi_audit`. | Issue 404 |
 | `pdnd.finalita.cache.enabled` / `.ttl` / `.maxElements` | Aggiunta | `true` / `300` secondi / `1000` | `Nessuna`: cache delle finalità lette dalla PDND per il confronto con le quote del rate limiting; serve solo se è configurata `adesione.rate_limiting.finalita`. | Issue 446 |
+| `audit.abilitato` | Aggiunta | `true` | `Nessuna`: abilita il registro di audit delle operazioni (tabella `audit_operazioni`, da creare con `V2.5.2__upgrade.sql` prima dell'avvio). Con `false` non si registra nulla dalle API; il batch registra comunque le configurazioni automatiche. | Issue 411 |
+| `audit.conservazione_giorni` | Aggiunta | `0` = nessuna pulizia | `Valutare`: il registro contiene dati personali; valorizzare con i giorni di conservazione decisi dall'ente per far cancellare le righe più vecchie all'applicazione. | Issue 411 |
+| `audit.pulizia.cron` / `audit.pulizia.dimensione_blocco` | Aggiunta | `0 30 3 * * *` / `1000` | `Nessuna`: pianificazione della pulizia del registro (solo con `audit.conservazione_giorni` maggiore di 0) e numero di righe cancellate per transazione. | Issue 411 |
 
 ### Configurazione funzionale (`configurazione.json`)
 

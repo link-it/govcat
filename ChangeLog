@@ -1,3 +1,26 @@
+2026-12-01  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 411: registro di audit delle operazioni (tabella audit_operazioni). Sono registrate le
+	  scritture sulle API del catalogo, tutte le richieste verso la PDND e il monitoraggio GovWay
+	  (letture ed export compresi), le letture del catalogo che interrogano la PDND, la lettura del
+	  secret dei client e le configurazioni automatiche eseguite dal batch; non le altre letture né le
+	  verifiche check_only. Ogni riga riporta utente, ruolo globale e PDND, organizzazione di sessione
+	  con il ruolo, ruoli dell'utente sul servizio o sull'adesione coinvolti, modalità di autenticazione
+	  e riferimenti del token OIDC (issuer, subject, jti, client; il token non viene salvato),
+	  operazione, risorsa, ambiente, esito con codice d'errore e un dettaglio sintetico (stato
+	  precedente e nuovo nei cambi di stato, quote di rate limiting prima e dopo, operazioni PDND
+	  invocate). Le righe non hanno chiavi esterne e restano dopo la cancellazione delle entità; un
+	  errore del registro finisce nel log e non fa fallire l'operazione.
+	Issue 411: nuova API GET /audit con filtri (date, utente, origine, ambito, tipo di operazione,
+	  operazione, risorsa, servizio, adesione, organizzazione, esito, ambiente) e visibilità per ruolo:
+	  gestore e coordinatore vedono tutto, l'amministratore di organizzazione le operazioni nel
+	  contesto della sua organizzazione o sui suoi servizi e adesioni, gli altri utenti le proprie.
+	Issue 411: il batch registra ogni tentativo di configurazione con origine batch e l'utente per
+	  conto del quale opera; lo storico stati e le comunicazioni delle adesioni espongono il nuovo
+	  campo origine (utente/batch) dei cambi di stato. Pulizia del registro configurabile
+	  (audit.conservazione_giorni, default nessuna). Modifiche al database in V2.5.2__upgrade.sql.
+
 2026-12-01  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]
@@ -25,8 +48,9 @@
 	  (intersezione se l'API ha più profili), altrimenti il soggetto di default. Lo può scegliere solo il
 	  gestore; nelle modifiche si mantiene se ancora ammesso. Nuova API GET
 	  /servizi/{id_servizio}/soggetti-api con i soggetti ammessi per i profili indicati.
-	Issue 479: script di upgrade V2.5.2__soggetti_domini.sql (rieseguibile subito prima dell'avvio della
-	  nuova versione) e V2.5.2__soggetti_domini_cleanup.sql da eseguire dopo il ritiro della precedente.
+	Issue 479: modifiche al database nello script di upgrade V2.5.2__upgrade.sql (rieseguibile subito
+	  prima dell'avvio della nuova versione) e nello script V2.5.2__cleanup.sql da eseguire dopo il
+	  ritiro della precedente.
 
 2026-11-27  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
