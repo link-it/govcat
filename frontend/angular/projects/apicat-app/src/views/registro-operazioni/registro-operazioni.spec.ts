@@ -1,0 +1,137 @@
+import { describe, it, expect } from 'vitest';
+
+import {
+  altriDettagli, cambiStato, filtroContesto, rottaRegistroContesto, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
+  chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, isCodiceErrore, operazioniPdnd, periodoDefault,
+  periodoQuery, registroNelMenuAmministrazione, righeQuoteApi, righeRateLimiting, testoErrore, vedeOperazioniAltrui
+} from './registro-operazioni';
+
+describe('registro-operazioni', () => {
+  const ruoli = (r: Partial<Record<string, any>> = {}) => ({
+    isGestore: () => !!r['gestore'],
+    isCoordinatore: () => !!r['coordinatore'],
+    isAmministratoreOrganizzazione: () => !!r['adminOrg'],
+    hasMenuAmministrazione: () => !!r['menu'],
+    verificacanPermessiMenuAmministrazione: () => ({ canRead: !!r['permesso'] })
+  });
+
+  it('should put the log in the administration menu for the gestore and for an enabled coordinatore', () => {
+    expect(registroNelMenuAmministrazione(ruoli({ gestore: true }))).toBe(true);
+    expect(registroNelMenuAmministrazione(ruoli({ coordinatore: true, menu: true, permesso: true }))).toBe(true);
+    expect(registroNelMenuAmministrazione(ruoli({ coordinatore: true, menu: true }))).toBe(false);
+    expect(registroNelMenuAmministrazione(ruoli({ adminOrg: true }))).toBe(false);
+  });
+
+  it('should tell who sees the operations of other users', () => {
+    expect(vedeOperazioniAltrui(ruoli({ gestore: true }))).toBe(true);
+    expect(vedeOperazioniAltrui(ruoli({ coordinatore: true }))).toBe(true);
+    expect(vedeOperazioniAltrui(ruoli({ adminOrg: true }))).toBe(true);
+    expect(vedeOperazioniAltrui(ruoli())).toBe(false);
+  });
+
+  it('should filter and route the log opened from a service, a subscription or an organization', () => {
+    expect(filtroContesto('servizio', 's1')).toEqual({ id_servizio: 's1' });
+    expect(filtroContesto('organizzazione', 'o1')).toEqual({ id_organizzazione: 'o1' });
+    expect(filtroContesto(null, 's1')).toEqual({});
+    expect(filtroContesto('adesione', null)).toEqual({});
+    expect(rottaRegistroContesto('servizio', 's1', '/qualsiasi')).toEqual(['/servizi', 's1', 'registro-operazioni']);
+    expect(rottaRegistroContesto('adesione', 'a1', '/adesioni/a1?x=1')).toEqual(['/adesioni', 'a1', 'registro-operazioni']);
+    expect(rottaRegistroContesto('adesione', 'a1', '/servizi/s1/adesioni/a1')).toEqual(['/servizi', 's1', 'adesioni', 'a1', 'registro-operazioni']);
+  });
+
+  it('should build the translation keys of values and roles', () => {
+    expect(chiaveValore('ambito', 'pdnd')).toBe('APP.AUDIT_OPS.AMBITO.pdnd');
+    expect(chiaveValore('ambito', null)).toBe('');
+    expect(chiaveRuolo('AMMINISTRATORE')).toBe('APP.USERS.ROLES.gestore');
+    expect(chiaveRuolo('coordinatore')).toBe('APP.USERS.ROLES.coordinatore');
+    expect(chiaveRuolo('RUOLO_ORGANIZZAZIONE')).toBe('APP.USERS.ROLES.utente_organizzazione');
+    expect(chiaveRuolo('ALTRO')).toBe('');
+    expect(chiaveRuoloOrganizzazione('OPERATORE_API')).toBe('APP.ROLE.operatore_api');
+    expect(chiaveRuoloPdnd('ADMIN')).toBe('APP.USERS.RUOLO_PDND.admin');
+  });
+
+  it('should label the operation: translation, monitoring family or operationId', () => {
+    const traduci = (k: string) => ({ 'APP.AUDIT_OPS.OPERAZIONE.updateApi': 'Modifica dell\'API', 'APP.AUDIT_OPS.MONITORAGGIO.RicercaTransazioni': 'Ricerca' } as any)[k] || k;
+    expect(etichettaOperazione({ operazione: 'updateApi', ambito: 'catalogo' }, traduci)).toBe('Modifica dell\'API');
+    expect(etichettaOperazione({ operazione: 'ambienteErogazioniSoggettoDiagnosticaListaTransazioniPost', ambito: 'monitoraggio' }, traduci)).toBe('Ricerca');
+    expect(etichettaOperazione({ operazione: 'getAgreements', ambito: 'pdnd' }, traduci)).toBe('getAgreements');
+    expect(chiaveFamigliaMonitoraggio('ambienteServiziIdServizioCertificatiScadutiGet')).toBe('APP.AUDIT_OPS.MONITORAGGIO.VerificaCertificati');
+    expect(chiaveFamigliaMonitoraggio('altro')).toBe('');
+  });
+
+  it('should describe the resource', () => {
+    expect(descrizioneRisorsa({ descrizione_risorsa: 'Servizio v1', tipo_risorsa: 'servizi', id_risorsa: 'x' })).toBe('Servizio v1');
+    expect(descrizioneRisorsa({ tipo_risorsa: 'domini', id_risorsa: 'd1' })).toBe('domini d1');
+    expect(descrizioneRisorsa({})).toBe('');
+  });
+
+  it('should translate the error codes, showing the missing parameters as an ellipsis', () => {
+    const traduci = (k: string) => ({
+      'APP.MESSAGE.ERROR.DOM.400.SOGGETTO.IN.USO': 'Impossibile togliere il soggetto [{{nomeSoggetto}}]: usato da {{numeroApi}} API',
+      'APP.MESSAGE.ERROR.AUT.403': 'Non autorizzato',
+      'APP.MESSAGE.ERROR.VAL.422.DEFAULT': 'Richiesta non valida semanticamente',
+      'APP.AUDIT_OPS.ERRORE_HTTP.500': 'Errore interno del server',
+      'APP.AUDIT_OPS.ERRORE_HTTP.Default': 'Operazione non riuscita'
+    } as any)[k] || k;
+    expect(isCodiceErrore('VAL.422.PROFILO.GOVWAY')).toBe(true);
+    expect(isCodiceErrore('AUT.403')).toBe(true);
+    expect(isCodiceErrore('NullPointerException')).toBe(false);
+    expect(testoErrore('AUT.403', traduci)).toBe('Non autorizzato');
+    expect(testoErrore('DOM.400.SOGGETTO.IN.USO', traduci)).toBe('Impossibile togliere il soggetto …: usato da … API');
+    expect(testoErrore('VAL.422.PROFILO.NUOVO', traduci, 422)).toBe('Richiesta non valida semanticamente');
+    expect(testoErrore('NullPointerException', traduci, 500)).toBe('Errore interno del server');
+    expect(testoErrore('XYZ.418.ALTRO', traduci, 418)).toBe('Operazione non riuscita');
+    expect(testoErrore(null, traduci, null)).toBe('');
+  });
+
+  it('should propose the last days and send whole days to the backend', () => {
+    const adesso = new Date(2026, 11, 2, 15, 30);
+    const p = periodoDefault(adesso, 7);
+    expect(p.data_da).toEqual(new Date(2026, 10, 25, 0, 0, 0, 0));
+    expect(p.data_a).toBe(adesso);
+    const q = periodoQuery(new Date(2026, 10, 25, 10), new Date(2026, 11, 2, 10));
+    expect(q.data_da).toBe(new Date(2026, 10, 25, 0, 0, 0, 0).toISOString());
+    expect(q.data_a).toBe(new Date(2026, 11, 2, 23, 59, 59, 999).toISOString());
+    expect(periodoQuery(null, undefined)).toEqual({});
+  });
+
+  describe('dettaglio', () => {
+    it('should read status changes and PDND operations', () => {
+      const d = { cambi_stato: [{ id: 's1', stato_precedente: 'bozza', stato: 'archiviato' }], operazioni_pdnd: ['collaudo:getEService'] };
+      expect(cambiStato(d)).toEqual(d.cambi_stato);
+      expect(operazioniPdnd(d)).toEqual(['collaudo:getEService']);
+      expect(cambiStato(null)).toEqual([]);
+      expect(operazioniPdnd({ operazioni_pdnd: 'x' })).toEqual([]);
+    });
+
+    it('should compare the rate limiting of the subscription before and after', () => {
+      const d = { rate_limiting: { ambiente: 'COLLAUDO',
+        prima: [{ id_api: 'a1', periodo: 'giornaliero', quota: 10 }],
+        dopo: [{ id_api: 'a1', periodo: 'giornaliero', quota: 20 }, { id_api: 'a2', periodo: 'orario', quota: 5 }] } };
+      expect(righeRateLimiting(d)).toEqual([
+        { chiave: 'a1 · giornaliero', prima: 10, dopo: 20 },
+        { chiave: 'a2 · orario', prima: null, dopo: 5 }
+      ]);
+      expect(righeRateLimiting({})).toEqual([]);
+    });
+
+    it('should compare the API quotas before and after', () => {
+      const d = { quote_api: { id_api: 'a1',
+        prima: { totale: { 'COLLAUDO/GIORNALIERO': 100 }, fruitore: {} },
+        dopo: { totale: { 'COLLAUDO/GIORNALIERO': 200 }, fruitore: { 'COLLAUDO/GIORNALIERO': 50 } } } };
+      expect(righeQuoteApi(d)).toEqual([
+        { chiave: 'COLLAUDO/GIORNALIERO', totalePrima: 100, totaleDopo: 200, fruitorePrima: null, fruitoreDopo: 50 }
+      ]);
+      expect(righeQuoteApi(null)).toEqual([]);
+    });
+
+    it('should list the batch data and keep the unknown keys as JSON', () => {
+      const d = { stato_precedente: 'richiesto_collaudo', stato: 'autorizzato_collaudo', stato_configurazione: 'OK', tentativo: 1, messaggio: null, extra: { a: 1 } };
+      expect(datiBatch(d).map((b) => b.chiave)).toEqual(['stato_precedente', 'stato', 'stato_configurazione', 'tentativo']);
+      expect(altriDettagli(d, true)).toEqual({ extra: { a: 1 } });
+      expect(altriDettagli({ cambi_stato: [] }, false)).toBeNull();
+      expect(altriDettagli({ stato: 'x' }, false)).toEqual({ stato: 'x' });
+      expect(altriDettagli(null, false)).toBeNull();
+    });
+  });
+});

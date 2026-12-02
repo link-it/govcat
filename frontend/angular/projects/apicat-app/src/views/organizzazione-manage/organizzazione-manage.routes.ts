@@ -59,5 +59,10 @@ export const ORGANIZZAZIONE_MANAGE_ROUTES: Routes = [
     path: ':id/utenti/:uid',
     component: UtenteDetailsComponent,
     data: { title: 'Dettaglio utente', fromOrgManage: true }
+  },
+  {
+    path: ':id/registro-operazioni',
+    loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES),
+    data: { title: 'Registro operazioni', registro: 'organizzazione' }
   }
 ];

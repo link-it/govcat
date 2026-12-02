@@ -36,7 +36,9 @@
         <li class="ss-voce">
           <div class="ss-meta">
             <time [attr.datetime]="voce.data">{{ voce.data | date:'dd/MM/yyyy HH:mm' }}</time>
-            @if (_utente(voce); as utente) {
+            @if (voce.origine === origineBatch) {
+              <span class="ss-utente"><i class="bi bi-gear" aria-hidden="true"></i>{{ (_utente(voce) ? 'APP.WORKFLOW.STORICO.ConfigurazioneAutomaticaPerConto' : 'APP.WORKFLOW.STORICO.ConfigurazioneAutomatica') | translate:{ utente: _utente(voce) } }}</span>
+            } @else if (_utente(voce); as utente) {
               <span class="ss-utente"><i class="bi bi-person" aria-hidden="true"></i>{{ utente }}</span>
             }
           </div>

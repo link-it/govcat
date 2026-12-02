@@ -1,0 +1,284 @@
+<!--
+-- GovCat - GovWay API Catalogue
+-- https://github.com/link-it/govcat
+--
+-- Copyright (c) 2021-2026 Link.it srl (https://link.it).
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License version 3, as published by
+-- the Free Software Foundation.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<div id="route-section" class="registro-operazioni">
+  <div class="alert-wrapper gp-force-block-formatting-context">
+    <ui-breadcrumb [breadcrumbs]="breadcrumbs" [mainHeading]="true" (onClick)="onBreadcrumb($event)"></ui-breadcrumb>
+  </div>
+  <div class="top-area">
+    <div class="tabs gp-tabs d-flex flex-grow-1 p-0 m-0 mobile-separator issuable-state-filters">
+      <div class="">
+        <ul class="nav gp-border-b-0 gp-tabs-nav">
+          <li class="nav-item">
+            <a role="button" tabindex="0" target="_self" class="nav-link gp-tab-nav-item gp-tab-nav-item-active cursor-pointer" (click)="_resetScroll()" (keydown.enter)="_resetScroll()" [attr.aria-label]="('APP.FILTER.Found' | translate) + ' ' + (paging().totalElements || 0)">
+              <span>{{ 'APP.FILTER.Found' | translate }}</span> <span class="badge gp-tab-counter-badge badge-muted badge-pill gp-badge sm">{{ paging().totalElements || 0 }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="nav-controls align-self-center d-flex">
+      <lnk-button
+        [icon]="'bi bi-arrow-clockwise'"
+        [onlyIcon]="true"
+        [ariaLabel]="'APP.BUTTON.Refresh'"
+        [btnTooltip]="'APP.BUTTON.Refresh'"
+        [disabled]="spin()"
+        (onAction)="refresh()">
+      </lnk-button>
+    </div>
+  </div>
+  <section class="search-bar container-fluid px-0">
+    <div class="row align-items-center">
+      <div class="col-12">
+        <ui-search-bar-form #searchBarForm
+          [classBlock]="''"
+          [placeholder]="'APP.AUDIT_OPS.PLACEHOLDER.Search' | translate"
+          [showHistory]="false"
+          [historyStore]="model"
+          [showSearch]="true"
+          [searchFields]="searchFields"
+          [useCondition]="false"
+          [showSorting]="true"
+          [sortField]="sortField"
+          [sortDirection]="sortDirection"
+          [sortFields]="sortFields"
+          [formGroup]="_formGroup"
+          (onSearch)="_onSearch($event)"
+          (onSort)="_onSort($event)">
+          <div form-search class="search-material-custom">
+            <form class="row" [formGroup]="_formGroup" (submit)="_onSubmit()">
+              <fieldset>
+                <legend class="visually-hidden">{{ 'APP.AUDIT_OPS.LABEL.Filtri' | translate }}</legend>
+                <div class="row">
+                  <div class="col-sm-12 col-md-6">
+                    <div class="row mb-1">
+                      <div class="col-sm-4">
+                        <label class="col-form-label col-form-label-fix" for="ro_data_da">{{ 'APP.AUDIT_OPS.LABEL.DataDa' | translate }}</label>
+                      </div>
+                      <div class="col-sm-8">
+                        <input class="form-control form-control-sm" id="ro_data_da" type="text" autocomplete="off"
+                          formControlName="data_da" [bsConfig]="_bsDateConfig" bsDatepicker>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-sm-12 col-md-6">
+                    <div class="row mb-1">
+                      <div class="col-sm-4">
+                        <label class="col-form-label col-form-label-fix" for="ro_data_a">{{ 'APP.AUDIT_OPS.LABEL.DataA' | translate }}</label>
+                      </div>
+                      <div class="col-sm-8">
+                        <input class="form-control form-control-sm" id="ro_data_a" type="text" autocomplete="off"
+                          formControlName="data_a" [bsConfig]="_bsDateConfig" bsDatepicker>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="row mb-1">
+                  <div class="col-sm-2">
+                    <label class="col-form-label col-form-label-fix" for="ro_q">{{ 'APP.AUDIT_OPS.LABEL.Principal' | translate }}</label>
+                  </div>
+                  <div class="col-sm-10">
+                    <input type="text" class="form-control form-control-sm" id="ro_q" formControlName="q" autocomplete="off">
+                  </div>
+                </div>
+                @if (_filtroUtente) {
+                  <div class="row mb-1">
+                    <div class="col-sm-2">
+                      <label class="col-form-label col-form-label-fix" for="ro_id_utente">{{ 'APP.AUDIT_OPS.LABEL.Utente' | translate }}</label>
+                    </div>
+                    <div class="col-sm-10">
+                      <ng-select (click)="_onClickSelect($event)"
+                        [items]="(utenti$ | async) || []"
+                        [typeahead]="utentiInput$"
+                        [minTermLength]="minLengthTerm"
+                        [loading]="utentiLoading"
+                        [notFoundText]="'APP.MESSAGE.NotFoundItem' | translate"
+                        [typeToSearchText]="'APP.MESSAGE.PleaseEnterMin' | translate:{ lengthTerm: minLengthTerm }"
+                        [editableSearchTerm]="true"
+                        labelForId="ro_id_utente"
+                        bindValue="id_utente"
+                        formControlName="id_utente"
+                        (change)="_onChangeUtente($event)">
+                        <ng-template ng-label-tmp let-item="item">{{ item.nome }} {{ item.cognome }}</ng-template>
+                        <ng-template ng-option-tmp let-item="item">
+                          <div class="fw-bold">{{ item.nome }} {{ item.cognome }}</div>
+                          <div class="small text-muted">{{ item.principal }}</div>
+                        </ng-template>
+                      </ng-select>
+                    </div>
+                  </div>
+                }
+                <div class="row">
+                  <div class="col-sm-12 col-md-6">
+                    <div class="row mb-1">
+                      <div class="col-sm-4">
+                        <label class="col-form-label col-form-label-fix" for="ro_ambito">{{ 'APP.AUDIT_OPS.LABEL.Ambito' | translate }}</label>
+                      </div>
+                      <div class="col-sm-8">
+                        <ng-select class="ng-select-default-value" [searchable]="false" [clearable]="false" labelForId="ro_ambito" formControlName="ambito">
+                          <ng-option value="">{{ 'APP.LABEL.All' | translate }}</ng-option>
+                          @for (v of ambiti; track v) {
+                            <ng-option [value]="v">{{ 'APP.AUDIT_OPS.AMBITO.' + v | translate }}</ng-option>
+                          }
+                        </ng-select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-sm-12 col-md-6">
+                    <div class="row mb-1">
+                      <div class="col-sm-4">
+                        <label class="col-form-label col-form-label-fix" for="ro_tipo_operazione">{{ 'APP.AUDIT_OPS.LABEL.TipoOperazione' | translate }}</label>
+                      </div>
+                      <div class="col-sm-8">
+                        <ng-select class="ng-select-default-value" [searchable]="false" [clearable]="false" labelForId="ro_tipo_operazione" formControlName="tipo_operazione">
+                          <ng-option value="">{{ 'APP.LABEL.All' | translate }}</ng-option>
+                          @for (v of tipiOperazione; track v) {
+                            <ng-option [value]="v">{{ 'APP.AUDIT_OPS.TIPO_OPERAZIONE.' + v | translate }}</ng-option>
+                          }
+                        </ng-select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-sm-12 col-md-6">
+                    <div class="row mb-1">
+                      <div class="col-sm-4">
+                        <label class="col-form-label col-form-label-fix" for="ro_esito">{{ 'APP.AUDIT_OPS.LABEL.Esito' | translate }}</label>
+                      </div>
+                      <div class="col-sm-8">
+                        <ng-select class="ng-select-default-value" [searchable]="false" [clearable]="false" labelForId="ro_esito" formControlName="esito">
+                          <ng-option value="">{{ 'APP.LABEL.All' | translate }}</ng-option>
+                          @for (v of esiti; track v) {
+                            <ng-option [value]="v">{{ 'APP.AUDIT_OPS.ESITO.' + v | translate }}</ng-option>
+                          }
+                        </ng-select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-sm-12 col-md-6">
+                    <div class="row mb-1">
+                      <div class="col-sm-4">
+                        <label class="col-form-label col-form-label-fix" for="ro_origine">{{ 'APP.AUDIT_OPS.LABEL.Origine' | translate }}</label>
+                      </div>
+                      <div class="col-sm-8">
+                        <ng-select class="ng-select-default-value" [searchable]="false" [clearable]="false" labelForId="ro_origine" formControlName="origine">
+                          <ng-option value="">{{ 'APP.LABEL.All' | translate }}</ng-option>
+                          @for (v of origini; track v) {
+                            <ng-option [value]="v">{{ 'APP.AUDIT_OPS.ORIGINE.' + v | translate }}</ng-option>
+                          }
+                        </ng-select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-sm-12 col-md-6">
+                    <div class="row mb-1">
+                      <div class="col-sm-4">
+                        <label class="col-form-label col-form-label-fix" for="ro_ambiente">{{ 'APP.AUDIT_OPS.LABEL.Ambiente' | translate }}</label>
+                      </div>
+                      <div class="col-sm-8">
+                        <ng-select class="ng-select-default-value" [searchable]="false" [clearable]="false" labelForId="ro_ambiente" formControlName="ambiente">
+                          <ng-option value="">{{ 'APP.LABEL.All' | translate }}</ng-option>
+                          @for (v of ambienti; track v) {
+                            <ng-option [value]="v">{{ 'APP.AUDIT_OPS.AMBIENTE.' + v | translate }}</ng-option>
+                          }
+                        </ng-select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="row mb-1">
+                  <div class="col-sm-2">
+                    <label class="col-form-label col-form-label-fix" for="ro_operazione">{{ 'APP.AUDIT_OPS.LABEL.Operazione' | translate }}</label>
+                  </div>
+                  <div class="col-sm-10">
+                    <input type="text" class="form-control form-control-sm" id="ro_operazione" formControlName="operazione" autocomplete="off" aria-describedby="ro_operazione_help">
+                    <p class="ro-help mb-0" id="ro_operazione_help">{{ 'APP.AUDIT_OPS.MESSAGE.OperazioneHelp' | translate }}</p>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-sm-12 col-md-6">
+                    <div class="row mb-1">
+                      <div class="col-sm-4">
+                        <label class="col-form-label col-form-label-fix" for="ro_tipo_risorsa">{{ 'APP.AUDIT_OPS.LABEL.TipoRisorsa' | translate }}</label>
+                      </div>
+                      <div class="col-sm-8">
+                        <input type="text" class="form-control form-control-sm" id="ro_tipo_risorsa" formControlName="tipo_risorsa" autocomplete="off">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-sm-12 col-md-6">
+                    <div class="row mb-1">
+                      <div class="col-sm-4">
+                        <label class="col-form-label col-form-label-fix" for="ro_id_risorsa">{{ 'APP.AUDIT_OPS.LABEL.IdRisorsa' | translate }}</label>
+                      </div>
+                      <div class="col-sm-8">
+                        <input type="text" class="form-control form-control-sm" id="ro_id_risorsa" formControlName="id_risorsa" autocomplete="off">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="d-flex justify-content-end pt-4">
+                  <button type="button" class="btn btn-default btn-md gl-button btn-default-tertiary" (click)="searchBarForm._closeSearchDropDpwn(null)">{{ 'APP.BUTTON.Close' | translate }}</button>
+                  <button type="submit" class="btn btn-confirm btn-md gl-button ms-2">{{ 'APP.BUTTON.Search' | translate }}</button>
+                </div>
+              </fieldset>
+            </form>
+          </div>
+        </ui-search-bar-form>
+      </div>
+    </div>
+  </section>
+  <section id="container-scroller" class="container-fluid container-scroller px-0"
+    infiniteScroll
+    [infiniteScrollDistance]="2"
+    [infiniteScrollThrottle]="50"
+    (scrolled)="__loadMoreData()"
+    [scrollWindow]="false"
+    [autoFillScroll]="true"
+    (autoFillNeeded)="__loadMoreData()">
+    <div class="row">
+      @if (righe().length === 0 && !spin()) {
+        <ui-box-message
+          [size]="64"
+          [icon]="'report_problem'"
+          [image]="'./assets/images/illustrations/no-data.svg'"
+          [message]="(errore() ? 'APP.MESSAGE.ERROR.Default' : 'APP.MESSAGE.NoResults') | translate"
+          [subMessage]="(errore() ? 'APP.MESSAGE.ERROR.DefaultHelp' : 'APP.MESSAGE.NoResultsHelp') | translate">
+        </ui-box-message>
+      }
+      <div class="col-12">
+        @for (riga of righe(); track riga.id) {
+          <ui-item-row class="border-bottom"
+            [data]="riga"
+            [config]="_config"
+            [hasLink]="true"
+            [linkRoute]="false"
+            (itemClick)="_apriDettaglio($event)">
+          </ui-item-row>
+        }
+      </div>
+      @if (spin()) {
+        <ui-box-spinner [color]="'primary'" [diameter]="36" [strokeWidth]="3"></ui-box-spinner>
+      }
+    </div>
+  </section>
+</div>

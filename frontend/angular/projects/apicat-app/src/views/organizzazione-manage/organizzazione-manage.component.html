@@ -36,6 +36,11 @@
           @if (organizzazione.intermediata) {
             <span class="chip chip-warn ms-2">{{ 'APP.ORGANIZATIONS.LABEL.Intermediata' | translate }}</span>
           }
+          @if (canManage()) {
+            <a class="btn btn-default btn-sm gl-button ms-3" [routerLink]="['/organizzazione-manage', id, 'registro-operazioni']">
+              <i class="bi bi-journal-text me-1" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}
+            </a>
+          }
         </div>
         @if (organizzazione.descrizione) {
           <p class="text-muted mb-0">{{ organizzazione.descrizione }}</p>

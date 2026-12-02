@@ -24,7 +24,7 @@ import { Observable, catchError, delay, of, throwError } from 'rxjs';
 
 import { OpenAPIService } from '@app/services/openAPI.service';
 import { UtilService } from '@app/services/utils.service';
-import { ItemStoricoStato, ModuloStoricoStati, nomeUtente, risorsaStoricoStati, storicoStatiMock } from './storico-stati';
+import { ItemStoricoStato, ModuloStoricoStati, ORIGINE_BATCH, nomeUtente, risorsaStoricoStati, storicoStatiMock } from './storico-stati';
 
 const PAGE_SIZE = 20;
 /** Ritardo delle pagine di esempio (ms), come una risposta del backend. */
@@ -47,6 +47,8 @@ export class StoricoStatiDialogComponent implements OnInit, OnDestroy {
   stati: Record<string, any> = {};
   workflow: any = null;
   mock: boolean = false;
+
+  readonly origineBatch = ORIGINE_BATCH;
 
   _voci: ItemStoricoStato[] = [];
   _totale: number = 0;

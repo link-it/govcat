@@ -18,6 +18,7 @@
  */
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -29,6 +30,7 @@ import { Grant } from '@app/model/grant';
 import { AuthenticationService } from '@app/services/authentication.service';
 import { StoricoStatiDialogComponent } from '@app/components/storico-stati/storico-stati-dialog.component';
 import { risorsaStoricoStati, storicoStatiAttivo, storicoStatiMockAttivo } from '@app/components/storico-stati/storico-stati';
+import { rottaRegistroContesto, vedeOperazioniAltrui } from '@app/views/registro-operazioni/registro-operazioni';
 
 @Component({
   selector: 'ui-workflow',
@@ -62,15 +64,19 @@ export class WorkflowComponent implements OnInit {
 
   /** Voce "Storico degli stati" in fondo al menu, se abilitata nella configurazione. */
   _storicoAttivo: boolean = false;
+  /** Voce "Registro operazioni" per chi vede anche le operazioni degli altri utenti. */
+  _registroAttivo: boolean = false;
 
   constructor(
     private readonly authenticationService: AuthenticationService,
     private readonly configService: ConfigService,
-    private readonly modalService: BsModalService
+    private readonly modalService: BsModalService,
+    private readonly router: Router
   ) { }
 
   ngOnInit() {
     this._storicoAttivo = storicoStatiAttivo(this.configService.getConfiguration()) && !!risorsaStoricoStati(this.module, this.data);
+    this._registroAttivo = !!risorsaStoricoStati(this.module, this.data) && vedeOperazioniAltrui(this.authenticationService);
     this._currentStatus = this.data.stato;
     if (this._currentStatus === this._statoArchiviato.nome) {
       this._previousStatus = { nome: this.data.stato_precedente };
@@ -103,6 +109,14 @@ export class WorkflowComponent implements OnInit {
         mock: storicoStatiMockAttivo(this.configService.getConfiguration())
       }
     });
+  }
+
+  /** Registro delle operazioni del servizio o dell'adesione, come pagina figlia (mantiene il breadcrumb). */
+  apriRegistro() {
+    const _risorsa = risorsaStoricoStati(this.module, this.data);
+    if (!_risorsa) { return; }
+    const _contesto = (_risorsa.model === 'servizi') ? 'servizio' : 'adesione';
+    this.router.navigate(rottaRegistroContesto(_contesto, _risorsa.id, this.router.url));
   }
 
   private _sottotitoloStorico(): string {

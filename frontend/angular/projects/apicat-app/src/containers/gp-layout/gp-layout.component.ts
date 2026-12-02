@@ -41,6 +41,7 @@ import { FlyOutDirective } from './gp-layout.directive';
 import { INavData } from './gp-sidebar-nav';
 import { GpSidebarNavHelper } from './gp-sidebar-nav.helper';
 import { navItemsDashboardMenu, navItemsMainMenu, navItemsAdministratorMenu, navNotificationsMenu } from './_nav';
+import { ROTTA_REGISTRO, registroNelMenuAmministrazione, vedeOperazioniAltrui } from '@app/views/registro-operazioni/registro-operazioni';
 
 import { environment } from '@app/environments/environment';
 
@@ -703,6 +704,18 @@ export class GpLayoutComponent implements OnInit, AfterContentChecked, OnDestroy
                 action: 'profile'
             })
         ];
+        // Il registro e` nel menu "Configurazioni" per gestore e coordinatore abilitato: per gli altri qui
+        if (!this.authenticationService.isAnonymous() && !registroNelMenuAmministrazione(this.authenticationService)) {
+            const _titolo = vedeOperazioniAltrui(this.authenticationService) ? 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' : 'APP.AUDIT_OPS.TITLE.LeMieOperazioni';
+            this._menuActions.push(
+                new MenuAction({
+                    title: this.translate.instant(_titolo),
+                    icon: 'journal-text',
+                    subTitle: '',
+                    action: 'registro_operazioni'
+                })
+            );
+        }
         if (!this._autologin) {
             this._menuActions.push(
                 new MenuAction({
@@ -875,6 +888,9 @@ export class GpLayoutComponent implements OnInit, AfterContentChecked, OnDestroy
                 break
             case 'profile':
                 this.router.navigate(['/profile']);
+                break
+            case 'registro_operazioni':
+                this.router.navigate([ROTTA_REGISTRO]);
                 break
             case 'settings':
                 this.router.navigate(['/settings']);

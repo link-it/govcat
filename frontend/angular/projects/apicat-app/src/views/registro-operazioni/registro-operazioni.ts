@@ -1,0 +1,317 @@
+/*
+ * GovCat - GovWay API Catalogue
+ * https://github.com/link-it/govcat
+ *
+ * Copyright (c) 2021-2026 Link.it srl (https://link.it).
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3, as published by
+ * the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+/** Riga del registro delle operazioni (`GET /audit`). */
+export interface ItemAudit {
+  id_operazione: string;
+  data: string;
+  durata?: number;
+  origine: string;
+  ambito: string;
+  tipo_operazione: string;
+  operazione: string;
+  metodo_http?: string;
+  path?: string;
+  ambiente?: string;
+  tipo_risorsa?: string;
+  id_risorsa?: string;
+  descrizione_risorsa?: string;
+  id_servizio?: string;
+  id_adesione?: string;
+  id_organizzazione_erogatrice?: string;
+  id_organizzazione_aderente?: string;
+  id_utente?: string;
+  principal?: string;
+  ruolo?: string;
+  ruolo_pdnd?: string;
+  id_organizzazione?: string;
+  nome_organizzazione?: string;
+  ruolo_organizzazione?: string;
+  ruoli_risorsa?: string[];
+  modalita_autenticazione?: string;
+  token_issuer?: string;
+  token_subject?: string;
+  token_id?: string;
+  token_client?: string;
+  esito: string;
+  stato_http?: number;
+  codice_errore?: string;
+  dettaglio?: Record<string, any> | null;
+}
+
+export const ROTTA_REGISTRO = '/registro-operazioni';
+/** Chiave della voce di menu (`configurazione.amministrazione`). */
+export const MENU_REGISTRO = 'registro-operazioni';
+
+export const ORIGINI = ['utente', 'batch'];
+export const AMBITI = ['catalogo', 'pdnd', 'monitoraggio', 'configurazione_govway'];
+export const TIPI_OPERAZIONE = ['lettura', 'scrittura'];
+export const ESITI = ['ok', 'ko'];
+export const AMBIENTI = ['collaudo', 'produzione'];
+
+/** Pagina da cui si apre il registro come pagina figlia (`data.registro` della rotta). */
+export type ContestoRegistro = 'servizio' | 'adesione' | 'organizzazione';
+
+/** Segmento delle rotte figlie del registro (`/servizi/:id/registro-operazioni`, ...). */
+export const SEGMENTO_REGISTRO = 'registro-operazioni';
+
+/** Filtro fisso del registro aperto da un servizio, da un'adesione o da un'organizzazione. */
+export function filtroContesto(contesto: ContestoRegistro | null | undefined, id: string | null | undefined): Record<string, string> {
+  if (!contesto || !id) { return {}; }
+  return { [`id_${contesto}`]: id };
+}
+
+/**
+ * Rotta del registro come pagina figlia dell'entità: l'adesione aperta dentro un servizio
+ * (`/servizi/:sid/adesioni/:id`) resta in quel percorso, così il breadcrumb mantiene il servizio.
+ */
+export function rottaRegistroContesto(contesto: 'servizio' | 'adesione', id: string, urlCorrente: string = ''): any[] {
+  if (contesto === 'servizio') { return ['/servizi', id, SEGMENTO_REGISTRO]; }
+  const _servizio = /^\/servizi\/([^/?#]+)\/adesioni\//.exec(urlCorrente || '');
+  return _servizio ? ['/servizi', _servizio[1], 'adesioni', id, SEGMENTO_REGISTRO] : ['/adesioni', id, SEGMENTO_REGISTRO];
+}
+
+/** Giorni del periodo proposto all'apertura della vista. */
+export const GIORNI_DEFAULT = 7;
+
+const PREFISSO = 'APP.AUDIT_OPS';
+
+/** Metodi dell'AuthenticationService usati per decidere menu e filtri del registro. */
+export interface RuoliRegistro {
+  isGestore(): boolean;
+  isCoordinatore(): boolean;
+  isAmministratoreOrganizzazione(): boolean;
+  hasMenuAmministrazione(): boolean;
+  verificacanPermessiMenuAmministrazione(menu: string): { canRead: boolean };
+}
+
+/** La voce è nel menu "Configurazioni": sempre per il gestore, per il coordinatore se abilitata. */
+export function registroNelMenuAmministrazione(auth: RuoliRegistro): boolean {
+  if (auth.isGestore()) { return true; }
+  return auth.isCoordinatore()
+    && auth.hasMenuAmministrazione()
+    && auth.verificacanPermessiMenuAmministrazione(MENU_REGISTRO).canRead;
+}
+
+/** Il backend restituisce anche le operazioni degli altri utenti (gestore, coordinatore, amministratore di organizzazione). */
+export function vedeOperazioniAltrui(auth: RuoliRegistro): boolean {
+  return auth.isGestore() || auth.isCoordinatore() || auth.isAmministratoreOrganizzazione();
+}
+
+/** Etichetta di un valore enumerato (`ambito`, `origine`, ...), con fallback al valore. */
+export function chiaveValore(campo: string, valore: string | null | undefined): string {
+  return valore ? `${PREFISSO}.${campo.toUpperCase()}.${valore}` : '';
+}
+
+/** Chiave dell'etichetta dell'operazione (operationId). */
+export function chiaveOperazione(operazione: string): string {
+  return `${PREFISSO}.OPERAZIONE.${operazione}`;
+}
+
+/** Operazioni del monitoraggio (operationId generati dai path): famiglia riconosciuta dal nome. */
+const FAMIGLIE_MONITORAGGIO: [string, string][] = [
+  ['listatransazioni', 'RicercaTransazioni'],
+  ['diagnostica', 'DettaglioTransazione'],
+  ['report', 'Statistiche'],
+  ['certificati', 'VerificaCertificati'],
+  ['ratelimiting', 'VerificaRateLimiting'],
+  ['timeout', 'VerificaTimeout'],
+  ['backend', 'VerificaBackend']
+];
+
+export function chiaveFamigliaMonitoraggio(operazione: string): string {
+  const _op = (operazione || '').toLowerCase();
+  const _famiglia = FAMIGLIE_MONITORAGGIO.find(([parte]) => _op.includes(parte));
+  return _famiglia ? `${PREFISSO}.MONITORAGGIO.${_famiglia[1]}` : '';
+}
+
+/** Etichetta dell'operazione: tradotta, per il monitoraggio la famiglia, altrimenti l'operationId. */
+export function etichettaOperazione(item: Partial<ItemAudit>, traduci: (chiave: string) => string): string {
+  const _operazione = item.operazione || '';
+  const _tradotta = (chiave: string) => {
+    if (!chiave) { return ''; }
+    const _testo = traduci(chiave);
+    return (_testo && _testo !== chiave) ? _testo : '';
+  };
+  return _tradotta(chiaveOperazione(_operazione))
+    || (item.ambito === 'monitoraggio' ? _tradotta(chiaveFamigliaMonitoraggio(_operazione)) : '')
+    || _operazione;
+}
+
+/** Risorsa coinvolta: servizio o adesione, altrimenti tipo e identificativo della risorsa. */
+export function descrizioneRisorsa(item: Partial<ItemAudit>): string {
+  if (item.descrizione_risorsa) { return item.descrizione_risorsa; }
+  return [item.tipo_risorsa, item.id_risorsa].filter(Boolean).join(' ');
+}
+
+/**
+ * Ruoli registrati con i nomi interni (es. `AMMINISTRATORE`, `OPERATORE_API`): ricondotti ai valori
+ * dell'API, gli stessi delle etichette esistenti.
+ */
+const RUOLI_GLOBALI: Record<string, string> = {
+  amministratore: 'gestore',
+  gestore: 'gestore',
+  coordinatore: 'coordinatore',
+  ruolo_organizzazione: 'utente_organizzazione',
+  utente_organizzazione: 'utente_organizzazione'
+};
+
+export function chiaveRuolo(ruolo: string | null | undefined): string {
+  const _ruolo = RUOLI_GLOBALI[(ruolo || '').toLowerCase()];
+  return _ruolo ? `APP.USERS.ROLES.${_ruolo}` : '';
+}
+
+export function chiaveRuoloOrganizzazione(ruolo: string | null | undefined): string {
+  return ruolo ? `APP.ROLE.${ruolo.toLowerCase()}` : '';
+}
+
+export function chiaveRuoloPdnd(ruolo: string | null | undefined): string {
+  return ruolo ? `APP.USERS.RUOLO_PDND.${ruolo.toLowerCase()}` : '';
+}
+
+export function chiaveRuoloRisorsa(ruolo: string): string {
+  return `${PREFISSO}.RUOLO_RISORSA.${ruolo}`;
+}
+
+/** Codice d'errore applicativo (es. `VAL.422.PROFILO.GOVWAY`), non il nome di un'eccezione. */
+export function isCodiceErrore(codice: string | null | undefined): boolean {
+  return !!codice && /^[A-Z]+\.\d{3}(\.|$)/.test(codice);
+}
+
+/** Segnaposto dei messaggi: il registro non conserva i parametri dell'errore. */
+const SEGNAPOSTO = /\[?\{\{\s*\w+\s*\}\}\]?/g;
+
+/** Testo di una chiave di traduzione con i segnaposto al posto dei parametri; vuoto se manca. */
+function testoSenzaParametri(chiave: string, traduci: (chiave: string) => string): string {
+  const _testo = traduci(chiave);
+  if (!_testo || _testo === chiave || typeof _testo !== 'string') { return ''; }
+  return _testo.replace(SEGNAPOSTO, '…');
+}
+
+/**
+ * Testo dell'errore: il messaggio del codice (parametri mostrati come "…"), altrimenti il messaggio
+ * generico della categoria (es. `VAL.422.DEFAULT`), altrimenti quello dello stato HTTP.
+ */
+export function testoErrore(codice: string | null | undefined, traduci: (chiave: string) => string, statoHttp?: number | null): string {
+  if (isCodiceErrore(codice)) {
+    const _parti = (codice as string).split('.');
+    const _testo = testoSenzaParametri(`APP.MESSAGE.ERROR.${codice}`, traduci);
+    if (_testo) { return _testo; }
+    for (let i = _parti.length; i >= 2; i--) {
+      const _default = testoSenzaParametri(`APP.MESSAGE.ERROR.${_parti.slice(0, i).join('.')}.DEFAULT`, traduci);
+      if (_default) { return _default; }
+    }
+  }
+  if (!codice && !statoHttp) { return ''; }
+  return testoSenzaParametri(`${PREFISSO}.ERRORE_HTTP.${statoHttp}`, traduci)
+    || testoSenzaParametri(`${PREFISSO}.ERRORE_HTTP.Default`, traduci);
+}
+
+/** Periodo proposto: dagli ultimi `giorni` fino ad adesso. */
+export function periodoDefault(adesso: Date = new Date(), giorni: number = GIORNI_DEFAULT): { data_da: Date; data_a: Date } {
+  const _da = new Date(adesso);
+  _da.setDate(_da.getDate() - giorni);
+  _da.setHours(0, 0, 0, 0);
+  return { data_da: _da, data_a: adesso };
+}
+
+/** Estremi del periodo per la query: inizio del giorno di `da`, fine del giorno di `a`. */
+export function periodoQuery(da: Date | null | undefined, a: Date | null | undefined): { data_da?: string; data_a?: string } {
+  const _query: { data_da?: string; data_a?: string } = {};
+  if (da) {
+    const _da = new Date(da);
+    _da.setHours(0, 0, 0, 0);
+    _query.data_da = _da.toISOString();
+  }
+  if (a) {
+    const _a = new Date(a);
+    _a.setHours(23, 59, 59, 999);
+    _query.data_a = _a.toISOString();
+  }
+  return _query;
+}
+
+// --- Dettaglio dell'operazione ---
+
+export interface CambioStato { id?: string; stato_precedente?: string; stato?: string; }
+
+export interface RigaPrimaDopo { chiave: string; prima: any; dopo: any; }
+
+export interface RigaQuoteApi { chiave: string; totalePrima: any; totaleDopo: any; fruitorePrima: any; fruitoreDopo: any; }
+
+/** Chiavi del dettaglio con una resa dedicata. */
+const CHIAVI_DEDICATE = ['cambi_stato', 'rate_limiting', 'quote_api', 'operazioni_pdnd'];
+/** Chiavi del dettaglio del batch, mostrate come coppie etichetta/valore. */
+export const CHIAVI_BATCH = ['stato_precedente', 'stato', 'stato_configurazione', 'tentativo', 'messaggio'];
+
+export function cambiStato(dettaglio: any): CambioStato[] {
+  return Array.isArray(dettaglio?.cambi_stato) ? dettaglio.cambi_stato : [];
+}
+
+export function operazioniPdnd(dettaglio: any): string[] {
+  return Array.isArray(dettaglio?.operazioni_pdnd) ? dettaglio.operazioni_pdnd : [];
+}
+
+/** Quote di rate limiting di un'adesione prima e dopo, per API e periodo. */
+export function righeRateLimiting(dettaglio: any): RigaPrimaDopo[] {
+  const _rl = dettaglio?.rate_limiting;
+  if (!_rl) { return []; }
+  const _chiave = (q: any) => [q?.id_api, q?.periodo].filter((v) => v != null && v !== '').join(' · ');
+  const _prima = new Map<string, any>();
+  const _dopo = new Map<string, any>();
+  (Array.isArray(_rl.prima) ? _rl.prima : []).forEach((q: any) => _prima.set(_chiave(q), q?.quota));
+  (Array.isArray(_rl.dopo) ? _rl.dopo : []).forEach((q: any) => _dopo.set(_chiave(q), q?.quota));
+  const _chiavi = Array.from(new Set([..._prima.keys(), ..._dopo.keys()]));
+  return _chiavi.map((chiave: string) => ({ chiave, prima: _prima.get(chiave) ?? null, dopo: _dopo.get(chiave) ?? null }));
+}
+
+/** Quote dell'API (totale e per fruitore) prima e dopo, per ambiente e periodo (`AMBIENTE/PERIODO`). */
+export function righeQuoteApi(dettaglio: any): RigaQuoteApi[] {
+  const _q = dettaglio?.quote_api;
+  if (!_q) { return []; }
+  const _mappa = (lato: any, tipo: string): Record<string, any> => lato?.[tipo] || {};
+  const _tp = _mappa(_q.prima, 'totale');
+  const _td = _mappa(_q.dopo, 'totale');
+  const _fp = _mappa(_q.prima, 'fruitore');
+  const _fd = _mappa(_q.dopo, 'fruitore');
+  const _chiavi = Array.from(new Set([...Object.keys(_tp), ...Object.keys(_td), ...Object.keys(_fp), ...Object.keys(_fd)]));
+  return _chiavi.sort().map((chiave: string) => ({
+    chiave,
+    totalePrima: _tp[chiave] ?? null,
+    totaleDopo: _td[chiave] ?? null,
+    fruitorePrima: _fp[chiave] ?? null,
+    fruitoreDopo: _fd[chiave] ?? null
+  }));
+}
+
+/** Coppie del dettaglio del batch presenti. */
+export function datiBatch(dettaglio: any): { chiave: string; valore: any }[] {
+  return CHIAVI_BATCH
+    .filter((chiave: string) => dettaglio?.[chiave] != null && dettaglio[chiave] !== '')
+    .map((chiave: string) => ({ chiave, valore: dettaglio[chiave] }));
+}
+
+/** Parte del dettaglio senza una resa dedicata, da mostrare come JSON (null se vuota). */
+export function altriDettagli(dettaglio: any, batch: boolean): Record<string, any> | null {
+  if (!dettaglio || typeof dettaglio !== 'object') { return null; }
+  const _escluse = batch ? [...CHIAVI_DEDICATE, ...CHIAVI_BATCH] : CHIAVI_DEDICATE;
+  const _altri: Record<string, any> = {};
+  Object.keys(dettaglio).filter((k: string) => !_escluse.includes(k)).forEach((k: string) => { _altri[k] = dettaglio[k]; });
+  return Object.keys(_altri).length ? _altri : null;
+}

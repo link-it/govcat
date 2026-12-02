@@ -92,7 +92,7 @@ export const navItemsAdministratorMenu: INavData[] = [
   {
     title: true,
     label: 'APP.MENU.Configurations',
-    path: 'monitoraggio|gruppi|domini|client|soggetti|organizzazioni|utenti|classi-utente|pdnd|tassonomie',
+    path: 'monitoraggio|gruppi|domini|client|soggetti|organizzazioni|utenti|classi-utente|pdnd|tassonomie|registro-operazioni',
     url: '/gruppi',
     iconBs: 'gear',
     permission: 'ADMINISTRATOR',
@@ -175,6 +175,14 @@ export const navItemsAdministratorMenu: INavData[] = [
         url: '/pdnd',
         icon: 'pdmd',
         permission: 'PDND',
+        attributes: { disabled: false }
+      },
+      {
+        label: 'APP.MENU.RegistroOperazioni',
+        path: 'registro-operazioni',
+        url: '/registro-operazioni',
+        iconBs: 'journal-text',
+        permission: 'AUDIT_OPS',
         attributes: { disabled: false }
       },
       // {

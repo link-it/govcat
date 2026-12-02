@@ -1,0 +1,255 @@
+<!--
+-- GovCat - GovWay API Catalogue
+-- https://github.com/link-it/govcat
+--
+-- Copyright (c) 2021-2026 Link.it srl (https://link.it).
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License version 3, as published by
+-- the Free Software Foundation.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<div class="modal-header align-items-center gap-3">
+  <div class="flex-grow-1 min-w-0">
+    <h5 class="modal-title mb-0 text-break" id="registro-operazione-title">{{ _operazione }}</h5>
+    @if (item) {
+      <div class="text-muted small"><time [attr.datetime]="item.data">{{ item.data | date:'dd/MM/yyyy HH:mm:ss' }}</time></div>
+    }
+  </div>
+  <button type="button" class="btn-close" [attr.aria-label]="'APP.BUTTON.Close' | translate" (click)="chiudi()"></button>
+</div>
+@if (item) {
+  <div class="modal-body ro-dettaglio">
+    <section aria-labelledby="ro-esito">
+      <h6 id="ro-esito" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Esito' | translate }}</h6>
+      <dl class="ro-campi">
+        <dt>{{ 'APP.AUDIT_OPS.LABEL.Esito' | translate }}</dt>
+        <dd><span class="badge" [class.text-bg-success]="item.esito === 'ok'" [class.text-bg-danger]="item.esito === 'ko'">{{ _valore('esito', item.esito) }}</span></dd>
+        @if (item.stato_http) {
+          <dt>{{ 'APP.AUDIT_OPS.FIELD.stato_http' | translate }}</dt>
+          <dd>{{ item.stato_http }}</dd>
+        }
+        @if (_errore) {
+          <dt>{{ 'APP.AUDIT_OPS.FIELD.messaggio_errore' | translate }}</dt>
+          <dd>{{ _errore }}</dd>
+        }
+        @if (item.codice_errore) {
+          <dt>{{ 'APP.AUDIT_OPS.FIELD.codice_errore' | translate }}</dt>
+          <dd><code class="text-break">{{ item.codice_errore }}</code></dd>
+        }
+      </dl>
+    </section>
+
+    <section aria-labelledby="ro-chi">
+      <h6 id="ro-chi" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Chi' | translate }}</h6>
+      <dl class="ro-campi">
+        <dt>{{ 'APP.AUDIT_OPS.LABEL.Origine' | translate }}</dt>
+        <dd>{{ _valore('origine', item.origine) }}</dd>
+        @if (item.principal) {
+          <dt>{{ (item.origine === 'batch' ? 'APP.AUDIT_OPS.FIELD.per_conto_di' : 'APP.AUDIT_OPS.LABEL.Principal') | translate }}</dt>
+          <dd class="text-break">{{ item.principal }}</dd>
+        }
+        @if (_ruolo) {
+          <dt>{{ 'APP.AUDIT_OPS.FIELD.ruolo' | translate }}</dt>
+          <dd>{{ _ruolo }}</dd>
+        }
+        @if (_ruoloPdnd) {
+          <dt>{{ 'APP.AUDIT_OPS.FIELD.ruolo_pdnd' | translate }}</dt>
+          <dd>{{ _ruoloPdnd }}</dd>
+        }
+        @if (item.nome_organizzazione) {
+          <dt>{{ 'APP.AUDIT_OPS.FIELD.nome_organizzazione' | translate }}</dt>
+          <dd>{{ item.nome_organizzazione }}@if (_ruoloOrganizzazione) { <span class="text-muted"> · {{ _ruoloOrganizzazione }}</span> }</dd>
+        }
+        @if (_ruoliRisorsa.length) {
+          <dt>{{ 'APP.AUDIT_OPS.FIELD.ruoli_risorsa' | translate }}</dt>
+          <dd>{{ _ruoliRisorsa.join(', ') }}</dd>
+        }
+      </dl>
+    </section>
+
+    <section aria-labelledby="ro-cosa">
+      <h6 id="ro-cosa" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Cosa' | translate }}</h6>
+      <dl class="ro-campi">
+        <dt>{{ 'APP.AUDIT_OPS.LABEL.Ambito' | translate }}</dt>
+        <dd>{{ _valore('ambito', item.ambito) }}</dd>
+        <dt>{{ 'APP.AUDIT_OPS.LABEL.TipoOperazione' | translate }}</dt>
+        <dd>{{ _valore('tipo_operazione', item.tipo_operazione) }}</dd>
+        <dt>{{ 'APP.AUDIT_OPS.LABEL.Operazione' | translate }}</dt>
+        <dd><code class="text-break">{{ item.operazione }}</code></dd>
+        @if (item.metodo_http || item.path) {
+          <dt>{{ 'APP.AUDIT_OPS.FIELD.richiesta' | translate }}</dt>
+          <dd><code class="text-break">{{ item.metodo_http }} {{ item.path }}</code></dd>
+        }
+        @if (item.ambiente) {
+          <dt>{{ 'APP.AUDIT_OPS.LABEL.Ambiente' | translate }}</dt>
+          <dd>{{ _valore('ambiente', item.ambiente) }}</dd>
+        }
+        @if (item.durata != null) {
+          <dt>{{ 'APP.AUDIT_OPS.FIELD.durata' | translate }}</dt>
+          <dd>{{ item.durata }} ms</dd>
+        }
+      </dl>
+    </section>
+
+    @if (_risorsa || _linkServizio || _linkAdesione) {
+      <section aria-labelledby="ro-risorsa">
+        <h6 id="ro-risorsa" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Risorsa' | translate }}</h6>
+        <dl class="ro-campi">
+          @if (item.descrizione_risorsa) {
+            <dt>{{ 'APP.AUDIT_OPS.FIELD.descrizione_risorsa' | translate }}</dt>
+            <dd>{{ item.descrizione_risorsa }}</dd>
+          }
+          @if (item.tipo_risorsa) {
+            <dt>{{ 'APP.AUDIT_OPS.LABEL.TipoRisorsa' | translate }}</dt>
+            <dd>{{ item.tipo_risorsa }}</dd>
+          }
+          @if (item.id_risorsa) {
+            <dt>{{ 'APP.AUDIT_OPS.LABEL.IdRisorsa' | translate }}</dt>
+            <dd><code class="text-break">{{ item.id_risorsa }}</code></dd>
+          }
+        </dl>
+        @if (_linkServizio || _linkAdesione) {
+          <div class="d-flex flex-wrap gap-2">
+            @if (_linkServizio) {
+              <a class="btn btn-default btn-sm gl-button" [routerLink]="['/servizi', _linkServizio]" (click)="chiudi()">
+                <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.BUTTON.ApriServizio' | translate }}
+              </a>
+            }
+            @if (_linkAdesione) {
+              <a class="btn btn-default btn-sm gl-button" [routerLink]="['/adesioni', _linkAdesione]" (click)="chiudi()">
+                <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.BUTTON.ApriAdesione' | translate }}
+              </a>
+            }
+          </div>
+          <p class="form-text text-muted mb-0">{{ 'APP.AUDIT_OPS.MESSAGE.RisorsaCancellata' | translate }}</p>
+        }
+      </section>
+    }
+
+    @if (_haDettaglio) {
+      <section aria-labelledby="ro-dettaglio">
+        <h6 id="ro-dettaglio" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Dettaglio' | translate }}</h6>
+        @if (_cambiStato.length) {
+          <p class="ro-sottotitolo">{{ 'APP.AUDIT_OPS.DETTAGLIO.cambi_stato' | translate }}</p>
+          <ul class="ro-elenco">
+            @for (c of _cambiStato; track $index) {
+              <li>
+                @if (c.stato_precedente) {
+                  <span class="visually-hidden">{{ 'APP.WORKFLOW.STORICO.Da' | translate }}</span>{{ _stato(c.stato_precedente) }}
+                  <i class="bi bi-arrow-right mx-1" aria-hidden="true"></i>
+                }
+                <span class="visually-hidden">{{ 'APP.WORKFLOW.STORICO.A' | translate }}</span>{{ _stato(c.stato) }}
+              </li>
+            }
+          </ul>
+        }
+        @if (_batch.length) {
+          <dl class="ro-campi">
+            @for (b of _batch; track b.chiave) {
+              <dt>{{ _chiaveBatch(b.chiave) | translate }}</dt>
+              <dd class="text-break">{{ _valoreBatch(b.chiave, b.valore) }}</dd>
+            }
+          </dl>
+        }
+        @if (_rateLimiting.length) {
+          <p class="ro-sottotitolo">{{ 'APP.AUDIT_OPS.DETTAGLIO.rate_limiting' | translate }}@if (item.dettaglio?.['rate_limiting']?.ambiente) { · {{ _valore('ambiente', item.dettaglio?.['rate_limiting']?.ambiente?.toLowerCase()) }} }</p>
+          <div class="table-responsive">
+            <table class="table table-sm ro-tabella">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'APP.AUDIT_OPS.DETTAGLIO.QuotaApiPeriodo' | translate }}</th>
+                  <th scope="col">{{ 'APP.AUDIT_OPS.DETTAGLIO.Prima' | translate }}</th>
+                  <th scope="col">{{ 'APP.AUDIT_OPS.DETTAGLIO.Dopo' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of _rateLimiting; track r.chiave) {
+                  <tr [class.ro-cambiato]="r.prima !== r.dopo">
+                    <th scope="row" class="text-break">{{ r.chiave }}</th>
+                    <td>{{ r.prima ?? '-' }}</td>
+                    <td>{{ r.dopo ?? '-' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @if (_quoteApi.length) {
+          <p class="ro-sottotitolo">{{ 'APP.AUDIT_OPS.DETTAGLIO.quote_api' | translate }}</p>
+          <div class="table-responsive">
+            <table class="table table-sm ro-tabella">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'APP.AUDIT_OPS.DETTAGLIO.AmbientePeriodo' | translate }}</th>
+                  <th scope="col">{{ 'APP.AUDIT_OPS.DETTAGLIO.TotalePrima' | translate }}</th>
+                  <th scope="col">{{ 'APP.AUDIT_OPS.DETTAGLIO.TotaleDopo' | translate }}</th>
+                  <th scope="col">{{ 'APP.AUDIT_OPS.DETTAGLIO.FruitorePrima' | translate }}</th>
+                  <th scope="col">{{ 'APP.AUDIT_OPS.DETTAGLIO.FruitoreDopo' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of _quoteApi; track r.chiave) {
+                  <tr [class.ro-cambiato]="r.totalePrima !== r.totaleDopo || r.fruitorePrima !== r.fruitoreDopo">
+                    <th scope="row">{{ r.chiave }}</th>
+                    <td>{{ r.totalePrima ?? '-' }}</td>
+                    <td>{{ r.totaleDopo ?? '-' }}</td>
+                    <td>{{ r.fruitorePrima ?? '-' }}</td>
+                    <td>{{ r.fruitoreDopo ?? '-' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @if (_operazioniPdnd.length) {
+          <p class="ro-sottotitolo">{{ 'APP.AUDIT_OPS.DETTAGLIO.operazioni_pdnd' | translate }}</p>
+          <ul class="ro-elenco">
+            @for (o of _operazioniPdnd; track $index) {
+              <li><code class="text-break">{{ o }}</code></li>
+            }
+          </ul>
+        }
+        @if (_altri) {
+          <p class="ro-sottotitolo">{{ 'APP.AUDIT_OPS.DETTAGLIO.Altro' | translate }}</p>
+          <pre class="ro-json">{{ _altri }}</pre>
+        }
+      </section>
+    }
+
+    @if (item.modalita_autenticazione || item.token_issuer || item.token_subject || item.token_id || item.token_client) {
+      <section aria-labelledby="ro-come">
+        <h6 id="ro-come" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Come' | translate }}</h6>
+        <dl class="ro-campi">
+          @if (item.modalita_autenticazione) {
+            <dt>{{ 'APP.AUDIT_OPS.FIELD.modalita_autenticazione' | translate }}</dt>
+            <dd>{{ _valore('modalita_autenticazione', item.modalita_autenticazione) }}</dd>
+          }
+          @if (item.token_issuer) {
+            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_issuer' | translate }}</dt>
+            <dd class="text-break">{{ item.token_issuer }}</dd>
+          }
+          @if (item.token_subject) {
+            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_subject' | translate }}</dt>
+            <dd class="text-break">{{ item.token_subject }}</dd>
+          }
+          @if (item.token_client) {
+            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_client' | translate }}</dt>
+            <dd class="text-break">{{ item.token_client }}</dd>
+          }
+          @if (item.token_id) {
+            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_id' | translate }}</dt>
+            <dd class="text-break"><code>{{ item.token_id }}</code></dd>
+          }
+        </dl>
+      </section>
+    }
+  </div>
+}

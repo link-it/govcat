@@ -89,6 +89,11 @@ export const routes: Routes = [
         loadChildren: () => import('../views/profile/profile.routes').then(m => m.PROFILE_ROUTES)
       },
       {
+        path: 'registro-operazioni',
+        canActivate: [ForbidAnonymousGuard],
+        loadChildren: () => import('../views/registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES)
+      },
+      {
         path: 'servizi',
         loadChildren: () => import('../views/servizi/servizi.routes').then(m => m.SERVIZI_ROUTES)
       },

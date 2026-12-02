@@ -24,7 +24,11 @@ export interface ItemStoricoStato {
   /** Assente per la creazione. */
   stato_precedente?: string | null;
   stato: string;
+  /** `batch` per i cambi di stato della configurazione automatica (l'utente è chi l'ha richiesta). */
+  origine?: string | null;
 }
+
+export const ORIGINE_BATCH = 'batch';
 
 export type ModuloStoricoStati = 'servizio' | 'adesione';
 

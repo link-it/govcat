@@ -69,6 +69,11 @@ export const ADESIONI_ROUTES: Routes = [
         path: ':id/configurazioni',
         data: { breadcrumb: 'configurazioni' },
         loadChildren: () => import('./adesione-configurazioni/adesione-configurazioni.routes').then(m => m.ADESIONE_CONFIGURAZIONI_ROUTES)
+      },
+      {
+        path: ':id/registro-operazioni',
+        data: { breadcrumb: 'RegistroOperazioni', registro: 'adesione' },
+        loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES)
       }
     ]
   }

@@ -322,6 +322,187 @@
 				"Audit": "Audit"
 			}
 		},
+		"AUDIT_OPS": {
+			"TITLE": {
+				"RegistroOperazioni": "Operations log",
+				"LeMieOperazioni": "My operations"
+			},
+			"PLACEHOLDER": {
+				"Search": "Search by user (principal) or filter the operations..."
+			},
+			"LABEL": {
+				"Filtri": "Log filters",
+				"Data": "Date",
+				"DataDa": "From",
+				"DataA": "To",
+				"Principal": "User (principal)",
+				"Risorsa": "Resource",
+				"Utente": "User",
+				"Origine": "Origin",
+				"Ambito": "Scope",
+				"TipoOperazione": "Operation type",
+				"Esito": "Outcome",
+				"Ambiente": "Environment",
+				"Operazione": "Operation",
+				"TipoRisorsa": "Resource type",
+				"IdRisorsa": "Resource identifier"
+			},
+			"MENU": {
+				"RegistroServizio": "Service operations log",
+				"RegistroAdesione": "Subscription operations log"
+			},
+			"MESSAGE": {
+				"OperazioneHelp": "Exact name of the operation, for example updateStatoAdesione.",
+				"RisorsaCancellata": "Operations stay in the log even after the service or the subscription is deleted."
+			},
+			"BUTTON": {
+				"ApriServizio": "Open the service",
+				"ApriAdesione": "Open the subscription"
+			},
+			"SECTION": {
+				"Esito": "Outcome",
+				"Chi": "Who",
+				"Cosa": "What",
+				"Risorsa": "Resource",
+				"Dettaglio": "Details",
+				"Come": "Authentication"
+			},
+			"FIELD": {
+				"stato_http": "HTTP status",
+				"codice_errore": "Error code",
+				"messaggio_errore": "Error",
+				"per_conto_di": "On behalf of",
+				"ruolo": "Role",
+				"ruolo_pdnd": "PDND role",
+				"nome_organizzazione": "Organization",
+				"ruoli_risorsa": "Roles on the resource",
+				"richiesta": "Request",
+				"durata": "Duration",
+				"descrizione_risorsa": "Service or subscription",
+				"modalita_autenticazione": "Authentication mode",
+				"token_issuer": "Token issuer",
+				"token_subject": "Token subject",
+				"token_client": "Token client",
+				"token_id": "Token identifier"
+			},
+			"DETTAGLIO": {
+				"cambi_stato": "Status changes",
+				"rate_limiting": "Subscription rate limiting",
+				"quote_api": "API quotas",
+				"operazioni_pdnd": "Operations invoked on PDND",
+				"Altro": "Other data",
+				"Prima": "Before",
+				"Dopo": "After",
+				"QuotaApiPeriodo": "API · period",
+				"AmbientePeriodo": "Environment / period",
+				"TotalePrima": "Total before",
+				"TotaleDopo": "Total after",
+				"FruitorePrima": "Per consumer before",
+				"FruitoreDopo": "Per consumer after",
+				"stato_precedente": "Previous status",
+				"stato": "Status",
+				"stato_configurazione": "Configuration status",
+				"tentativo": "Attempt",
+				"messaggio": "Message"
+			},
+			"ORIGINE": {
+				"utente": "User",
+				"batch": "Automatic configuration"
+			},
+			"AMBITO": {
+				"catalogo": "Catalogue",
+				"pdnd": "PDND",
+				"monitoraggio": "Monitoring",
+				"configurazione_govway": "GovWay configuration"
+			},
+			"TIPO_OPERAZIONE": {
+				"lettura": "Read",
+				"scrittura": "Write"
+			},
+			"ERRORE_HTTP": {
+				"400": "Invalid request",
+				"401": "Authentication required",
+				"403": "Operation not authorized",
+				"404": "Resource not found",
+				"409": "Operation in conflict with the resource state",
+				"422": "Semantically invalid request",
+				"429": "Too many requests",
+				"500": "Internal server error",
+				"502": "External service unreachable",
+				"503": "Service unavailable",
+				"Default": "Operation failed"
+			},
+			"ESITO": {
+				"ok": "Succeeded",
+				"ko": "Failed"
+			},
+			"AMBIENTE": {
+				"collaudo": "Testing",
+				"produzione": "Production"
+			},
+			"MONITORAGGIO": {
+				"RicercaTransazioni": "Transaction search",
+				"DettaglioTransazione": "Transaction details",
+				"Statistiche": "Statistics",
+				"VerificaCertificati": "Certificate check",
+				"VerificaRateLimiting": "Rate limiting check",
+				"VerificaTimeout": "Timeout check",
+				"VerificaBackend": "Backend check"
+			},
+			"MODALITA_AUTENTICAZIONE": {
+				"HEADER": "HTTP header",
+				"OIDC_JWT": "OIDC token",
+				"ANONIMO": "Anonymous",
+				"BATCH": "Batch"
+			},
+			"RUOLO_RISORSA": {
+				"gestore": "Administrator",
+				"richiedente": "Requester",
+				"referente": "Referent",
+				"referente_tecnico": "Technical referent",
+				"referente_superiore": "Domain referent",
+				"referente_tecnico_superiore": "Domain technical referent"
+			},
+			"OPERAZIONE": {
+				"createServizio": "Service creation",
+				"updateServizio": "Service update",
+				"deleteServizio": "Service deletion",
+				"updateStatoServizio": "Service status change",
+				"createApi": "API creation",
+				"updateApi": "API update",
+				"deleteAPI": "API deletion",
+				"createAdesione": "Subscription creation",
+				"updateAdesione": "Subscription update",
+				"deleteAdesione": "Subscription deletion",
+				"updateStatoAdesione": "Subscription status change",
+				"updateStatoAdesioni": "Status change of several subscriptions",
+				"updateRateLimitingCollaudoAdesione": "Subscription rate limiting update (testing)",
+				"updateRateLimitingProduzioneAdesione": "Subscription rate limiting update (production)",
+				"verificaRateLimitingCollaudoAdesione": "Subscription rate limiting check (testing)",
+				"verificaRateLimitingProduzioneAdesione": "Subscription rate limiting check (production)",
+				"createDominio": "Domain creation",
+				"updateDominio": "Domain update",
+				"deleteDominio": "Domain deletion",
+				"createOrganizzazione": "Organization creation",
+				"updateOrganizzazione": "Organization update",
+				"deleteOrganizzazione": "Organization deletion",
+				"createSoggetto": "Subject creation",
+				"updateSoggetto": "Subject update",
+				"deleteSoggetto": "Subject deletion",
+				"createUtente": "User creation",
+				"updateUtente": "User update",
+				"deleteUtente": "User deletion",
+				"createClient": "Client creation",
+				"updateClient": "Client update",
+				"deleteClient": "Client deletion",
+				"getClientSecret": "Client secret read",
+				"createReferenteServizio": "Service referent added",
+				"deleteReferenteServizio": "Service referent removed",
+				"createReferenteAdesione": "Subscription referent added",
+				"deleteReferenteAdesione": "Subscription referent removed",
+				"configurazioneAutomaticaAdesione": "Automatic subscription configuration"
+			}
+		},
 		"AUTHENTICATION": {
 			"BUTTON": {
 				"Copy-digest": "Copy Digest",
@@ -1537,6 +1718,7 @@
 			"OpenInNewWindow": "Open in new window",
 			"Organizations": "Organizations",
 			"Pdnd": "PDND",
+			"RegistroOperazioni": "Operations log",
 			"Services": "Services",
 			"ServicesApi": "API",
 			"Settings": "Settings",
@@ -3873,6 +4055,8 @@
 			},
 			"STORICO": {
 				"A": "to",
+				"ConfigurazioneAutomatica": "Automatic configuration",
+				"ConfigurazioneAutomaticaPerConto": "Automatic configuration (on behalf of {{utente}})",
 				"Creazione": "Creation",
 				"Da": "from",
 				"Nessuno": "No status change recorded.",

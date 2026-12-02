@@ -132,7 +132,11 @@
                         <!-- <span class="small text-mute">{{ communication.source.autore | translate }}</span> -->
                       </p>
                     </div>
-                    <p class="time">{{ communication.source.autore.nome }} {{ communication.source.autore.cognome }}, {{ communication.time }}</p>
+                    @if (communication.source.origine === 'batch') {
+                      <p class="time">{{ 'APP.WORKFLOW.STORICO.ConfigurazioneAutomaticaPerConto' | translate:{ utente: (communication.source.autore?.nome || '') + ' ' + (communication.source.autore?.cognome || '') } }}, {{ communication.time }}</p>
+                    } @else {
+                      <p class="time">{{ communication.source.autore.nome }} {{ communication.source.autore.cognome }}, {{ communication.time }}</p>
+                    }
                   </ng-container>
                   <ng-container *ngSwitchCase="'messaggio'">
                     <div [id]="communication.id" class="message" [class.justify-content-end]="_isMime(communication.source)">

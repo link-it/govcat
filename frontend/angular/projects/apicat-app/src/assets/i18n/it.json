@@ -322,6 +322,187 @@
 				"Audit": "Audit"
 			}
 		},
+		"AUDIT_OPS": {
+			"TITLE": {
+				"RegistroOperazioni": "Registro operazioni",
+				"LeMieOperazioni": "Le mie operazioni"
+			},
+			"PLACEHOLDER": {
+				"Search": "Cerca per utente (principal) o filtra le operazioni..."
+			},
+			"LABEL": {
+				"Filtri": "Filtri del registro",
+				"Data": "Data",
+				"DataDa": "Dal",
+				"DataA": "Al",
+				"Principal": "Utente (principal)",
+				"Risorsa": "Risorsa",
+				"Utente": "Utente",
+				"Origine": "Origine",
+				"Ambito": "Ambito",
+				"TipoOperazione": "Tipo di operazione",
+				"Esito": "Esito",
+				"Ambiente": "Ambiente",
+				"Operazione": "Operazione",
+				"TipoRisorsa": "Tipo di risorsa",
+				"IdRisorsa": "Identificativo della risorsa"
+			},
+			"MENU": {
+				"RegistroServizio": "Registro operazioni del servizio",
+				"RegistroAdesione": "Registro operazioni dell'adesione"
+			},
+			"MESSAGE": {
+				"OperazioneHelp": "Nome esatto dell'operazione, ad esempio updateStatoAdesione.",
+				"RisorsaCancellata": "Le operazioni restano nel registro anche dopo la cancellazione del servizio o dell'adesione."
+			},
+			"BUTTON": {
+				"ApriServizio": "Apri il servizio",
+				"ApriAdesione": "Apri l'adesione"
+			},
+			"SECTION": {
+				"Esito": "Esito",
+				"Chi": "Chi",
+				"Cosa": "Cosa",
+				"Risorsa": "Risorsa",
+				"Dettaglio": "Dettaglio",
+				"Come": "Autenticazione"
+			},
+			"FIELD": {
+				"stato_http": "Stato HTTP",
+				"codice_errore": "Codice d'errore",
+				"messaggio_errore": "Errore",
+				"per_conto_di": "Per conto di",
+				"ruolo": "Ruolo",
+				"ruolo_pdnd": "Ruolo PDND",
+				"nome_organizzazione": "Organizzazione",
+				"ruoli_risorsa": "Ruoli sulla risorsa",
+				"richiesta": "Richiesta",
+				"durata": "Durata",
+				"descrizione_risorsa": "Servizio o adesione",
+				"modalita_autenticazione": "Modalità di autenticazione",
+				"token_issuer": "Emittente del token",
+				"token_subject": "Soggetto del token",
+				"token_client": "Client del token",
+				"token_id": "Identificativo del token"
+			},
+			"DETTAGLIO": {
+				"cambi_stato": "Cambi di stato",
+				"rate_limiting": "Rate limiting dell'adesione",
+				"quote_api": "Quote dell'API",
+				"operazioni_pdnd": "Operazioni invocate sulla PDND",
+				"Altro": "Altri dati",
+				"Prima": "Prima",
+				"Dopo": "Dopo",
+				"QuotaApiPeriodo": "API · periodo",
+				"AmbientePeriodo": "Ambiente / periodo",
+				"TotalePrima": "Totale prima",
+				"TotaleDopo": "Totale dopo",
+				"FruitorePrima": "Per fruitore prima",
+				"FruitoreDopo": "Per fruitore dopo",
+				"stato_precedente": "Stato precedente",
+				"stato": "Stato",
+				"stato_configurazione": "Stato della configurazione",
+				"tentativo": "Tentativo",
+				"messaggio": "Messaggio"
+			},
+			"ORIGINE": {
+				"utente": "Utente",
+				"batch": "Configurazione automatica"
+			},
+			"AMBITO": {
+				"catalogo": "Catalogo",
+				"pdnd": "PDND",
+				"monitoraggio": "Monitoraggio",
+				"configurazione_govway": "Configurazione GovWay"
+			},
+			"TIPO_OPERAZIONE": {
+				"lettura": "Lettura",
+				"scrittura": "Scrittura"
+			},
+			"ERRORE_HTTP": {
+				"400": "Richiesta non valida",
+				"401": "Autenticazione richiesta",
+				"403": "Operazione non autorizzata",
+				"404": "Risorsa non trovata",
+				"409": "Operazione in conflitto con lo stato della risorsa",
+				"422": "Richiesta non valida semanticamente",
+				"429": "Troppe richieste",
+				"500": "Errore interno del server",
+				"502": "Servizio esterno non raggiungibile",
+				"503": "Servizio non disponibile",
+				"Default": "Operazione non riuscita"
+			},
+			"ESITO": {
+				"ok": "Riuscita",
+				"ko": "Fallita"
+			},
+			"AMBIENTE": {
+				"collaudo": "Collaudo",
+				"produzione": "Produzione"
+			},
+			"MONITORAGGIO": {
+				"RicercaTransazioni": "Ricerca delle transazioni",
+				"DettaglioTransazione": "Dettaglio della transazione",
+				"Statistiche": "Statistiche",
+				"VerificaCertificati": "Verifica dei certificati",
+				"VerificaRateLimiting": "Verifica del rate limiting",
+				"VerificaTimeout": "Verifica dei timeout",
+				"VerificaBackend": "Verifica del backend"
+			},
+			"MODALITA_AUTENTICAZIONE": {
+				"HEADER": "Header HTTP",
+				"OIDC_JWT": "Token OIDC",
+				"ANONIMO": "Anonimo",
+				"BATCH": "Batch"
+			},
+			"RUOLO_RISORSA": {
+				"gestore": "Gestore",
+				"richiedente": "Richiedente",
+				"referente": "Referente",
+				"referente_tecnico": "Referente tecnico",
+				"referente_superiore": "Referente del dominio",
+				"referente_tecnico_superiore": "Referente tecnico del dominio"
+			},
+			"OPERAZIONE": {
+				"createServizio": "Creazione del servizio",
+				"updateServizio": "Modifica del servizio",
+				"deleteServizio": "Eliminazione del servizio",
+				"updateStatoServizio": "Cambio di stato del servizio",
+				"createApi": "Creazione dell'API",
+				"updateApi": "Modifica dell'API",
+				"deleteAPI": "Eliminazione dell'API",
+				"createAdesione": "Creazione dell'adesione",
+				"updateAdesione": "Modifica dell'adesione",
+				"deleteAdesione": "Eliminazione dell'adesione",
+				"updateStatoAdesione": "Cambio di stato dell'adesione",
+				"updateStatoAdesioni": "Cambio di stato di più adesioni",
+				"updateRateLimitingCollaudoAdesione": "Modifica del rate limiting dell'adesione (collaudo)",
+				"updateRateLimitingProduzioneAdesione": "Modifica del rate limiting dell'adesione (produzione)",
+				"verificaRateLimitingCollaudoAdesione": "Verifica del rate limiting dell'adesione (collaudo)",
+				"verificaRateLimitingProduzioneAdesione": "Verifica del rate limiting dell'adesione (produzione)",
+				"createDominio": "Creazione del dominio",
+				"updateDominio": "Modifica del dominio",
+				"deleteDominio": "Eliminazione del dominio",
+				"createOrganizzazione": "Creazione dell'organizzazione",
+				"updateOrganizzazione": "Modifica dell'organizzazione",
+				"deleteOrganizzazione": "Eliminazione dell'organizzazione",
+				"createSoggetto": "Creazione del soggetto",
+				"updateSoggetto": "Modifica del soggetto",
+				"deleteSoggetto": "Eliminazione del soggetto",
+				"createUtente": "Creazione dell'utente",
+				"updateUtente": "Modifica dell'utente",
+				"deleteUtente": "Eliminazione dell'utente",
+				"createClient": "Creazione del client",
+				"updateClient": "Modifica del client",
+				"deleteClient": "Eliminazione del client",
+				"getClientSecret": "Lettura del secret del client",
+				"createReferenteServizio": "Aggiunta di un referente del servizio",
+				"deleteReferenteServizio": "Rimozione di un referente del servizio",
+				"createReferenteAdesione": "Aggiunta di un referente dell'adesione",
+				"deleteReferenteAdesione": "Rimozione di un referente dell'adesione",
+				"configurazioneAutomaticaAdesione": "Configurazione automatica dell'adesione"
+			}
+		},
 		"AUTHENTICATION": {
 			"BUTTON": {
 				"Copy-digest": "Copia Digest",
@@ -1537,6 +1718,7 @@
 			"OpenInNewWindow": "Apri in una nuova finestra",
 			"Organizations": "Organizzazioni",
 			"Pdnd": "PDND",
+			"RegistroOperazioni": "Registro operazioni",
 			"Services": "Servizi",
 			"ServicesApi": "API",
 			"Settings": "Impostazioni",
@@ -3873,6 +4055,8 @@
 			},
 			"STORICO": {
 				"A": "a",
+				"ConfigurazioneAutomatica": "Configurazione automatica",
+				"ConfigurazioneAutomaticaPerConto": "Configurazione automatica (per conto di {{utente}})",
 				"Creazione": "Creazione",
 				"Da": "da",
 				"Nessuno": "Nessun cambio di stato registrato.",

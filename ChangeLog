@@ -7,6 +7,11 @@
 	  adesioni a servizi di fruizione sul soggetto di default, scelta solo per il gestore.
 	Tradotto l'errore VAL.422.PROFILO.GOVWAY (profilo non compatibile con il profilo di
 	  interoperabilità GovWay dell'API).
+	Issue 411: nuova vista "Registro operazioni" sul registro di audit, con filtri e dettaglio
+	  dell'operazione (cambi di stato, quote prima e dopo, errore tradotto); in Gestione per il
+	  gestore, "Le mie operazioni" nel menu utente per gli altri; aperta da servizio, adesione e
+	  gestione organizzazione come pagina figlia. Storico stati e comunicazioni: cambi di stato del
+	  batch come "Configurazione automatica (per conto di ...)".
 
 2026-12-02  Giovanni De Luca <giovanni.deluca@link.it>
 

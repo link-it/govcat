@@ -155,6 +155,12 @@ export const SERVIZI_ROUTES: Routes = [
         canActivate: [ForbidAnonymousGuard, MonitoraggioGuard],
         data: { breadcrumb: 'Verifiche', funzione: 'verifiche' },
         loadChildren: () => import('./verifiche/verifiche.routes').then(m => m.VERIFICHE_ROUTES)
+      },
+      {
+        path: ':id/registro-operazioni',
+        canActivate: [ForbidAnonymousGuard],
+        data: { breadcrumb: 'RegistroOperazioni', registro: 'servizio' },
+        loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES)
       }
     ]
   }

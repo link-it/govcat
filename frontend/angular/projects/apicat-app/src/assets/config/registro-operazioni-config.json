@@ -1,0 +1,63 @@
+{
+  "itemRow": {
+    "primaryText": [
+      { "field": "_operazione", "type": "text" }
+    ],
+    "secondaryText": [
+      { "field": "esito", "type": "tag", "options": "esito", "emptySpace": true },
+      { "field": "_messaggioErrore", "type": "icon", "icon": "exclamation-octagon-fill", "class": "text-danger me-1", "tooltip": "_messaggioErrore", "hideEmpty": true, "emptySpace": true },
+      { "field": "stato_http", "type": "text" }
+    ],
+    "metadata": {
+      "text": [
+        { "field": "data", "type": "date", "format": "DD/MM/YYYY HH:mm:ss", "tooltip": "APP.AUDIT_OPS.LABEL.Data" },
+        { "field": "principal", "type": "text", "tooltip": "APP.AUDIT_OPS.LABEL.Principal" },
+        { "field": "_risorsa", "type": "text", "tooltip": "APP.AUDIT_OPS.LABEL.Risorsa" }
+      ],
+      "label": [
+        { "field": "ambito", "type": "tag", "options": "ambito", "tooltip": "APP.AUDIT_OPS.LABEL.Ambito" },
+        { "field": "ambiente", "type": "tag", "options": "ambiente", "hideEmpty": true, "tooltip": "APP.AUDIT_OPS.LABEL.Ambiente" },
+        { "field": "_batch", "type": "tag", "options": "origine", "hideEmpty": true, "tooltip": "APP.AUDIT_OPS.LABEL.Origine" }
+      ]
+    },
+    "secondaryMetadata": []
+  },
+
+  "details": [],
+
+  "options": {
+    "esito": {
+      "label": "APP.AUDIT_OPS.LABEL.Esito",
+      "small": true,
+      "values": {
+        "ok": { "label": "APP.AUDIT_OPS.ESITO.ok", "chipVariant": "ok", "background": "#e3f3ec", "border": "#b6dcc7", "color": "#14633f" },
+        "ko": { "label": "APP.AUDIT_OPS.ESITO.ko", "chipVariant": "accent", "background": "#ffe9eb", "border": "#ffc4c9", "color": "#b81e2b" }
+      }
+    },
+    "ambito": {
+      "label": "APP.AUDIT_OPS.LABEL.Ambito",
+      "small": true,
+      "values": {
+        "catalogo": { "label": "APP.AUDIT_OPS.AMBITO.catalogo", "chipVariant": "muted", "background": "#e7f9cc", "border": "#e7f9cc", "color": "#1f1f1f" },
+        "pdnd": { "label": "APP.AUDIT_OPS.AMBITO.pdnd", "chipVariant": "brand", "background": "#c4b5fd", "border": "#c4b5fd", "color": "#1f1f1f" },
+        "monitoraggio": { "label": "APP.AUDIT_OPS.AMBITO.monitoraggio", "chipVariant": "info", "background": "#e3edfb", "border": "#b8cef0", "color": "#1a4aa8" },
+        "configurazione_govway": { "label": "APP.AUDIT_OPS.AMBITO.configurazione_govway", "chipVariant": "warn", "background": "#fbf1e2", "border": "#ecd6b0", "color": "#8a5310" }
+      }
+    },
+    "ambiente": {
+      "label": "APP.AUDIT_OPS.LABEL.Ambiente",
+      "small": true,
+      "values": {
+        "collaudo": { "label": "APP.AUDIT_OPS.AMBIENTE.collaudo", "chipVariant": "info", "background": "#c7f9cc", "border": "#c7f9cc", "color": "#1f1f1f" },
+        "produzione": { "label": "APP.AUDIT_OPS.AMBIENTE.produzione", "chipVariant": "ok", "background": "#22577a", "border": "#22577a", "color": "#ffffff" }
+      }
+    },
+    "origine": {
+      "label": "APP.AUDIT_OPS.LABEL.Origine",
+      "small": true,
+      "values": {
+        "batch": { "label": "APP.AUDIT_OPS.ORIGINE.batch", "chipVariant": "warn", "background": "#efc96c", "border": "#efc96c", "color": "#1f1f1f" }
+      }
+    }
+  }
+}

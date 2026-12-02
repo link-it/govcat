@@ -1,0 +1,77 @@
+/*
+ * GovCat - GovWay API Catalogue
+ * https://github.com/link-it/govcat
+ *
+ * Copyright (c) 2021-2026 Link.it srl (https://link.it).
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3, as published by
+ * the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+.ro-dettaglio section {
+  padding: 0;
+}
+
+.ro-dettaglio section + section {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--gp-border-color, #dbdbdb);
+}
+
+.ro-sezione {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.ro-sottotitolo {
+  font-weight: 600;
+  font-size: 0.875rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.ro-campi {
+  display: grid;
+  grid-template-columns: minmax(8rem, 35%) 1fr;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.5rem;
+
+  dt {
+    font-weight: 400;
+    color: var(--gp-text-muted, #626168);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+  }
+}
+
+.ro-elenco {
+  padding-left: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.ro-tabella {
+  font-size: 0.875rem;
+
+  .ro-cambiato {
+    font-weight: 600;
+  }
+}
+
+.ro-json {
+  font-size: 0.8125rem;
+  background: var(--gp-bg-muted, #f6f6f6);
+  padding: 0.5rem;
+  border-radius: 0.25rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
