@@ -39,7 +39,6 @@ import org.govway.catalogo.core.orm.entity.ApiEntity_;
 import org.govway.catalogo.core.orm.entity.AuthTypeEntity_;
 import org.govway.catalogo.core.orm.entity.CategoriaEntity_;
 import org.govway.catalogo.core.orm.entity.ClasseUtenteEntity;
-import org.govway.catalogo.core.orm.entity.ClasseUtenteEntity_;
 import org.govway.catalogo.core.orm.entity.DominioEntity.VISIBILITA;
 import org.govway.catalogo.core.orm.entity.DominioEntity_;
 import org.govway.catalogo.core.orm.entity.GruppoEntity_;
@@ -325,8 +324,7 @@ public class ServizioSpecification implements Specification<ServizioEntity> {
 			if(utente.getId() != null) {
 				predListMieiServizi.add(cb.equal(root.join(ServizioEntity_.referenti, JoinType.LEFT).get(ReferenteServizioEntity_.referente).get(UtenteEntity_.id), utente.getId()));
 				predListMieiServizi.add(cb.equal(root.join(ServizioEntity_.dominio, JoinType.LEFT).join(DominioEntity_.referenti, JoinType.LEFT).get(ReferenteDominioEntity_.referente).get(UtenteEntity_.id), utente.getId()));
-				predListMieiServizi.add(cb.equal(root.join(ServizioEntity_.classi, JoinType.LEFT).join(ClasseUtenteEntity_.utentiAssociati, JoinType.LEFT).get(UtenteEntity_.id), utente.getId()));
-				predListMieiServizi.add(cb.equal(root.join(ServizioEntity_.dominio, JoinType.LEFT).join(DominioEntity_.classi, JoinType.LEFT).join(ClasseUtenteEntity_.utentiAssociati, JoinType.LEFT).get(UtenteEntity_.id), utente.getId()));
+				predListMieiServizi.add(ServizioSpecificationUtils.visibilitaClassiUtente(root, cb, utente.getId()));
 				predListMieiServizi.add(cb.equal(root.get(ServizioEntity_.richiedente).get(UtenteEntity_.id), utente.getId()));
 				predListMieiServizi.add(cb.literal(utente.getId()).in(root.join(ServizioEntity_.adesioni, JoinType.LEFT).join(AdesioneEntity_.referenti, JoinType.LEFT).join(ReferenteAdesioneEntity_.referente, JoinType.LEFT).get(UtenteEntity_.id)));
 				predListMieiServizi.add(cb.literal(utente.getId()).in(root.join(ServizioEntity_.adesioni, JoinType.LEFT).get(AdesioneEntity_.richiedente).get(UtenteEntity_.id)));

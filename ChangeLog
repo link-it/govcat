@@ -1,3 +1,13 @@
+2026-12-02  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 498: visibilità dei servizi per classi utente. Le classi contano solo se la visibilità
+	  effettiva del servizio è riservato: quelle del servizio se è riservato (impostato o ereditato
+	  dal dominio), quelle del dominio solo se il servizio ne eredita la visibilità. Un servizio
+	  privato o pubblico di un dominio riservato non è più visibile, né in elenco né in dettaglio,
+	  agli utenti delle classi del dominio; un servizio riservato è visibile solo alle proprie
+	  classi. Stessa regola nel catalogo per gruppi.
+
 2026-12-01  Giovanni De Luca <giovanni.deluca@link.it>
 
 	* [GovwayAPICatalogo]

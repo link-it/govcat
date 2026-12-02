@@ -2,6 +2,7 @@ package testsuite;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ import org.govway.catalogo.core.dao.repositories.OrganizzazioneRepository;
 import org.govway.catalogo.core.services.OrganizzazioneService;
 import org.govway.catalogo.core.services.UtenteService;
 import org.govway.catalogo.exception.InternalException;
+import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.servlets.model.API;
 import org.govway.catalogo.servlets.model.APICreate;
 import org.govway.catalogo.servlets.model.APIDatiAmbienteCreate;
@@ -264,6 +266,46 @@ public class VisibilitaServizioTest {
     	this.checkVisibilitaRiservata(dominio);
     }
 
+    @Test
+    public void testVisibilitaPrivataNonVisibileAlleClassiDelDominioRiservato() {
+    	// Dominio riservato alla classe dell'utente, servizio privato in bozza
+    	Dominio dominio = this.getDominio(VisibilitaServizioEnum.RISERVATO, true);
+    	Servizio servizio = this.getServizio(dominio, VisibilitaServizioEnum.PRIVATO, List.of());
+
+    	this.checkNonVisibileAllaClasse(dominio, servizio);
+    }
+
+    @Test
+    public void testVisibilitaRiservataServizioPrevaleSulleClassiDelDominio() {
+    	// Dominio riservato alla classe dell'utente, servizio riservato a un'altra classe
+    	Dominio dominio = this.getDominio(VisibilitaServizioEnum.RISERVATO, true);
+    	UUID altraClasse = this.creaClasseSenzaUtenti("Classe_servizio").getIdClasseUtente();
+    	Servizio servizio = this.getServizio(dominio, VisibilitaServizioEnum.RISERVATO, List.of(altraClasse));
+
+    	this.checkNonVisibileAllaClasse(dominio, servizio);
+    }
+
+    @Test
+    public void testVisibilitaRiservataEreditataVisibileAlleClassiDelDominio() {
+    	// Dominio riservato alla classe dell'utente, servizio che eredita la visibilita`
+    	Dominio dominio = this.getDominio(VisibilitaServizioEnum.RISERVATO, true);
+    	Servizio servizio = this.getServizio(dominio, null, List.of());
+
+    	CommonUtils.getSessionUtente(UTENTE_QUALSIASI_APPARTENENTE_CLASSE_UTENTI, securityContext, authentication, utenteService);
+
+        ResponseEntity<PagedModelItemServizio> listServizi = serviziController.listServizi(null, dominio.getIdDominio(), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0, 10, null);
+        assertTrue(listServizi.getBody().getContent().stream().anyMatch(o -> o.getIdServizio().equals(servizio.getIdServizio())));
+        assertEquals(HttpStatus.OK, serviziController.getServizio(servizio.getIdServizio()).getStatusCode());
+    }
+
+    private void checkNonVisibileAllaClasse(Dominio dominio, Servizio servizio) {
+    	CommonUtils.getSessionUtente(UTENTE_QUALSIASI_APPARTENENTE_CLASSE_UTENTI, securityContext, authentication, utenteService);
+
+        ResponseEntity<PagedModelItemServizio> listServizi = serviziController.listServizi(null, dominio.getIdDominio(), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0, 10, null);
+        assertTrue(listServizi.getBody().getContent().isEmpty());
+        assertThrows(NotFoundException.class, () -> serviziController.getServizio(servizio.getIdServizio()));
+    }
+
     public void setIdServizio(UUID id) {
         this.idServizio = id;
     }
@@ -386,6 +428,10 @@ public class VisibilitaServizioTest {
     }
     
     public Dominio getDominio(VisibilitaServizioEnum value) {
+    	return this.getDominio(value, false);
+    }
+
+    public Dominio getDominio(VisibilitaServizioEnum value, boolean conClasseUtente) {
         CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
         
         OrganizzazioneCreate organizzazione = CommonUtils.getOrganizzazioneCreate();
@@ -428,6 +474,9 @@ public class VisibilitaServizioTest {
 			dominio.setVisibilita(valueDominio);
         }
         dominio.setIdSoggettoReferente(createdSoggetto.getBody().getIdSoggetto());
+        if(conClasseUtente) {
+        	dominio.setClassi(List.of(this.setClasseUtente().getIdClasseUtente()));
+        }
         
         ResponseEntity<Dominio> createdDominio = dominiController.createDominio(dominio);
         entityManager.flush();
@@ -436,18 +485,23 @@ public class VisibilitaServizioTest {
     }
     
     public Servizio getServizio(Dominio dominio, VisibilitaServizioEnum value, boolean conClasseUtente) {
+    	 List<UUID> listClassi = new ArrayList<UUID>();
+    	 if(conClasseUtente) {
+    		 listClassi.add(this.setClasseUtente().getIdClasseUtente());
+    	 }
+    	 return this.getServizio(dominio, value, listClassi);
+    }
+
+    public Servizio getServizio(Dominio dominio, VisibilitaServizioEnum value, List<UUID> classi) {
+    	 CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
     	 ServizioCreate servizioCreate = CommonUtils.getServizioCreate();
     	 if(value != null) {
     		 servizioCreate.setVisibilita(value);
     	 }
          servizioCreate.setIdSoggettoErogatore(createdSoggetto.getBody().getIdSoggetto());
          servizioCreate.setIdDominio(dominio.getIdDominio());
-         UUID idClasseUtente = null;
-         if(conClasseUtente) {
-        	 idClasseUtente = this.setClasseUtente().getIdClasseUtente();
-        	 List<UUID> listClassi = new ArrayList<UUID>();
-        	 listClassi.add(idClasseUtente);
-        	 servizioCreate.setClassi(listClassi);
+         if(!classi.isEmpty()) {
+        	 servizioCreate.setClassi(classi);
          }
 
          if (immagine.getContent() != null) {
@@ -713,6 +767,14 @@ public class VisibilitaServizioTest {
         assertTrue(listServizi.getBody().getContent().stream().anyMatch(o -> o.getNome().equals(CommonUtils.NOME_SERVIZIO)));
     }
     
+    public ClasseUtente creaClasseSenzaUtenti(String nome) {
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+        ClasseUtenteCreate classe = new ClasseUtenteCreate();
+        classe.setNome(nome);
+        classe.setDescrizione("Classe di test senza utenti");
+        return classiUtenteController.createClasseUtente(classe).getBody();
+    }
+
     public ClasseUtente setClasseUtente() {
     	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
         
