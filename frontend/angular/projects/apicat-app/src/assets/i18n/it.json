@@ -1727,7 +1727,8 @@
 							}
 						},
 						"SOGGETTO": {
-							"API": "Il soggetto [{{soggetto}}] dell'API può essere scelto solo dal gestore"
+							"API": "Il soggetto [{{soggetto}}] dell'API può essere scelto solo dal gestore",
+							"ADESIONE": "Il soggetto aderente [{{soggetto}}] della fruizione può essere scelto solo dal gestore: usare il soggetto di default del dominio [{{soggettoDefault}}]"
 						},
 						"RUOLO": {
 							"PDND": "Non hai il ruolo di amministratore PDND richiesto per questa operazione"

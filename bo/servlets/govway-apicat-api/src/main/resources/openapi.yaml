@@ -7276,6 +7276,9 @@ components:
           format: "int32"
         servizio:
           $ref: "#/components/schemas/ItemServizio"
+        soggetto:
+          description: "Soggetto dell'API (Issue 479): erogatore su GovWay per le erogazioni, fruitore interno per le fruizioni"
+          $ref: "#/components/schemas/ItemSoggetto"
         descrizione:
           $ref: "#/components/schemas/String255"
         codice_asset:

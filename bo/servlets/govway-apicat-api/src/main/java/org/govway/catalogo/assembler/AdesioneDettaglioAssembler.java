@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
 
 import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.AdesioneAuthorization;
+import org.govway.catalogo.authorization.CoreAuthorization;
 import org.govway.catalogo.controllers.AdesioniController;
 import org.govway.catalogo.core.dao.specifications.ServizioSpecification;
 import org.govway.catalogo.core.orm.entity.AdesioneEntity;
@@ -94,6 +95,9 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 
 	@Autowired
 	private ServizioService servizioService;
+
+	@Autowired
+	private CoreAuthorization coreAuthorization;
 
 	@Autowired
 	private org.govway.catalogo.core.services.UtenteService utenteService;
@@ -286,6 +290,7 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 				|| !entity.getServizio().equals(servizioPrecedente);
 		setSkipCollaudo(skipCollaudo, entity, verificaSkipObbligatorio);
 
+		SoggettoEntity soggettoPrecedente = entity.getSoggetto();
 		SoggettoEntity soggetto = getSoggetto(src.getIdSoggetto());
 
 		if(!soggetto.getOrganizzazione().equals(entity.getSoggetto().getOrganizzazione())) {
@@ -295,6 +300,7 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 		entity.setSoggetto(soggetto);
 		
 		check(entity);
+		checkSoggettoFruizione(entity, soggettoPrecedente);
 
 		setUltimaModifica(entity);
 		return entity;
@@ -377,6 +383,7 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 		setSkipCollaudo(Boolean.TRUE.equals(src.isSkipCollaudo()), entity, true);
 
 		check(entity);
+		checkSoggettoFruizione(entity, null);
 
 		if(src.getReferenti()!=null) {
 			for(ReferenteCreate referente: src.getReferenti()) {
@@ -436,6 +443,31 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 		if(!entity.getSoggetto().isAderente()) {
 			throw new BadRequestException(ErrorCode.SOG_400_NOT_ADERENTE, java.util.Map.of("nomeSoggetto", entity.getSoggetto().getNome()));
 		}
+	}
+
+	/**
+	 * Soggetto aderente di una fruizione (Issue 479): per tutti e` il soggetto di default del dominio, un altro soggetto
+	 * del dominio lo sceglie solo il gestore, come il soggetto delle API. Il soggetto attuale si accetta sempre, cosi` le
+	 * adesioni esistenti restano modificabili anche dopo un cambio del soggetto di default.
+	 *
+	 * @param soggettoPrecedente soggetto dell'adesione prima della modifica, null in creazione
+	 * @throws NotAuthorizedException se un utente diverso dal gestore indica un soggetto diverso dal default e dall'attuale
+	 */
+	private void checkSoggettoFruizione(AdesioneEntity entity, SoggettoEntity soggettoPrecedente) {
+		if(!entity.getServizio().isFruizione() || this.coreAuthorization.isAdmin()) {
+			return;
+		}
+
+		SoggettoEntity soggetto = entity.getSoggetto();
+		SoggettoEntity soggettoDefault = entity.getServizio().getDominio().getSoggettoReferente();
+		if(soggetto.getId().equals(soggettoDefault.getId())
+				|| (soggettoPrecedente != null && soggetto.getId().equals(soggettoPrecedente.getId()))) {
+			return;
+		}
+
+		throw new NotAuthorizedException(ErrorCode.AUT_403_SOGGETTO_ADESIONE, java.util.Map.of(
+				"soggetto", soggetto.getNome(),
+				"soggettoDefault", soggettoDefault.getNome()));
 	}
 
 	private ServizioEntity getServizio(UUID idServizio) {

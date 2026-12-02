@@ -135,6 +135,7 @@ import org.govway.catalogo.servlets.model.Gruppo;
 import org.govway.catalogo.servlets.model.GruppoCreate;
 import org.govway.catalogo.servlets.model.ItemAdesione;
 import org.govway.catalogo.servlets.model.ItemComunicazione;
+import org.govway.catalogo.servlets.model.DominioUpdate;
 import org.govway.catalogo.servlets.model.IdentificativoServizioUpdate;
 import org.govway.catalogo.servlets.model.ItemMessaggio;
 import org.govway.catalogo.servlets.model.MessaggioAdesioneCreate;
@@ -603,6 +604,83 @@ public class AdesioniTest {
         List<String> header = parseCsv(csv).get(0);
         assertEquals(header.indexOf("Soggetto Erogatore") + 1, header.indexOf("Organizzazione Erogatore"));
         assertEquals(header.indexOf("Soggetto Aderente") + 1, header.indexOf("Organizzazione Aderente"));
+    }
+
+    @Test
+    void testAdesioneFruizioneSoggettoRiservatoAlGestore() {
+        // Dominio con il soggetto di default (nome_soggetto) e un secondo soggetto della stessa organizzazione (Issue 479)
+        Dominio dominio = this.getDominio(null);
+        SoggettoCreate soggettoBCreate = new SoggettoCreate();
+        soggettoBCreate.setNome("soggetto_b");
+        soggettoBCreate.setIdOrganizzazione(idOrganizzazione);
+        soggettoBCreate.setReferente(true);
+        soggettoBCreate.setAderente(true);
+        UUID idSoggettoB = soggettiController.createSoggetto(soggettoBCreate).getBody().getIdSoggetto();
+
+        DominioUpdate dominioUpdate = new DominioUpdate();
+        dominioUpdate.setNome(dominio.getNome());
+        dominioUpdate.setIdSoggettoReferente(idSoggetto);
+        dominioUpdate.setVisibilita(dominio.getVisibilita());
+        dominioUpdate.setIdSoggetti(List.of(idSoggettoB));
+        assertEquals(HttpStatus.OK, dominiController.updateDominio(dominio.getIdDominio(), dominioUpdate).getStatusCode());
+
+        // Servizio di fruizione con un ente erogatore di un'altra organizzazione
+        Servizio servizio = this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+        OrganizzazioneCreate organizzazioneErogatore = CommonUtils.getOrganizzazioneCreate();
+        organizzazioneErogatore.setNome("organizzazione_erogatore");
+        UUID idOrganizzazioneErogatore = organizzazioniController.createOrganizzazione(organizzazioneErogatore).getBody().getIdOrganizzazione();
+        SoggettoCreate erogatoreCreate = new SoggettoCreate();
+        erogatoreCreate.setNome("nome_soggetto_erogatore");
+        erogatoreCreate.setIdOrganizzazione(idOrganizzazioneErogatore);
+        erogatoreCreate.setReferente(true);
+        erogatoreCreate.setAderente(true);
+        UUID idErogatore = soggettiController.createSoggetto(erogatoreCreate).getBody().getIdSoggetto();
+
+        ServizioUpdate servizioUpdate = new ServizioUpdate();
+        IdentificativoServizioUpdate identificativo = new IdentificativoServizioUpdate();
+        identificativo.setNome(servizio.getNome());
+        identificativo.setVersione(servizio.getVersione());
+        identificativo.setTipo(TipoServizio.API);
+        identificativo.setIdDominio(dominio.getIdDominio());
+        identificativo.setVisibilita(VisibilitaServizioEnum.PUBBLICO);
+        identificativo.setPackage(false);
+        identificativo.setMultiAdesione(false);
+        identificativo.setAdesioneDisabilitata(false);
+        identificativo.setFruizione(true);
+        identificativo.setIdSoggettoErogatore(idErogatore);
+        servizioUpdate.setIdentificativo(identificativo);
+        assertEquals(HttpStatus.OK, serviziController.updateServizio(servizio.getIdServizio(), null, servizioUpdate).getStatusCode());
+
+        this.getAPI();
+        CommonUtils.cambioStatoFinoA(STATO_PUBBLICATO_IN_COLLAUDO, serviziController, servizio.getIdServizio());
+
+        // Un utente diverso dal gestore (coordinatore) aderisce solo con il soggetto di default
+        String principalCoordinatore = "utente_coordinatore_soggetto_adesione";
+        UtenteCreate coordinatore = CommonUtils.getUtenteCreate();
+        coordinatore.setPrincipal(principalCoordinatore);
+        coordinatore.setRuolo(RuoloUtenteEnum.COORDINATORE);
+        CommonUtils.setOrganizzazione(coordinatore, idOrganizzazione);
+        coordinatore.setStato(StatoUtenteEnum.ABILITATO);
+        utentiController.createUtente(coordinatore);
+        CommonUtils.getSessionUtente(principalCoordinatore, securityContext, authentication, utenteService);
+        AdesioneCreate conSoggettoB = new AdesioneCreate();
+        conSoggettoB.setIdServizio(servizio.getIdServizio());
+        conSoggettoB.setIdSoggetto(idSoggettoB);
+        NotAuthorizedException e = assertThrows(NotAuthorizedException.class, () -> adesioniController.createAdesione(conSoggettoB));
+        assertEquals(ErrorCode.AUT_403_SOGGETTO_ADESIONE, e.getErrorCode());
+        assertEquals("soggetto_b", e.getParameters().get("soggetto"));
+        assertEquals("nome_soggetto", e.getParameters().get("soggettoDefault"));
+
+        AdesioneCreate conDefault = new AdesioneCreate();
+        conDefault.setIdServizio(servizio.getIdServizio());
+        conDefault.setIdSoggetto(idSoggetto);
+        assertEquals(HttpStatus.OK, adesioniController.createAdesione(conDefault).getStatusCode());
+
+        // Il gestore sceglie un altro soggetto del dominio
+        CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+        ResponseEntity<Adesione> adesioneB = adesioniController.createAdesione(conSoggettoB);
+        assertEquals(HttpStatus.OK, adesioneB.getStatusCode());
+        assertEquals(idSoggettoB, adesioneB.getBody().getSoggetto().getIdSoggetto());
     }
 
     @Test

@@ -13,7 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.apache.commons.codec.binary.Base64;
 import org.govway.catalogo.InfoProfilo;
@@ -101,6 +103,7 @@ import org.govway.catalogo.servlets.model.IdentificativoServizioUpdate;
 import org.govway.catalogo.servlets.model.Organizzazione;
 import org.govway.catalogo.servlets.model.OrganizzazioneCreate;
 import org.govway.catalogo.servlets.model.PagedModelAllegato;
+import org.govway.catalogo.servlets.model.ItemApi;
 import org.govway.catalogo.servlets.model.PagedModelItemApi;
 import org.govway.catalogo.servlets.model.ProprietaCustom;
 import org.govway.catalogo.servlets.model.ProtocolloEnum;
@@ -3501,6 +3504,22 @@ public class APITest {
     	API api = apiController.createApi(getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS")).getBody();
     	assertEquals(SOGGETTO_DEFAULT, nomeSoggetto(api));
     	assertEquals(SOGGETTO_DEFAULT, nomeSoggetto(apiController.getAPI(api.getIdApi()).getBody()));
+    }
+
+    @Test
+    void testSoggettoApiNellaLista() {
+    	Dominio dominio = getDominioConSoggetti("soggetto_b");
+    	Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+    	apiController.createApi(getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS"));
+    	APICreate conB = getApiCreateDominio("API_Y", servizio, "INTERNO_HTTPS");
+    	conB.setIdSoggetto(this.soggettiTest.get("soggetto_b"));
+    	apiController.createApi(conB);
+
+    	// il soggetto dell'API e` anche nelle liste (ItemApi), per il monitoraggio delle API
+    	Map<String, String> soggetti = apiController.listAPI(servizio.getIdServizio(), null, null, null, null, null, 0, 10, null)
+    			.getBody().getContent().stream()
+    			.collect(Collectors.toMap(ItemApi::getNome, a -> a.getSoggetto().getNome()));
+    	assertEquals(Map.of("API_X", SOGGETTO_DEFAULT, "API_Y", "soggetto_b"), soggetti);
     }
 
     @Test

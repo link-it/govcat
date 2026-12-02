@@ -46,8 +46,12 @@
 	  (batch, monitoraggio, URL di invocazione, export CSV). Il soggetto è assegnato automaticamente: il
 	  primo, nell'ordine della lista soggetti del profilo di autenticazione, che appartiene al dominio
 	  (intersezione se l'API ha più profili), altrimenti il soggetto di default. Lo può scegliere solo il
-	  gestore; nelle modifiche si mantiene se ancora ammesso. Nuova API GET
-	  /servizi/{id_servizio}/soggetti-api con i soggetti ammessi per i profili indicati.
+	  gestore; nelle modifiche si mantiene se ancora ammesso. Il soggetto è riportato anche nelle liste
+	  delle API. Nuova API GET /servizi/{id_servizio}/soggetti-api con i soggetti ammessi per i profili
+	  indicati.
+	Issue 479: adesioni ai servizi di fruizione, aderisce uno dei soggetti del dominio: il soggetto di
+	  default, oppure un altro soggetto del dominio scelto dal gestore (resta accettato il soggetto
+	  attuale delle adesioni esistenti).
 	Issue 479: modifiche al database nello script di upgrade V2.5.2__upgrade.sql (rieseguibile subito
 	  prima dell'avvio della nuova versione) e nello script V2.5.2__cleanup.sql da eseguire dopo il
 	  ritiro della precedente.

@@ -622,6 +622,9 @@ public enum ErrorCode {
     /** Soggetto dell'API diverso da quello calcolato, scelto da un utente diverso dal gestore (Issue 479) */
     AUT_403_SOGGETTO_API("Soggetto dell'API selezionabile solo dal gestore"),
 
+    /** Soggetto aderente di una fruizione diverso dal default del dominio, scelto da un utente diverso dal gestore (Issue 479) */
+    AUT_403_SOGGETTO_ADESIONE("Soggetto aderente della fruizione selezionabile solo dal gestore"),
+
     /** Gruppo di proprietà custom non modificabile: nessun ruolo dell'utente è tra i ruoli abilitati del gruppo */
     AUT_403_GRUPPO_RUOLI_ABILITATI("Gruppo di proprietà custom non modificabile con i ruoli dell'utente"),
 

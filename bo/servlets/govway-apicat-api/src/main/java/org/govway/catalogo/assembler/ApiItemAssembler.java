@@ -47,6 +47,9 @@ public class ApiItemAssembler extends RepresentationModelAssemblerSupport<ApiEnt
 	
 	@Autowired
 	private ServizioItemAssembler servizioItemAssembler;
+
+	@Autowired
+	private SoggettoItemAssembler soggettoItemAssembler;
 	
 	@Autowired
 	private Configurazione configurazione;
@@ -100,6 +103,9 @@ public class ApiItemAssembler extends RepresentationModelAssemblerSupport<ApiEnt
 
 		dettaglio.setServizio(this.servizioItemAssembler.toModel(entity.getServizio()));
 		dettaglio.setRuolo(this.apiEngineAssembler.toRuolo(entity.getRuolo()));
+		if(entity.getSoggetto() != null) {
+			dettaglio.setSoggetto(this.soggettoItemAssembler.toModel(entity.getSoggetto()));
+		}
 
 		dettaglio.setProprietaCustom(this.apiEngineAssembler.getApiProprietaCustom(entity));
 		

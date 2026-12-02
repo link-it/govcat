@@ -1727,7 +1727,8 @@
 							}
 						},
 						"SOGGETTO": {
-							"API": "The API subject [{{soggetto}}] can only be chosen by the manager"
+							"API": "The API subject [{{soggetto}}] can only be chosen by the manager",
+							"ADESIONE": "The subscribing subject [{{soggetto}}] of a fruition can only be chosen by the manager: use the domain default subject [{{soggettoDefault}}]"
 						},
 						"RUOLO": {
 							"PDND": "You do not have the required PDND administrator role for this operation"
