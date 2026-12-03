@@ -38,7 +38,8 @@
 	  e riferimenti del token OIDC (issuer, subject, jti, client; il token non viene salvato),
 	  operazione, risorsa, ambiente, esito con codice d'errore e un dettaglio sintetico (stato
 	  precedente e nuovo nei cambi di stato, quote di rate limiting prima e dopo, operazioni PDND
-	  invocate). Le righe non hanno chiavi esterne e restano dopo la cancellazione delle entità; un
+	  invocate; per gli errori i dati della risposta che alimentano i placeholder del messaggio
+	  tradotto, i campi non validi e l'identificativo degli errori interni scritto nel log). Le righe non hanno chiavi esterne e restano dopo la cancellazione delle entità; un
 	  errore del registro finisce nel log e non fa fallire l'operazione.
 	Issue 411: nuova API GET /audit con filtri (date, utente, origine, ambito, tipo di operazione,
 	  operazione, risorsa, servizio, adesione, organizzazione, esito, ambiente) e visibilità per ruolo:

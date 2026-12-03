@@ -34,7 +34,10 @@ import org.govway.catalogo.core.orm.entity.AdesioneEntity;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
 import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.govway.catalogo.core.services.AuditOperazioneUtils;
+import org.govway.catalogo.servlets.model.Campo;
+import org.govway.catalogo.servlets.model.EntitaComplessaError;
 import org.govway.catalogo.servlets.model.Ruolo;
+import org.govway.catalogo.servlets.model.Sottotipo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -68,8 +71,11 @@ public class AuditContesto {
 		private final Set<String> operazioniPdnd = new LinkedHashSet<>();
 		private final Map<String, Object> dettaglio = new LinkedHashMap<>();
 		private boolean tracciamentoRichiesto;
+		private String codiceErrore;
+		private Map<String, Object> errore;
 
 		long getInizio() { return this.inizio; }
+		String getCodiceErrore() { return this.codiceErrore; }
 		boolean isTracciamentoRichiesto() { return this.tracciamentoRichiesto; }
 		Set<String> getOperazioniPdnd() { return this.operazioniPdnd; }
 
@@ -94,6 +100,9 @@ public class AuditContesto {
 			}
 			if(!this.operazioniPdnd.isEmpty()) {
 				d.put("operazioni_pdnd", this.operazioniPdnd);
+			}
+			if(this.errore != null && !this.errore.isEmpty()) {
+				d.put("errore", this.errore);
 			}
 			return d;
 		}
@@ -185,6 +194,66 @@ public class AuditContesto {
 	/** Operazione invocata sulla PDND: rende tracciata anche una richiesta in lettura. */
 	public void registraOperazionePdnd(String ambiente, String operazione) {
 		getRaccolta().ifPresent(r -> r.operazioniPdnd.add(ambiente + ":" + operazione));
+	}
+
+	/**
+	 * Errore restituito al client, come riportato nella risposta (Problem): il codice e i dati che
+	 * alimentano i placeholder del messaggio tradotto.
+	 *
+	 * @param codice ErrorCode della risposta, nullo se la risposta non ne riporta uno
+	 * @param idErrore identificativo dell'errore scritto nel log (errori interni), altrimenti nullo
+	 * @param errori voci errori della risposta (params, campi, sottotipo, dato), anche nulle
+	 */
+	public void registraErrore(String codice, String idErrore, List<EntitaComplessaError> errori) {
+		getRaccolta().ifPresent(r -> {
+			try {
+				r.codiceErrore = codice;
+				Map<String, Object> errore = new LinkedHashMap<>();
+				putSeValorizzato(errore, "id_errore", idErrore);
+				if(errori != null) {
+					putSeValorizzato(errore, "errori", errori.stream().map(AuditContesto::toMappa).toList());
+				}
+				r.errore = errore;
+			} catch(RuntimeException e) {
+				logger.warn("Informazioni di audit sull'errore [{}] incomplete: {}", codice, e.getMessage());
+				logger.debug(e.getMessage(), e);
+			}
+		});
+	}
+
+	/** Voce errori della risposta con i soli dati valorizzati, con i nomi JSON della risposta. */
+	private static Map<String, Object> toMappa(EntitaComplessaError e) {
+		Map<String, Object> voce = new LinkedHashMap<>();
+		putSeValorizzato(voce, "params", e.getParams());
+		if(e.getCampi() != null) {
+			putSeValorizzato(voce, "campi", e.getCampi().stream().map(AuditContesto::toMappa).toList());
+		}
+		if(e.getSottotipo() != null) {
+			putSeValorizzato(voce, "sottotipo", e.getSottotipo().stream().map(AuditContesto::toMappa).toList());
+		}
+		putSeValorizzato(voce, "dato", e.getDato() != null ? e.getDato().getValue() : null);
+		return voce;
+	}
+
+	private static Map<String, Object> toMappa(Campo c) {
+		Map<String, Object> campo = new LinkedHashMap<>();
+		putSeValorizzato(campo, "nome_campo", c.getNomeCampo());
+		putSeValorizzato(campo, "custom", c.isCustom());
+		return campo;
+	}
+
+	private static Map<String, Object> toMappa(Sottotipo s) {
+		Map<String, Object> sottotipo = new LinkedHashMap<>();
+		putSeValorizzato(sottotipo, "tipo", s.getTipo() != null ? s.getTipo().getValue() : null);
+		putSeValorizzato(sottotipo, "identificativo", s.getIdentificativo());
+		return sottotipo;
+	}
+
+	private static void putSeValorizzato(Map<String, Object> mappa, String chiave, Object valore) {
+		if(valore == null || (valore instanceof Map<?, ?> m && m.isEmpty()) || (valore instanceof List<?> l && l.isEmpty())) {
+			return;
+		}
+		mappa.put(chiave, valore);
 	}
 
 	/** Lettura di un dato riservato (es. un secret): la richiesta va tracciata anche se in lettura. */

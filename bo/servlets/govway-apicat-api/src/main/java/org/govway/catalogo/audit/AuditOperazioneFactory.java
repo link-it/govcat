@@ -148,7 +148,7 @@ public class AuditOperazioneFactory {
 		setUtente(o);
 		setOrganizzazione(o);
 		setAutenticazione(o);
-		setEsito(o, request, response, ex);
+		setEsito(o, request, response, ex, raccolta.getCodiceErrore());
 		setDettaglio(o, raccolta);
 		return o;
 	}
@@ -269,7 +269,12 @@ public class AuditOperazioneFactory {
 		}
 	}
 
-	static void setEsito(AuditOperazioneEntity o, HttpServletRequest request, HttpServletResponse response, Exception ex) {
+	/**
+	 * @param codiceRisposta ErrorCode riportato nella risposta di errore, nullo se la risposta non ne ha
+	 *        uno: in quel caso il codice e` quello dell'eccezione o, in mancanza, il nome della sua classe
+	 */
+	static void setEsito(AuditOperazioneEntity o, HttpServletRequest request, HttpServletResponse response, Exception ex,
+			String codiceRisposta) {
 		Throwable errore = ex != null ? ex : (Throwable) request.getAttribute(DispatcherServlet.EXCEPTION_ATTRIBUTE);
 		int stato = response.getStatus();
 		if(errore != null && stato < 400) {
@@ -278,7 +283,9 @@ public class AuditOperazioneFactory {
 		}
 		o.setStatoHttp(stato);
 		o.setEsito(stato < 400 ? ESITO.OK : ESITO.KO);
-		if(errore instanceof AbstractGovCatException gce && gce.getErrorCode() != null) {
+		if(codiceRisposta != null && o.getEsito() == ESITO.KO) {
+			o.setCodiceErrore(codiceRisposta);
+		} else if(errore instanceof AbstractGovCatException gce && gce.getErrorCode() != null) {
 			o.setCodiceErrore(gce.getErrorCode().getCode());
 		} else if(errore != null) {
 			o.setCodiceErrore(errore.getClass().getSimpleName());

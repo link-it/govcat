@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.govway.catalogo.ControllerAdvisor;
 import org.govway.catalogo.InfoProfilo;
 import org.govway.catalogo.OrganizationContext;
 import org.govway.catalogo.RequestUtils;
@@ -44,18 +45,28 @@ import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.govway.catalogo.core.orm.entity.SoggettoEntity;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.govway.catalogo.core.services.OrganizzazioneService;
+import org.govway.catalogo.exception.BadRequestException;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.security.OidcClaimsExtractor;
+import org.govway.catalogo.servlets.model.Campo;
 import org.govway.catalogo.servlets.model.Ruolo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.core.MethodParameter;
+import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletWebRequest;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.DispatcherServlet;
@@ -338,6 +349,60 @@ class AuditOperazioneFactoryTest {
 	}
 
 	@Test
+	void erroreConParametriComeNellaRisposta() throws Exception {
+		richiesta("PUT", "/api/v1/domini/dom-1", "/api/v1/domini/{id_dominio}", Map.of("id_dominio", "dom-1"));
+		Map<String, String> params = Map.of("nomeSoggetto", "ENTE_B", "dominio", "Dominio", "numeroApi", "2");
+
+		rispondi(advisor().handleBadRequest(new BadRequestException(ErrorCode.DOM_400_SOGGETTO_IN_USO, params)));
+		AuditOperazioneEntity o = crea("updateAdesione");
+
+		assertEquals(ESITO.KO, o.getEsito());
+		assertEquals(400, o.getStatoHttp());
+		assertEquals(ErrorCode.DOM_400_SOGGETTO_IN_USO.getCode(), o.getCodiceErrore());
+		assertEquals(Map.of("errori", List.of(Map.of("params", params))), errore(o));
+	}
+
+	@Test
+	void erroreDiValidazioneConCodiceECampi() throws Exception {
+		richiesta("PUT", "/api/v1/adesioni/ade-1", "/api/v1/adesioni/{id_adesione}", Map.of("id_adesione", "ade-1"));
+		BeanPropertyBindingResult binding = new BeanPropertyBindingResult(new Campo(), "body");
+		binding.addError(new FieldError("body", "nomeCampo", null, false, new String[] {"NotNull"}, null, "obbligatorio"));
+		MethodParameter parametro = new MethodParameter(Controller.class.getMethod("updateAdesione"), -1);
+
+		rispondi(advisor().handleException(new MethodArgumentNotValidException(parametro, binding), new ServletWebRequest(this.request)));
+		AuditOperazioneEntity o = crea("updateAdesione");
+
+		// prima del registro dell'errore la colonna riportava MethodArgumentNotValidException
+		assertEquals(ErrorCode.VAL_400_REQUIRED.getCode(), o.getCodiceErrore());
+		assertEquals(Map.of("errori", List.of(Map.of(
+				"params", Map.of("campo", "nome_campo"),
+				"campi", List.of(Map.of("nome_campo", "nome_campo"))))), errore(o));
+	}
+
+	@Test
+	void erroreInternoConIdentificativoDelLog() throws Exception {
+		richiesta("PUT", "/api/v1/adesioni/ade-1", "/api/v1/adesioni/{id_adesione}", Map.of("id_adesione", "ade-1"));
+
+		rispondi(advisor().handleGenericException(new IllegalStateException("boom"), new ServletWebRequest(this.request)));
+		AuditOperazioneEntity o = crea("updateAdesione");
+
+		assertEquals(500, o.getStatoHttp());
+		assertEquals(ErrorCode.SYS_500.getCode(), o.getCodiceErrore());
+		Map<String, Object> errore = errore(o);
+		String idErrore = (String) errore.get("id_errore");
+		assertNotNull(idErrore);
+		assertEquals(List.of(Map.of("params", Map.of("idErrore", idErrore))), errore.get("errori"));
+	}
+
+	@Test
+	void rispostaSenzaErroreNonRegistraErrore() {
+		richiesta("PUT", "/api/v1/adesioni/ade-1", "/api/v1/adesioni/{id_adesione}", Map.of("id_adesione", "ade-1"));
+		AuditOperazioneEntity o = crea("updateAdesione");
+		assertNull(o.getCodiceErrore());
+		assertNull(o.getDettaglio());
+	}
+
+	@Test
 	void utenteAnonimoEUtenteNonRegistrato() {
 		richiesta("POST", "/api/v1/adesioni", "/api/v1/adesioni", Map.of());
 		AuditOperazioneEntity anonimo = crea("updateAdesione");
@@ -387,6 +452,23 @@ class AuditOperazioneFactoryTest {
 		this.request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, new HashMap<>(variabili));
 		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(this.request, this.response));
 		this.contesto.inizia();
+	}
+
+	private ControllerAdvisor advisor() {
+		ControllerAdvisor advisor = new ControllerAdvisor();
+		ReflectionTestUtils.setField(advisor, "auditContesto", this.contesto);
+		return advisor;
+	}
+
+	/** Stato HTTP della risposta prodotta dall'advisor, come lo imposterebbe il converter. */
+	private void rispondi(ResponseEntity<Object> risposta) {
+		this.response.setStatus(risposta.getStatusCode().value());
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> errore(AuditOperazioneEntity o) throws Exception {
+		Map<String, Object> dettaglio = new ObjectMapper().readValue(o.getDettaglio(), Map.class);
+		return (Map<String, Object>) dettaglio.get("errore");
 	}
 
 	private Raccolta raccolta() {

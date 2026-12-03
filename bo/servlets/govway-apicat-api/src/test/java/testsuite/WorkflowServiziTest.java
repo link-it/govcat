@@ -20,7 +20,10 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.HandlerMapping;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -38,6 +41,8 @@ import org.govway.catalogo.controllers.SoggettiController;
 import org.govway.catalogo.controllers.UtentiController;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.govway.catalogo.core.services.UtenteService;
+import org.govway.catalogo.exception.AbstractGovCatException;
+import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.InternalException;
 import org.govway.catalogo.exception.NotAuthorizedException;
 import org.govway.catalogo.exception.NotFoundException;
@@ -79,6 +84,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase.Replace;
@@ -166,6 +172,10 @@ public class WorkflowServiziTest {
     private AuditInterceptor auditInterceptor;
 
     @Autowired
+    @Qualifier("handlerExceptionResolver")
+    private HandlerExceptionResolver handlerExceptionResolver;
+
+    @Autowired
     private AuditService auditService;
 
     private UUID idServizio;
@@ -201,7 +211,7 @@ public class WorkflowServiziTest {
     	StatoUpdate statoServizioUpdate = new StatoUpdate();
 	    statoServizioUpdate.setStato("richiesto_collaudo");
 	    statoServizioUpdate.setCommento("richiesta di collaudo");
-	    invocaTracciata(null, () -> serviziController.updateStatoServizio(idServizio, statoServizioUpdate, null));
+	    invocaTracciata(idServizio, null, () -> serviziController.updateStatoServizio(idServizio, statoServizioUpdate, null));
 
 	    List<AuditOperazioneEntity> righe = righeAudit("updateStatoServizio");
 	    assertEquals(1, righe.size());
@@ -234,18 +244,52 @@ public class WorkflowServiziTest {
 
     	StatoUpdate statoServizioUpdate = new StatoUpdate();
 	    statoServizioUpdate.setStato("richiesto_collaudo");
-	    invocaTracciata("true", () -> serviziController.updateStatoServizio(idServizio, statoServizioUpdate, true));
+	    invocaTracciata(idServizio, "true", () -> serviziController.updateStatoServizio(idServizio, statoServizioUpdate, true));
 
 	    assertTrue(righeAudit("updateStatoServizio").isEmpty());
     }
 
-    private void invocaTracciata(String checkOnly, Runnable invocazione) throws Exception {
-    	MockHttpServletRequest request = new MockHttpServletRequest("PUT", "/api/v1/servizi/" + idServizio + "/stato");
+    /**
+     * Issue 411: un cambio di stato fallito e` registrato con il codice e i parametri dei placeholder
+     * restituiti al client.
+     */
+    @Test
+    public void cambioStatoServizioFallitoTracciatoConParametriDellErrore() throws Exception {
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+    	UUID servizioInesistente = UUID.randomUUID();
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    AbstractGovCatException errore = invocaTracciata(servizioInesistente, null, () -> serviziController.updateStatoServizio(servizioInesistente, statoServizioUpdate, null));
+
+	    assertNotNull(errore);
+	    assertEquals(ErrorCode.SRV_404, errore.getErrorCode());
+	    AuditOperazioneSpecification spec = new AuditOperazioneSpecification();
+	    spec.setOperazione(Optional.of("updateStatoServizio"));
+	    spec.setEsito(Optional.of(AuditOperazioneEntity.ESITO.KO));
+	    List<AuditOperazioneEntity> righe = auditService.findAll(spec, PageRequest.of(0, 10)).getContent();
+	    assertEquals(1, righe.size());
+	    AuditOperazioneEntity riga = righe.get(0);
+	    assertEquals(404, riga.getStatoHttp());
+	    assertEquals(ErrorCode.SRV_404.getCode(), riga.getCodiceErrore());
+	    Map<?, ?> dettaglio = new ObjectMapper().readValue(riga.getDettaglio(), Map.class);
+	    assertEquals(Map.of("errori", List.of(Map.of("params", Map.of("idServizio", servizioInesistente.toString())))),
+	    		dettaglio.get("errore"));
+    }
+
+    /**
+     * Esegue l'invocazione come una richiesta HTTP: passa dall'interceptor di audit e, se fallisce, dagli
+     * handler degli errori come farebbe Spring MVC.
+     *
+     * @return l'eccezione applicativa dell'invocazione, null se e` andata a buon fine
+     */
+    private AbstractGovCatException invocaTracciata(UUID servizio, String checkOnly, Runnable invocazione) throws Exception {
+    	MockHttpServletRequest request = new MockHttpServletRequest("PUT", "/api/v1/servizi/" + servizio + "/stato");
     	if(checkOnly != null) {
     		request.setParameter("check_only", checkOnly);
     	}
     	request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/api/v1/servizi/{id_servizio}/stato");
-    	request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, Map.of("id_servizio", idServizio.toString()));
+    	request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, Map.of("id_servizio", servizio.toString()));
     	MockHttpServletResponse response = new MockHttpServletResponse();
     	HandlerMethod handler = new HandlerMethod(serviziController,
     			ServiziController.class.getMethod("updateStatoServizio", UUID.class, StatoUpdate.class, Boolean.class));
@@ -254,8 +298,15 @@ public class WorkflowServiziTest {
     	RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request, response));
     	try {
     		auditInterceptor.preHandle(request, response, handler);
-    		invocazione.run();
+    		AbstractGovCatException errore = null;
+    		try {
+    			invocazione.run();
+    		} catch(AbstractGovCatException e) {
+    			errore = e;
+    			handlerExceptionResolver.resolveException(request, response, handler, e);
+    		}
     		auditInterceptor.afterCompletion(request, response, handler, null);
+    		return errore;
     	} finally {
     		RequestContextHolder.setRequestAttributes(precedente);
     	}
