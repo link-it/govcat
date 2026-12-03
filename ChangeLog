@@ -6,6 +6,9 @@
 	  operazioni del servizio" spostata nel menu "tre punti", visibile anche in vetrina.
 	Pagine collegate al servizio e all'adesione (comunicazioni, registro, ...): aperte dalla gestione,
 	  il breadcrumb riporta alla gestione e non più alla vetrina.
+	Issue 488: voce "I miei domini" nel menu utente per il referente di dominio (non per
+	  l'amministratore dell'organizzazione corrente): elenco dei propri domini, modifica senza
+	  eliminazione, referenti con la sola rimozione dei referenti tecnici.
 
 2026-12-02  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

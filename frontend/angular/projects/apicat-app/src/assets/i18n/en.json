@@ -1668,6 +1668,11 @@
 				"GeneralInformations_sub": ""
 			}
 		},
+		"MIEI_DOMINI": {
+			"NessunDominio": "No domain to manage",
+			"Title": "My domains",
+			"NessunDominioHelp": "You are not a referent of any domain of the organization in session: if you work for several organizations, try switching it."
+		},
 		"MENU": {
 			"AddService": "Add service",
 			"ApiDescriptor": "API Descriptor",

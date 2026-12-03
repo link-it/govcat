@@ -42,11 +42,12 @@ import { INavData } from './gp-sidebar-nav';
 import { GpSidebarNavHelper } from './gp-sidebar-nav.helper';
 import { navItemsDashboardMenu, navItemsMainMenu, navItemsAdministratorMenu, navNotificationsMenu } from './_nav';
 import { ROTTA_REGISTRO, registroNelMenuAmministrazione, vedeOperazioniAltrui } from '@app/views/registro-operazioni/registro-operazioni';
+import { ROTTA_MIEI_DOMINI } from '@app/views/domini/miei-domini/miei-domini';
 
 import { environment } from '@app/environments/environment';
 
-import { Observable, of, firstValueFrom, forkJoin } from 'rxjs';
-import { catchError, filter } from 'rxjs/operators';
+import { Observable, Subscription, of, firstValueFrom, forkJoin } from 'rxjs';
+import { catchError, filter, skip } from 'rxjs/operators';
 
 import * as _ from 'lodash';
 
@@ -72,6 +73,9 @@ import * as _ from 'lodash';
     ]
 })
 export class GpLayoutComponent implements OnInit, AfterContentChecked, OnDestroy {
+    /** Voci del menu utente che dipendono dall'organizzazione in sessione. */
+    private _orgSub: Subscription | null = null;
+
     static readonly Name = 'GpLayoutComponent';
     @ViewChild('watermark', { read: ElementRef }) watermark!: ElementRef;
 
@@ -395,6 +399,7 @@ export class GpLayoutComponent implements OnInit, AfterContentChecked, OnDestroy
     }
 
     async ngOnInit() {
+        this._orgSub = this.organizationContextService.current$.pipe(skip(1)).subscribe(() => this.initMenuActions());
         if (!Tools.Configurazione) {
             console.log('1 - GpLayout loading RemoteConfig');
             await this.loadRemoteConfig();
@@ -503,6 +508,7 @@ export class GpLayoutComponent implements OnInit, AfterContentChecked, OnDestroy
     }
 
     ngOnDestroy() {
+        this._orgSub?.unsubscribe();
         // Cleanup scrollbar options
         if (this._scrollbarHidden) {
             document.body.classList.remove('scrollbar-hidden');
@@ -539,6 +545,7 @@ export class GpLayoutComponent implements OnInit, AfterContentChecked, OnDestroy
                 this.setHeaderBar(this._isAnonymous);
                 this.initMainMenu();
                 this.initMenuActions();
+                this._loadRuoliReferente();
 
                 this.localStorageService.setItem('PROFILE', true);
                 this.eventsManagerService.broadcast(EventType.PROFILE_UPDATE, { data: this._session });
@@ -687,6 +694,18 @@ export class GpLayoutComponent implements OnInit, AfterContentChecked, OnDestroy
         }
     }
 
+    /** Ruoli di referente del profilo (es. `referente_dominio` per "I miei domini"). */
+    private _loadRuoliReferente() {
+        if (this._isAnonymous) {
+            this.authenticationService.setRuoliReferente([]);
+            return;
+        }
+        this.dashboardService.getRuoliProfilo().pipe(catchError(() => of(null))).subscribe((profilo: any) => {
+            this.authenticationService.setRuoliReferente(profilo?.ruoli_referente || []);
+            this.initMenuActions();
+        });
+    }
+
     initMenuActions() {
         const _user = this.authenticationService.getUserName();
 
@@ -704,6 +723,16 @@ export class GpLayoutComponent implements OnInit, AfterContentChecked, OnDestroy
                 action: 'profile'
             })
         ];
+        if (this.authenticationService.canVedereMieiDomini()) {
+            this._menuActions.push(
+                new MenuAction({
+                    title: this.translate.instant('APP.MIEI_DOMINI.Title'),
+                    icon: 'diagram-3',
+                    subTitle: '',
+                    action: 'miei_domini'
+                })
+            );
+        }
         // Il registro e` nel menu "Configurazioni" per gestore e coordinatore abilitato: per gli altri qui
         if (!this.authenticationService.isAnonymous() && !registroNelMenuAmministrazione(this.authenticationService)) {
             const _titolo = vedeOperazioniAltrui(this.authenticationService) ? 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' : 'APP.AUDIT_OPS.TITLE.LeMieOperazioni';
@@ -891,6 +920,9 @@ export class GpLayoutComponent implements OnInit, AfterContentChecked, OnDestroy
                 break
             case 'registro_operazioni':
                 this.router.navigate([ROTTA_REGISTRO]);
+                break
+            case 'miei_domini':
+                this.router.navigate([ROTTA_MIEI_DOMINI]);
                 break
             case 'settings':
                 this.router.navigate(['/settings']);

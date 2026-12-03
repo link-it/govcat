@@ -40,7 +40,7 @@
           </div>
         }
         <ng-template [appHasPermission]="'domini'" [action]="'delete'">
-          @if (!_isEdit && !_spin) {
+          @if (!_isEdit && !_spin && _canDeleteDominio) {
             <div class="btn-group- ms-1">
               <div class="dropdown b-dropdown gl-new-dropdown btn-group">
                 <button aria-label="Altre azioni" aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle btn-default-tertiary dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" id="other_actions">

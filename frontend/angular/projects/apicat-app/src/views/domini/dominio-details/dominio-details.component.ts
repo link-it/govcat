@@ -29,6 +29,7 @@ import { AuthenticationService } from '@app/services/authentication.service';
 import { CustomValidators } from '@linkit/validators';
 
 import { Dominio } from './dominio';
+import { ROTTA_MIEI_DOMINI } from '../miei-domini/miei-domini';
 
 import { concat, Observable, of, Subject, throwError } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs/operators';
@@ -148,6 +149,11 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
    */
   _fromOrgManage: boolean = false;
 
+  /** Aperto da "I miei domini" (`data.fromReferente`): il referente modifica il dominio, senza eliminarlo. */
+  _fromReferente: boolean = false;
+  /** Referenti (tipo `referente`) del dominio, per i permessi del referente. */
+  _referentiDominio: any[] = [];
+
   /** Vero se l'utente puo` editare il dominio (mostra/abilita
       bottone "Modifica" e "Referenti"). Default su `hasPermission`
       (gestore/coordinatore via config BE). In contesto org-manage
@@ -160,7 +166,15 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       const orgRole = this.authenticationService.getCurrentOrganizationRole();
       if (orgRole === 'amministratore_organizzazione') { return true; }
     }
+    if (this._fromReferente) {
+      return this.authenticationService.canEditDominioReferente(this.dominio, this._referentiDominio);
+    }
     return false;
+  }
+
+  /** Eliminazione esclusa per il referente (resta ad amministratore e gestore). */
+  get _canDeleteDominio(): boolean {
+    return !this._fromReferente;
   }
   /** Id dell'organizzazione di contesto (parent route) quando
    *  `_fromOrgManage = true`. Vuoto altrimenti. */
@@ -179,6 +193,7 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     // `:idDominio` come param per il dominio (per non collidere
     // con `:id` che resta l'org di contesto); la legacy usa `:id`.
     this._fromOrgManage = !!this.route.snapshot.data?.['fromOrgManage'];
+    this._fromReferente = !!this.route.snapshot.data?.['fromReferente'];
 
     this.route.params.subscribe(params => {
       if (this._fromOrgManage) {
@@ -547,6 +562,7 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
           this._enableDisableSkipCollaudo(this.dominio.soggetto_referente);
       
           this._initForm({...this.dominio});
+          this._loadReferentiDominio();
 
           this._spin = false;
         },
@@ -556,6 +572,16 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
         }
       });
     }
+  }
+
+  /** Solo da "I miei domini": i referenti del dominio decidono se il referente in sessione può modificarlo. */
+  _loadReferentiDominio() {
+    if (!this._fromReferente || !this.id) { return; }
+    const _options: any = { params: { tipo_referente: 'referente', size: 100 } };
+    this.apiService.getDetails(this.model, this.id, 'referenti', _options).subscribe({
+      next: (response: any) => { this._referentiDominio = response?.content || []; },
+      error: () => { this._referentiDominio = []; }
+    });
   }
 
   _initSoggettiSelect(defaultValue: any[] = []) {
@@ -660,6 +686,13 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       this.breadcrumbs = [
         { label: 'APP.ORGANIZATION_MANAGE.Title', url: '', type: 'title', iconBs: 'buildings' },
         { label: 'APP.ORGANIZATION_MANAGE.TabDomini', url: `/organizzazione-manage/${this._orgManageId}?tab=domini`, type: 'link' },
+        { label: `${_title}`, url: '', type: 'title' }
+      ];
+      return;
+    }
+    if (this._fromReferente) {
+      this.breadcrumbs = [
+        { label: 'APP.MIEI_DOMINI.Title', url: ROTTA_MIEI_DOMINI, type: 'link', iconBs: 'diagram-3' },
         { label: `${_title}`, url: '', type: 'title' }
       ];
       return;

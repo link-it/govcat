@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { of, Subject } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { DominioReferentiComponent } from './dominio-referenti.component';
 import { Tools } from '@linkit/components';
 
@@ -60,10 +60,12 @@ describe('DominioReferentiComponent', () => {
       deleteElementRelated: vi.fn().mockReturnValue(of({}))
     };
     mockUtilService = {
-      getUtenti: vi.fn().mockReturnValue(of([]))
+      getUtenti: vi.fn().mockReturnValue(of([])),
+      GetErrorMsg: vi.fn().mockReturnValue('Il referente del dominio può rimuovere solo i referenti tecnici')
     };
     mockAuthService = {
       canManageReferentiDominio: vi.fn().mockReturnValue(false),
+      canRemoveReferenteDominio: vi.fn().mockReturnValue(false),
       getUser: vi.fn().mockReturnValue({ id_utente: 'me' })
     };
 
@@ -150,26 +152,36 @@ describe('DominioReferentiComponent', () => {
     beforeEach(() => {
       mockRouter.url = '/miei-domini/d1/referenti';
       mockRouter.navigateByUrl = vi.fn();
-      mockRoute.snapshot = { queryParams: { returnUrl: '/servizi/s1/view' } };
       component.ngOnInit();
+      component.id = 'd1' as any;
     });
 
-    it('should return to the page of origin without pages reserved to the managers', () => {
+    it('should go back to the domain in "I miei domini", without pages reserved to the managers', () => {
       expect(component._fromReferente).toBe(true);
-      expect(component._returnUrl).toBe('/servizi/s1/view');
       component.dominio = { nome: 'Interno' };
       component._initBreadcrumb();
-      const urls = component.breadcrumbs.map((b: any) => b.url);
-      expect(urls.some((u: string) => u.startsWith('/domini') || u.startsWith('/organizzazione-manage'))).toBe(false);
+      expect(component.breadcrumbs.map((b: any) => b.url)).toEqual(['/miei-domini', '/miei-domini/d1', '']);
       component._onBack();
-      expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/servizi/s1/view');
+      expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/miei-domini/d1');
     });
 
-    it('should ignore an external return url', () => {
-      mockRoute.snapshot = { queryParams: { returnUrl: '//evil.example' } };
-      component._returnUrl = '/servizi';
-      component.ngOnInit();
-      expect(component._returnUrl).toBe('/servizi');
+    it('should offer the removal row by row', () => {
+      component.dominio = { id_dominio: 'd1' };
+      const tecnico = { source: { tipo: 'referente_tecnico', utente: { id_utente: 't1' } } };
+      expect(component._canRemove(tecnico)).toBe(false);
+      component._canManage = true;
+      mockAuthService.canRemoveReferenteDominio.mockReturnValue(true);
+      expect(component._canRemove(tecnico)).toBe(true);
+      expect(mockAuthService.canRemoveReferenteDominio).toHaveBeenCalledWith(component.dominio, component._referentiDominio, tecnico.source);
+    });
+
+    it('should show the translated error of a refused removal', () => {
+      const spy = vi.spyOn(Tools, 'showMessage').mockImplementation(() => {});
+      mockModalService.show.mockReturnValue({ content: { onClose: of(true) } });
+      mockApiService.deleteElementRelated.mockReturnValue(throwError(() => ({ status: 403, error: { detail: 'AUT.403.REFERENTE.DOMINIO.RIMOZIONE' } })));
+      component._deleteReferente(_referente('other'));
+      expect(mockUtilService.GetErrorMsg).toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledWith('Il referente del dominio può rimuovere solo i referenti tecnici', 'danger', true);
     });
 
     it('should enable the commands from the domain and its referents', () => {
@@ -185,7 +197,7 @@ describe('DominioReferentiComponent', () => {
       mockModalService.show.mockReturnValue({ content: { onClose: of(true) } });
       mockAuthService.canManageReferentiDominio.mockReturnValue(false);
       component._deleteReferente(_referente('me'));
-      expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/servizi/s1/view');
+      expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/miei-domini/d1');
     });
 
     it('should reload the list after removing another referent', () => {

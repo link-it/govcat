@@ -142,11 +142,10 @@ export const routes: Routes = [
         loadChildren: () => import('../views/domini/domini.routes').then(m => m.DOMINI_ROUTES)
       },
       {
-        // Referenti del dominio raggiungibili dal referente di dominio
-        // (i comandi sono abilitati dal componente).
-        path: 'miei-domini/:id/referenti',
+        // Domini del referente di dominio: elenco, dettaglio e referenti (i comandi li abilitano i componenti)
+        path: 'miei-domini',
         canActivate: [ForbidAnonymousGuard],
-        loadChildren: () => import('../views/domini/dominio-referenti/dominio-referenti.routes').then(m => m.DOMINIO_REFERENTI_ROUTES)
+        loadChildren: () => import('../views/domini/miei-domini/miei-domini.routes').then(m => m.MIEI_DOMINI_ROUTES)
       },
       {
         path: 'client',

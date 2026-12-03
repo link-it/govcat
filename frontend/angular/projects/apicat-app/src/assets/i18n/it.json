@@ -1668,6 +1668,11 @@
 				"GeneralInformations_sub": ""
 			}
 		},
+		"MIEI_DOMINI": {
+			"NessunDominio": "Nessun dominio da gestire",
+			"Title": "I miei domini",
+			"NessunDominioHelp": "Non risulti referente di domini dell'organizzazione in sessione: se lavori per più organizzazioni, prova a cambiarla."
+		},
 		"MENU": {
 			"AddService": "Aggiungi servizio",
 			"ApiDescriptor": "Descrittore API",

@@ -962,6 +962,61 @@ describe('DominioDetailsComponent', () => {
       expect(component._spin).toBe(false);
     });
   });
+  describe('contesto "I miei domini"', () => {
+    let auth: any;
+
+    beforeEach(() => {
+      auth = (component as any).authenticationService;
+      auth.hasPermission = vi.fn().mockReturnValue(false);
+      auth.getCurrentOrganizationRole = vi.fn().mockReturnValue('operatore_api');
+      auth.canEditDominioReferente = vi.fn().mockReturnValue(true);
+      mockRoute.snapshot.data = { fromReferente: true };
+    });
+
+    it('should read the context from the route', () => {
+      component.ngOnInit();
+      expect(component._fromReferente).toBe(true);
+      expect(component._fromOrgManage).toBe(false);
+    });
+
+    it('should let the referent edit the domain but never delete it', () => {
+      component._fromReferente = true;
+      component.dominio = { id_dominio: 'd1' };
+      component._referentiDominio = [{ tipo: 'referente', utente: { id_utente: 'me' } }];
+      expect(component._canEditDominio).toBe(true);
+      expect(auth.canEditDominioReferente).toHaveBeenCalledWith(component.dominio, component._referentiDominio);
+      expect(component._canDeleteDominio).toBe(false);
+      auth.canEditDominioReferente.mockReturnValue(false);
+      expect(component._canEditDominio).toBe(false);
+    });
+
+    it('should not give the referent rights outside "I miei domini"', () => {
+      component._fromReferente = false;
+      expect(component._canEditDominio).toBe(false);
+      expect(component._canDeleteDominio).toBe(true);
+    });
+
+    it('should load only the referents of type referente', () => {
+      component._fromReferente = true;
+      component.id = 'd1' as any;
+      mockApiService.getDetails.mockReturnValue(of({ content: [{ tipo: 'referente', utente: { id_utente: 'me' } }] }));
+      component._loadReferentiDominio();
+      expect(mockApiService.getDetails).toHaveBeenCalledWith('domini', 'd1', 'referenti', { params: { tipo_referente: 'referente', size: 100 } });
+      expect(component._referentiDominio.length).toBe(1);
+      mockApiService.getDetails.mockClear();
+      component._fromReferente = false;
+      component._loadReferentiDominio();
+      expect(mockApiService.getDetails).not.toHaveBeenCalled();
+    });
+
+    it('should lead the breadcrumb back to "I miei domini"', () => {
+      component._fromReferente = true;
+      component.dominio = { nome: 'Interno' };
+      component._initBreadcrumb();
+      expect(component.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([['APP.MIEI_DOMINI.Title', '/miei-domini'], ['Interno', '']]);
+    });
+  });
+
   describe('soggetti del dominio', () => {
     const ORG = { id_organizzazione: 'org1' };
     const ref = { id_soggetto: 'ref', nome: 'Ente', organizzazione: ORG };

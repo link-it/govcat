@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import { AfterContentChecked, Component, HostListener, OnDestroy, OnInit, ViewChild, TemplateRef } from '@angular/core';
+import { AfterContentChecked, Component, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AbstractControl, FormControl, FormGroup, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 
@@ -27,6 +27,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { COMPONENTS_IMPORTS, ConfigService, Tools, EventsManagerService, SearchBarFormComponent, FieldClass, YesnoDialogBsComponent } from '@linkit/components';
 import { OpenAPIService } from '@app/services/openAPI.service';
 import { UtilService, RUOLI_ORG_REFERENTE } from '@app/services/utils.service';
+import { ROTTA_MIEI_DOMINI } from '../miei-domini/miei-domini';
 import { AuthenticationService } from '@app/services/authentication.service';
 
 import { Page } from '@app/models/page';
@@ -88,11 +89,9 @@ export class DominioReferentiComponent implements OnInit, AfterContentChecked, O
   _fromOrgManage: boolean = false;
   _orgManageId: string | null = null;
 
-  /** True quando la pagina e` aperta dal referente di dominio (route
-      `/miei-domini/:id/referenti`): breadcrumb e ritorno puntano alla
-      pagina di provenienza (`returnUrl`). */
+  /** True quando la pagina e` aperta da "I miei domini" (route
+      `/miei-domini/:id/referenti`): breadcrumb e ritorno puntano al dominio. */
   _fromReferente: boolean = false;
-  _returnUrl: string = '/servizi';
 
   /** Comandi Aggiungi/Rimuovi abilitati (vedi
       `AuthenticationService.canManageReferentiDominio`). */
@@ -165,12 +164,7 @@ export class DominioReferentiComponent implements OnInit, AfterContentChecked, O
       const m = url.match(/\/organizzazione-manage\/([^\/]+)/);
       this._orgManageId = m ? m[1] : null;
     }
-    this._fromReferente = url.includes('/miei-domini/');
-    if (this._fromReferente) {
-      const returnUrl: string = this.route.snapshot?.queryParams?.['returnUrl'] || '';
-      // Solo percorsi interni all'applicazione.
-      if (returnUrl.startsWith('/') && !returnUrl.startsWith('//')) { this._returnUrl = returnUrl; }
-    }
+    this._fromReferente = url.includes(`${ROTTA_MIEI_DOMINI}/`);
 
     this.route.params.subscribe(params => {
       const dominioId = params['idDominio'] || params['id'];
@@ -213,9 +207,8 @@ export class DominioReferentiComponent implements OnInit, AfterContentChecked, O
     }
     if (this._fromReferente) {
       this.breadcrumbs = [
-        { label: '', url: '', type: 'title', iconBs: 'grid-3x3-gap' },
-        { label: 'APP.MENU.Services', url: '/servizi', type: 'link' },
-        { label: `${_title}`, url: '', type: 'link' },
+        { label: 'APP.MIEI_DOMINI.Title', url: ROTTA_MIEI_DOMINI, type: 'link', iconBs: 'diagram-3' },
+        { label: `${_title}`, url: `${ROTTA_MIEI_DOMINI}/${this.id}`, type: 'link' },
         { label: 'APP.TITLE.ServiceReferents', url: '', type: 'link' }
       ];
       return;
@@ -324,7 +317,12 @@ export class DominioReferentiComponent implements OnInit, AfterContentChecked, O
   }
 
   _onBack() {
-    this.router.navigateByUrl(this._returnUrl);
+    this.router.navigateByUrl(`${ROTTA_MIEI_DOMINI}/${this.id}`);
+  }
+
+  /** Rimuovi per riga: il referente solo i referenti tecnici (vedi `canRemoveReferenteDominio`). */
+  _canRemove(referente: any): boolean {
+    return this._canManage && this.authenticationService.canRemoveReferenteDominio(this.dominio, this._referentiDominio, referente?.source || referente);
   }
 
   _generateReferentFields(data: any) {
@@ -478,7 +476,8 @@ export class DominioReferentiComponent implements OnInit, AfterContentChecked, O
               },
               error: (error) => {
                 this._error = true;
-                const _message = this.translate.instant('APP.MESSAGE.ERROR.NoDeleteReferent');
+                // Errore del backend tradotto (es. AUT.403.REFERENTE.DOMINIO.RIMOZIONE), altrimenti il messaggio generico
+                const _message = error?.error?.detail ? this.utilService.GetErrorMsg(error) : this.translate.instant('APP.MESSAGE.ERROR.NoDeleteReferent');
                 Tools.showMessage(_message, 'danger', true);
               }
             }

@@ -111,7 +111,7 @@
                     [fields]="_generateReferentFields(referent.source)"
                     [columns]="config.AppConfig?.Layout?.Details?.columns || 6">
                   </ui-form-readonly>
-                  @if (_canManage) {
+                  @if (_canRemove(referent)) {
                     <div class="position-relative">
                       <button type="button" class="btn btn-default btn-md gl-button btn-icon" [tooltip]="'APP.TOOLTIP.Remove' | translate" [attr.aria-label]="'APP.TOOLTIP.Remove' | translate" (click)="_deleteReferente(referent)">
                         <i class="bi bi-trash text-danger" aria-hidden="true"></i>
