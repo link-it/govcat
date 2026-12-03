@@ -29,14 +29,13 @@ import { concat, Observable, of, Subject } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, switchMap, tap } from 'rxjs/operators';
 
 /**
- * Form inline di aggiunta referente del servizio (pattern
- * `<app-referente-add-form>` delle adesioni). Emette `saved` dopo il
- * `POST /servizi/:id/referenti` e `close` su annulla.
+ * Form inline di aggiunta referente di servizio, adesione o dominio (`model`). Emette `saved` dopo il
+ * `POST /<model>/:id/referenti` e `close` su annulla.
  */
 @Component({
-    selector: 'app-servizio-referente-add-form',
-    templateUrl: 'servizio-referente-add-form.component.html',
-    styleUrls: ['servizio-referente-add-form.component.scss'],
+    selector: 'app-referente-add-form',
+    templateUrl: 'referente-add-form.component.html',
+    styleUrls: ['referente-add-form.component.scss'],
     standalone: true,
     imports: [
         CommonModule,
@@ -45,11 +44,11 @@ import { catchError, debounceTime, distinctUntilChanged, filter, switchMap, tap 
         ...APP_COMPONENTS_IMPORTS
     ]
 })
-export class ServizioReferenteAddFormComponent implements OnInit {
-    static readonly Name = 'ServizioReferenteAddFormComponent';
+export class ReferenteAddFormComponent implements OnInit {
+    static readonly Name = 'ReferenteAddFormComponent';
 
     @Input() id: string | number | null = null;
-    /** Id organizzazione del dominio (referente) per filtrare gli utenti. */
+    /** Organizzazione dei candidati referenti (dominio del servizio, soggetto dell'adesione, dominio). */
     @Input() idOrganizzazione: string | null = null;
     @Input() model: string = 'servizi';
 

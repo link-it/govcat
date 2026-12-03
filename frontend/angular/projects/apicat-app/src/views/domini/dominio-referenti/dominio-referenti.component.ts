@@ -28,7 +28,7 @@ import { OpenAPIService } from '@app/services/openAPI.service';
 import { UtilService } from '@app/services/utils.service';
 import { AuthenticationService } from '@app/services/authentication.service';
 import { LnkReferenteCardComponent } from '@app/components/lnk-ui/referente-card/referente-card.component';
-import { ServizioReferenteAddFormComponent } from '@app/views/servizi/servizio-workflow-wizard/servizio-referente-add-form/servizio-referente-add-form.component';
+import { ReferenteAddFormComponent } from '@app/components/referente-add-form/referente-add-form.component';
 
 import { ROTTA_MIEI_DOMINI } from '../miei-domini/miei-domini';
 
@@ -38,7 +38,7 @@ import { ROTTA_MIEI_DOMINI } from '../miei-domini/miei-domini';
   templateUrl: 'dominio-referenti.component.html',
   styleUrls: ['dominio-referenti.component.scss'],
   standalone: true,
-  imports: [CommonModule, ...COMPONENTS_IMPORTS, LnkReferenteCardComponent, ServizioReferenteAddFormComponent]
+  imports: [CommonModule, ...COMPONENTS_IMPORTS, LnkReferenteCardComponent, ReferenteAddFormComponent]
 })
 export class DominioReferentiComponent implements OnInit {
   static readonly Name = 'DominioReferentiComponent';

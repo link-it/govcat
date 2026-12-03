@@ -11,6 +11,8 @@
 	  eliminazione, referenti con la sola rimozione dei referenti tecnici.
 	Issue 488: referenti del dominio a card con aggiunta inline, come nella gestione del servizio;
 	  nuovo componente card del referente (nome, email, ruolo) usato nei wizard servizi e adesioni.
+	Issue 488: "Aggiungi referente" del wizard adesioni allineato al wizard servizi e ai referenti
+	  del dominio, con un'unica form condivisa.
 
 2026-12-02  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

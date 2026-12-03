@@ -1236,7 +1236,7 @@
           @if (openA && (isEdit || (updateMapper | mapper:canAddMapper)) && !_addReferentOpen) {
             <button type="button" class="lnk-btn lnk-btn-sm"
                     (click)="$event.stopPropagation(); addReferenteModal($event)">
-              {{ 'APP.BUTTON.AddReferent' | translate }}
+              <i class="bi bi-plus-lg" aria-hidden="true"></i><span>{{ 'APP.BUTTON.AddReferent' | translate }}</span>
             </button>
           }
           <i class="bi bi-chevron-down lnk-ref-group-chev"
@@ -1252,9 +1252,9 @@
                  -> `openInlineAddReferent()` quando wizardNewLayout). -->
             @if (_addReferentOpen) {
               <app-referente-add-form
-                class="d-block mb-2"
                 [id]="id"
-                [adesione]="adesione"
+                [idOrganizzazione]="adesione?.soggetto?.organizzazione?.id_organizzazione || null"
+                [model]="'adesioni'"
                 (saved)="onReferentAdded()"
                 (close)="closeInlineAddReferent()"
               ></app-referente-add-form>

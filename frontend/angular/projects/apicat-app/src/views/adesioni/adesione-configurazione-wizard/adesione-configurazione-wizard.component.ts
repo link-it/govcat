@@ -41,7 +41,7 @@ import { NavigationService } from '@app/services/navigation.service';
 import { UtilService } from '@app/services/utils.service';
 
 import { ModalAddReferentComponent } from './modal-add-referent/modal-add-referent.component';
-import { ReferenteAddFormComponent } from './referente-add-form/referente-add-form.component';
+import { ReferenteAddFormComponent } from '@app/components/referente-add-form/referente-add-form.component';
 import { AdesioneListaClientsComponent } from './adesione-lista-clients/adesione-lista-clients.component';
 import { AdesioneDialogMockPanelComponent } from './adesione-dialog-mock-panel/adesione-dialog-mock-panel.component';
 import { AdesioneListaErogazioniComponent } from './adesione-lista-erogazioni/adesione-lista-erogazioni.component';

@@ -40,13 +40,13 @@
       </div>
       <div class="lnk-ref-group-body">
         @if (_aggiuntaAperta) {
-          <app-servizio-referente-add-form
+          <app-referente-add-form
             [id]="id"
             [idOrganizzazione]="_idOrganizzazione"
             [model]="model"
             (saved)="onReferenteAggiunto()"
             (close)="chiudiAggiunta()"
-          ></app-servizio-referente-add-form>
+          ></app-referente-add-form>
         }
         @if (errore()) {
           <div class="gl-alert gl-alert-danger" role="alert">{{ 'APP.MESSAGE.ERROR.Default' | translate }}</div>
