@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { of } from 'rxjs';
-import { MonitorDropdwnComponent } from './monitor-dropdown.component';
+import { MonitorDropdwnComponent, senzaDivisoriIsolati } from './monitor-dropdown.component';
 
 describe('MonitorDropdwnComponent', () => {
   let component: MonitorDropdwnComponent;
@@ -215,6 +215,40 @@ describe('MonitorDropdwnComponent', () => {
     it('should not fail when ruoli_abilitati is missing', () => {
       mockAuthenticationService._getConfigModule.mockReturnValue({ abilitato: true, transazioni_abilitate: true });
       expect(() => component.ngOnInit()).not.toThrow();
+    });
+  });
+
+  describe('divisori', () => {
+    const voce = (action: string, enabled = true) => ({ type: 'menu', action, enabled });
+    const divisore = (enabled = true) => ({ type: 'divider', enabled });
+    const visibili = (voci: any[]) => voci.filter((v: any) => v.enabled).map((v: any) => v.type === 'divider' ? '|' : v.action);
+
+    it('should hide the dividers at the start, at the end and in a row', () => {
+      const voci = [divisore(), voce('a'), divisore(), voce('x', false), divisore(), voce('b'), divisore()];
+      expect(visibili(senzaDivisoriIsolati(voci))).toEqual(['a', '|', 'b']);
+    });
+
+    it('should not change the received items', () => {
+      const d = divisore();
+      senzaDivisoriIsolati([d, voce('a')]);
+      expect(d.enabled).toBe(true);
+    });
+
+    it('should not leave a lone divider above the bottom actions when the communications are disabled', () => {
+      mockConfigService.getConfiguration.mockReturnValue({ AppConfig: { Layout: { showCommunicationsMenu: false } } });
+      component = new MonitorDropdwnComponent(mockRouter, mockAuthenticationService, mockConfigService, mockApiService);
+      component.showMonitoring = false;
+      component.showManagement = false;
+      component.bottomActions = [divisore(), voce('configura')];
+      component.ngOnInit();
+      expect(visibili(component._menuActions)).toEqual(['configura']);
+      mockConfigService.getConfiguration.mockReturnValue({ AppConfig: { Layout: { showCommunicationsMenu: true } } });
+      component = new MonitorDropdwnComponent(mockRouter, mockAuthenticationService, mockConfigService, mockApiService);
+      component.showMonitoring = false;
+      component.showManagement = false;
+      component.bottomActions = [divisore(), voce('configura')];
+      component.ngOnInit();
+      expect(visibili(component._menuActions)).toEqual(['comunicazioni', '|', 'configura']);
     });
   });
 

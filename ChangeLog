@@ -13,6 +13,8 @@
 	  nuovo componente card del referente (nome, email, ruolo) usato nei wizard servizi e adesioni.
 	Issue 488: "Aggiungi referente" del wizard adesioni allineato al wizard servizi e ai referenti
 	  del dominio, con un'unica form condivisa.
+	Vetrina adesione: "Configura" ultima voce del menu tre puntini, come "Gestione" nella vetrina del
+	  servizio; il menu tre puntini non mostra più divisori isolati (in testa, in coda o doppi).
 
 2026-12-02  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

@@ -28,6 +28,29 @@ import { SEGMENTO_REGISTRO, vedeOperazioniAltrui } from '@app/views/registro-ope
 
 import { ConfigService, MenuAction } from '@linkit/components';
 
+/**
+ * Nasconde i divisori senza voci visibili sia sopra sia sotto (in testa, in coda o consecutivi):
+ * le voci arrivano da più fonti (`otherActions`, voci interne, `bottomActions`) abilitate in modo indipendente.
+ * Le voci ricevute non vengono modificate.
+ */
+export function senzaDivisoriIsolati(voci: any[]): any[] {
+  const _visibili = voci.map((voce: any) => !!voce?.enabled);
+  let _vocePrecedente = false;
+  return voci.map((voce: any, i: number) => {
+    if (!_visibili[i]) { return voce; }
+    if (voce.type !== 'divider') {
+      _vocePrecedente = true;
+      return voce;
+    }
+    const _voceSuccessiva = voci.some((altra: any, j: number) => j > i && _visibili[j] && altra.type !== 'divider');
+    if (_vocePrecedente && _voceSuccessiva) {
+      _vocePrecedente = false;
+      return voce;
+    }
+    return { ...voce, enabled: false };
+  });
+}
+
 @Component({
   selector: 'app-monitor-dropdown',
   templateUrl: './monitor-dropdown.component.html',
@@ -227,15 +250,11 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
       }),
     ];
 
-    this._menuActions = [
+    this._menuActions = senzaDivisoriIsolati([
       ...this.otherActions,
-      // new MenuAction({
-      //   type: 'divider',
-      //   enabled: this.otherActions.length
-      // }),
       ..._menuActions,
       ...this.bottomActions
-    ];
+    ]);
   }
 
   onAction(menu: any) {

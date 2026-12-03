@@ -332,7 +332,7 @@ export class AdesioneViewComponent implements OnInit {
 
   public grant: Grant | null = null;
   
-  _otherActions: MenuAction[] = [];
+  _bottomActions: MenuAction[] = [];
   
   constructor(
     private readonly router: Router,
@@ -374,7 +374,6 @@ export class AdesioneViewComponent implements OnInit {
   }
 
   public _onScrollToTop() {
-    const _curPos = this.myScroll.nativeElement.scrollTop;
     this.myScroll.nativeElement.scrollTop = 0;
   }
 
@@ -382,29 +381,26 @@ export class AdesioneViewComponent implements OnInit {
     this.router.navigate([event.url]);
   }
 
-  updateOtherAction() {
-    this._otherActions = []
+  updateBottomActions() {
+    this._bottomActions = [];
     const _statiFinali = ['pubblicato_produzione', 'pubblicato_produzione_senza_collaudo'];
     const _isStatoFinale = _statiFinali.includes(this.adesione?.stato || '');
     const _grant = this.grant?.ruoli || [];
     const _isGestore = this.authenticationService.isGestore(_grant);
     const _canSempreModificareReferenti = this.authenticationService._isDatoSempreModificabile('adesione', 'referenti', _grant);
     if (!_isStatoFinale || _isGestore || _canSempreModificareReferenti) {
-      this._otherActions = [
-          new MenuAction({
-            type: 'menu',
-            title: 'APP.ADESIONI.TITLE.Configure',
-            icon: 'gear',
-            subTitle: '',
-            action: 'configura',
-            enabled: true
-          }),
-          new MenuAction({
-            type: 'divider',
-            title: '',
-            enabled: true
-          })
-        ];
+      // Ultima voce del menu, come "Gestione" nella vetrina del servizio
+      this._bottomActions = [
+        new MenuAction({ type: 'divider', enabled: true }),
+        new MenuAction({
+          type: 'menu',
+          title: 'APP.ADESIONI.TITLE.Configure',
+          icon: 'gear',
+          subTitle: '',
+          action: 'configura',
+          enabled: true
+        })
+      ];
     }
   }
 
@@ -538,7 +534,7 @@ export class AdesioneViewComponent implements OnInit {
               this.environment = 'produzione';
             }
 
-            this.updateOtherAction();
+            this.updateBottomActions();
             
             this.loadReferents();
             this.onEnvironmentChange();
