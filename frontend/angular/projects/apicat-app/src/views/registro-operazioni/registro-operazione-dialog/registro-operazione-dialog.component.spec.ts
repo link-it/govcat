@@ -43,7 +43,12 @@ describe('RegistroOperazioneDialogComponent', () => {
         USERS: { ROLES: { gestore: 'Gestore' } },
         ROLE: { operatore_api: 'Operatore API' },
         WORKFLOW: { STATUS: { bozza: 'Bozza', archiviato: 'Archiviato', richiesto_collaudo: 'Richiesto in collaudo' } },
-        MESSAGE: { ERROR: { AUT: { '403': 'Non autorizzato' }, DOM: { '400': { SOGGETTO: { IN: { USO: 'Soggetto [{{nomeSoggetto}}] in uso nel dominio {{dominio}}' } } } } } }
+        MESSAGE: { ERROR: {
+          AUT: { '403': 'Non autorizzato' },
+          DOM: { '400': { SOGGETTO: { IN: { USO: 'Soggetto [{{nomeSoggetto}}] in uso nel dominio {{dominio}}' } } } },
+          VAL: { '400': { REQUIRED: 'Campo obbligatorio [{{campo}}] mancante' } },
+          SYS: { '500': { DEFAULT: 'Errore interno (identificativo: {{idErrore}})' } }
+        } }
       }
     });
     translate.use('it');
@@ -88,15 +93,41 @@ describe('RegistroOperazioneDialogComponent', () => {
     expect(el.querySelector('pre.ro-json')?.textContent).toContain('"nuovo"');
   });
 
-  it('should translate the error, without the parameters the log does not keep', () => {
-    expect(crea({ ...base, esito: 'ko', stato_http: 403, codice_errore: 'AUT.403' }).component._errore).toBe('Non autorizzato');
-    const inUso = crea({ ...base, esito: 'ko', stato_http: 400, codice_errore: 'DOM.400.SOGGETTO.IN.USO' });
-    expect(inUso.component._errore).toBe('Soggetto … in uso nel dominio …');
+  it('should translate the error with the parameters of the response', () => {
+    const inUso = crea({ ...base, esito: 'ko', stato_http: 400, codice_errore: 'DOM.400.SOGGETTO.IN.USO',
+      dettaglio: { errore: { errori: [{ params: { nomeSoggetto: 'ENTE_B', dominio: 'Dominio' } }] } } });
+    expect(inUso.component._errori).toEqual([{ testo: 'Soggetto [ENTE_B] in uso nel dominio Dominio', campi: '' }]);
     expect(inUso.el.textContent).toContain('DOM.400.SOGGETTO.IN.USO');
-    const npe = crea({ ...base, esito: 'ko', stato_http: 500, codice_errore: 'NullPointerException' });
-    expect(npe.component._errore).toBe('Errore interno del server');
-    expect(npe.el.textContent).toContain('NullPointerException');
-    expect(crea(base).component._errore).toBe('');
+    expect(inUso.el.querySelector('pre.ro-json')).toBeNull();
+    expect(crea({ ...base, esito: 'ko', stato_http: 400, codice_errore: 'DOM.400.SOGGETTO.IN.USO' }).component._errori[0].testo)
+      .toBe('Soggetto … in uso nel dominio …');
+    expect(crea(base).component._errori).toEqual([]);
+  });
+
+  it('should list one error per invalid field', () => {
+    const { el } = crea({ ...base, esito: 'ko', stato_http: 400, codice_errore: 'VAL.400.REQUIRED', dettaglio: { errore: { errori: [
+      { params: { campo: 'nome' }, campi: [{ nome_campo: 'nome' }] },
+      { params: { campo: 'visibilita' }, campi: [{ nome_campo: 'visibilita' }] }
+    ] } } });
+    const voci = Array.from(el.querySelectorAll('#ro-esito ~ dl li')).map((li) => (li.textContent || '').replace(/\s+/g, ' ').trim());
+    expect(voci).toEqual(['nome: Campo obbligatorio [nome] mancante', 'visibilita: Campo obbligatorio [visibilita] mancante']);
+  });
+
+  it('should show the internal error identifier and copy it', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { component, el } = crea({ ...base, esito: 'ko', stato_http: 500, codice_errore: 'SYS.500', dettaglio: { errore: { id_errore: '8f0c' } } });
+    expect(component._errori[0].testo).toBe('Errore interno (identificativo: 8f0c)');
+    expect(el.querySelector('#ro-id-errore')?.textContent).toBe('8f0c');
+    component.copiaIdErrore();
+    await Promise.resolve();
+    expect(writeText).toHaveBeenCalledWith('8f0c');
+    expect(component._copiato).toBe(true);
+  });
+
+  it('should show untranslated codes as they are', () => {
+    const npe = crea({ ...base, esito: 'ko', stato_http: 500, codice_errore: 'ClientApiException' });
+    expect(npe.component._errori[0].testo).toBe('ClientApiException');
   });
 
   it('should not show the detail section without details', () => {

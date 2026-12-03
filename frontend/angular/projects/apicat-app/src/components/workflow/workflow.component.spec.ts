@@ -144,23 +144,25 @@ describe('WorkflowComponent', () => {
       component.ngOnInit();
     };
 
-    it('should add the item only for who sees the operations of the others', () => {
+    it('should add the item of the subscription only for who sees the operations of the others', () => {
       mockAuthService.isGestore.mockReturnValue(false);
-      avvia('servizio', { id_servizio: 's1', stato: 'bozza' });
+      avvia('adesione', { id_adesione: 'a1', stato: 'bozza' });
       expect(component._registroAttivo).toBe(false);
       mockAuthService.isAmministratoreOrganizzazione.mockReturnValue(true);
-      avvia('servizio', { id_servizio: 's1', stato: 'bozza' });
+      avvia('adesione', { id_adesione: 'a1', stato: 'bozza' });
       expect(component._registroAttivo).toBe(true);
       avvia('adesione', { stato: 'bozza' });
+      expect(component._registroAttivo).toBe(false);
+      avvia('servizio', { id_servizio: 's1', stato: 'bozza' });
       expect(component._registroAttivo).toBe(false);
       mockAuthService.isAmministratoreOrganizzazione.mockReturnValue(false);
     });
 
-    it('should open the log as a child page of the service or of the subscription', () => {
+    it('should open the log as a child page of the subscription', () => {
       mockAuthService.isGestore.mockReturnValue(true);
       avvia('servizio', { id_servizio: 's1', stato: 'bozza' });
       component.apriRegistro();
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/servizi', 's1', 'registro-operazioni']);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
       avvia('adesione', { id_adesione: 'a1', stato: 'bozza' });
       mockRouter.url = '/adesioni/a1';
       component.apriRegistro();

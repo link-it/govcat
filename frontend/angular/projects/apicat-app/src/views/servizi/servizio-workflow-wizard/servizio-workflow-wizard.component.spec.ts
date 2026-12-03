@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Tools } from '@linkit/components';
 import { ServizioWorkflowWizardComponent } from './servizio-workflow-wizard.component';
 import { STEP_WIZARD_SERVIZIO_FALLBACK, STEP_WIZARD_COLLAUDO_SERVIZIO } from './servizio-wizard.config';
-import { of, throwError } from 'rxjs';
+import { EMPTY, Subject, of, throwError } from 'rxjs';
 
 describe('ServizioWorkflowWizardComponent - fase iniziale', () => {
   const build = (data: any, requestedFase: string | null = null): any => {
@@ -30,6 +30,20 @@ describe('ServizioWorkflowWizardComponent - fase iniziale', () => {
   it('should follow the current state without a requested phase', () => {
     expect(build({ stato: 'bozza', skip_collaudo: true })._selectedFase).toBe('produzione');
     expect(build({ stato: 'richiesto_collaudo' })._selectedFase).toBe('collaudo');
+  });
+});
+
+describe('ServizioWorkflowWizardComponent - ritorno dalle pagine collegate', () => {
+  it('should bring the linked pages back to the management, not to the view', () => {
+    localStorage.setItem('SERVIZI_VIEW', 'TRUE');
+    const component: any = Object.create(ServizioWorkflowWizardComponent.prototype);
+    component._verificaTrigger$ = new Subject<void>();
+    component._destroyRef = { onDestroy: () => () => {} };
+    component.translate = { onLangChange: new Subject<any>() };
+    component.route = { queryParams: of({}), params: EMPTY };
+    component.ngOnInit();
+    expect(localStorage.getItem('SERVIZI_VIEW')).toBe('FALSE');
+    localStorage.removeItem('SERVIZI_VIEW');
   });
 });
 

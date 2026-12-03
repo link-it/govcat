@@ -263,6 +263,8 @@ export class ServizioWorkflowWizardComponent implements OnInit {
     }
 
     ngOnInit() {
+        // Le pagine collegate (comunicazioni, registro, ...) aperte dalla gestione tornano alla gestione
+        localStorage.setItem('SERVIZI_VIEW', 'FALSE');
         // Una sola verifica per raffica di ricaricamenti (referenti, API, cambio stato)
         this._verificaTrigger$.pipe(
             debounceTime(300),

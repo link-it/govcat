@@ -36,7 +36,7 @@ import { LnkButtonComponent } from '@app/components/lnk-ui/button/button.compone
 
 import {
   AMBIENTI, AMBITI, ContestoRegistro, ESITI, ItemAudit, ORIGINI, TIPI_OPERAZIONE,
-  chiaveValore, descrizioneRisorsa, etichettaOperazione, filtroContesto, periodoDefault, periodoQuery, testoErrore,
+  chiaveValore, descrizioneRisorsa, etichettaOperazione, filtroContesto, messaggiErrore, periodoDefault, periodoQuery,
   registroNelMenuAmministrazione, vedeOperazioniAltrui
 } from './registro-operazioni';
 import { RegistroOperazioneDialogComponent } from './registro-operazione-dialog/registro-operazione-dialog.component';
@@ -212,12 +212,15 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
     const _id = this._idContesto;
     const _registro = { label: this._titolo, url: '', type: 'title' };
     switch (this._contesto) {
-      case 'servizio':
+      case 'servizio': {
+        // Come le altre pagine figlie: aperta dalla vetrina, il servizio riporta alla vetrina
+        const _view = (localStorage.getItem('SERVIZI_VIEW') === 'TRUE') ? '/view' : '';
         return [
           { label: 'APP.TITLE.Services', url: '/servizi', type: 'link', iconBs: 'grid-3x3-gap' },
-          { label: entita?.nome ? `${entita.nome} v. ${entita.versione}` : _id, url: `/servizi/${_id}`, type: 'link' },
+          { label: entita?.nome ? `${entita.nome} v. ${entita.versione}` : _id, url: `/servizi/${_id}${_view}`, type: 'link' },
           _registro
         ];
+      }
       case 'adesione': {
         const _sb = this.route.snapshot.data?.['serviceBreadcrumbs'];
         const _org = entita?.soggetto?.organizzazione?.nome;
@@ -345,7 +348,7 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
 
   /** Messaggio tradotto dell'errore delle operazioni fallite, mostrato nel tooltip dell'icona. */
   private _messaggioErrore(item: ItemAudit): string {
-    return (item.esito === 'ko') ? testoErrore(item.codice_errore, (k: string) => this.translate.instant(k), item.stato_http) : '';
+    return messaggiErrore(item, (k: string, p?: any) => this.translate.instant(k, p)).map((m) => m.testo).join('; ');
   }
 
   __loadMoreData() {

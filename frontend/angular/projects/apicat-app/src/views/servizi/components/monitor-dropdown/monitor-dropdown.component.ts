@@ -24,6 +24,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { AuthenticationService } from '@app/services/authentication.service';
 import { OpenAPIService } from '@app/services/openAPI.service';
 import { apiConAuditInAmbienti, auditAbilitato, MENU_AUDIT_ATTIVO } from '@app/views/servizi/transazioni/audit';
+import { SEGMENTO_REGISTRO, vedeOperazioniAltrui } from '@app/views/registro-operazioni/registro-operazioni';
 
 import { ConfigService, MenuAction } from '@linkit/components';
 
@@ -53,6 +54,8 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
   @Input() currentAction: string | null = null;
   /** Voce per tornare alla vetrina del servizio, insieme alla gestione. */
   @Input() showVetrina: boolean = false;
+  /** Voce "Registro operazioni del servizio", per chi vede anche le operazioni degli altri utenti. */
+  @Input() showRegistro: boolean = false;
 
   @Output() action: EventEmitter<any> = new EventEmitter();
 
@@ -130,6 +133,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
     const _verifiche = _monitoraggio && this._showVerifiche && this.currentAction !== 'verifiche';
     const _vociMonitoraggio = _transazioni || _statistiche || _audit || _verifiche;
     const _comunicazioni = this.showComunications && this._showCommunicationsMenuConfig && this.currentAction !== 'comunicazioni';
+    const _registro = this.showRegistro && this.currentAction !== SEGMENTO_REGISTRO && vedeOperazioniAltrui(this.authenticationService);
     const _menuActions = [
       // new MenuAction({
       //   type: 'label',
@@ -145,8 +149,16 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
         enabled: _comunicazioni
       }),
       new MenuAction({
+        type: 'menu',
+        title: 'APP.AUDIT_OPS.MENU.RegistroServizio',
+        icon: 'journal-text',
+        subTitle: '',
+        action: SEGMENTO_REGISTRO,
+        enabled: _registro
+      }),
+      new MenuAction({
         type: 'divider',
-        enabled: _comunicazioni && (_vociMonitoraggio || this.showManagement || this.returnWeb || this.showVetrina)
+        enabled: (_comunicazioni || _registro) && (_vociMonitoraggio || this.showManagement || this.returnWeb || this.showVetrina)
       }),
       new MenuAction({
         type: 'label',

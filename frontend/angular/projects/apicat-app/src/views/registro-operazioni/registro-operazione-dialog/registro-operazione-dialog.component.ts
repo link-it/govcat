@@ -26,7 +26,7 @@ import {
   CambioStato, ItemAudit, RigaPrimaDopo, RigaQuoteApi,
   altriDettagli, cambiStato, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   chiaveRuoloRisorsa, chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, operazioniPdnd,
-  righeQuoteApi, righeRateLimiting, testoErrore
+  erroreDettaglio, messaggiErrore, righeQuoteApi, righeRateLimiting
 } from '../registro-operazioni';
 
 /** Dettaglio di un'operazione del registro, in un pannello laterale. */
@@ -48,7 +48,11 @@ export class RegistroOperazioneDialogComponent implements OnInit {
 
   _operazione: string = '';
   _risorsa: string = '';
-  _errore: string = '';
+  /** Messaggi dell'errore, uno per voce della risposta, con il campo se indicato. */
+  _errori: { testo: string; campi: string }[] = [];
+  /** Identificativo dell'errore interno nel log del server (per l'assistenza). */
+  _idErrore: string | null = null;
+  _copiato: boolean = false;
   _cambiStato: CambioStato[] = [];
   _rateLimiting: RigaPrimaDopo[] = [];
   _quoteApi: RigaQuoteApi[] = [];
@@ -61,7 +65,8 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     if (!_item) { return; }
     this._operazione = etichettaOperazione(_item, (k: string) => this.translate.instant(k));
     this._risorsa = descrizioneRisorsa(_item);
-    this._errore = (_item.esito === 'ko') ? testoErrore(_item.codice_errore, (k: string) => this.translate.instant(k), _item.stato_http) : '';
+    this._errori = messaggiErrore(_item, (k: string, p?: any) => this.translate.instant(k, p));
+    this._idErrore = erroreDettaglio(_item.dettaglio).idErrore;
     const _dettaglio = _item.dettaglio || null;
     const _isBatch = _item.origine === 'batch';
     this._cambiStato = cambiStato(_dettaglio);
@@ -128,6 +133,14 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   get _linkAdesione(): string | null {
     const _id = this.item?.id_adesione;
     return (_id && this.filtroContesto?.['id_adesione'] !== _id) ? _id : null;
+  }
+
+  copiaIdErrore() {
+    if (!this._idErrore || !navigator?.clipboard) { return; }
+    navigator.clipboard.writeText(this._idErrore).then(() => {
+      this._copiato = true;
+      setTimeout(() => { this._copiato = false; }, 2000);
+    }).catch(() => {});
   }
 
   chiudi() {

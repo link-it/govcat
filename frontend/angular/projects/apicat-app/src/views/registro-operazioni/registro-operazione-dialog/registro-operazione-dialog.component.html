@@ -36,13 +36,42 @@
           <dt>{{ 'APP.AUDIT_OPS.FIELD.stato_http' | translate }}</dt>
           <dd>{{ item.stato_http }}</dd>
         }
-        @if (_errore) {
+        @if (_errori.length === 1) {
           <dt>{{ 'APP.AUDIT_OPS.FIELD.messaggio_errore' | translate }}</dt>
-          <dd>{{ _errore }}</dd>
+          <dd>
+            {{ _errori[0].testo }}
+            @if (_errori[0].campi) {
+              <div class="small text-muted">{{ 'APP.AUDIT_OPS.FIELD.campo' | translate }}: <code>{{ _errori[0].campi }}</code></div>
+            }
+          </dd>
+        } @else if (_errori.length > 1) {
+          <dt>{{ 'APP.AUDIT_OPS.FIELD.messaggio_errore' | translate }}</dt>
+          <dd>
+            <ul class="ro-elenco mb-0">
+              @for (e of _errori; track $index) {
+                <li>
+                  @if (e.campi) { <code>{{ e.campi }}</code>: }
+                  {{ e.testo }}
+                </li>
+              }
+            </ul>
+          </dd>
         }
         @if (item.codice_errore) {
           <dt>{{ 'APP.AUDIT_OPS.FIELD.codice_errore' | translate }}</dt>
           <dd><code class="text-break">{{ item.codice_errore }}</code></dd>
+        }
+        @if (_idErrore) {
+          <dt>{{ 'APP.AUDIT_OPS.FIELD.id_errore' | translate }}</dt>
+          <dd class="d-flex align-items-center gap-2">
+            <code class="text-break" id="ro-id-errore">{{ _idErrore }}</code>
+            <button type="button" class="btn btn-default btn-sm gl-button btn-icon"
+              [attr.aria-label]="'APP.BUTTON.CopyToClipboard' | translate" [title]="'APP.BUTTON.CopyToClipboard' | translate"
+              aria-describedby="ro-id-errore" (click)="copiaIdErrore()">
+              <i class="bi" [class.bi-clipboard]="!_copiato" [class.bi-clipboard-check]="_copiato" aria-hidden="true"></i>
+            </button>
+            <span class="visually-hidden" role="status">{{ _copiato ? ('APP.BUTTON.Copied' | translate) : '' }}</span>
+          </dd>
         }
       </dl>
     </section>

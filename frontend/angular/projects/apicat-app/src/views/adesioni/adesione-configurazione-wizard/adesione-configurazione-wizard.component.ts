@@ -60,7 +60,7 @@ import { servizioNonAccessibile } from '@app/views/servizi/servizio-accessibile'
 
 import { Grant, RightsEnum } from '@app/model/grant';
 import { AmbienteEnum } from '@app/model/ambienteEnum';
-import { ReferentView, Referent } from '../adesione-view/adesione-view.component';
+import { Referent } from '../adesione-view/adesione-view.component';
 
 import * as _ from 'lodash';
 import moment from 'moment/moment';
@@ -749,6 +749,8 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
     }
 
     ngOnInit() {
+        // Le pagine collegate (comunicazioni, registro, ...) aperte dalla gestione tornano alla gestione
+        localStorage.setItem('ADESIONI_VIEW', 'FALSE');
         this.route.params.subscribe(params => {
             if (params['id']) {
                 this.id = params['id'];
@@ -2100,21 +2102,6 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
                 const referents: Referent[] = response.referenti.content.map((item: any) => ({ ...item, tipo: `${item.tipo}` }));
                 const serviceReferents: Referent[] = response.referentiServizio.content.map((item: any) => ({ ...item, tipo: `${item.tipo}_servizio` }));
                 const domainReferents: Referent[] = response.referentiDominio.content.map((item: any) => ({ ...item, tipo: `${item.tipo}_dominio` }));
-
-                const reduceReferents = (acc: ReferentView[], cur: Referent) => {
-                    const index = acc.findIndex((item: ReferentView) => item.id === cur.utente.id_utente);
-                    if (index === -1) {
-                        acc.push({
-                            id: cur.utente.id_utente,
-                            email: cur.utente.email_aziendale,
-                            name: `${cur.utente.nome} ${cur.utente.cognome}`,
-                            types: [cur.tipo !== 'referente' || !cur.utente.ruolo ? cur.tipo : cur.utente.ruolo]
-                        });
-                    } else {
-                        acc[index].types.push(cur.tipo);
-                    }
-                    return acc;
-                };
 
                 const _lc = this._referentsLoadCount;
                 let _list: any = referents.map((referent: any, index: number) => {

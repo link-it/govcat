@@ -29,6 +29,7 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { ConfigService, EventsManagerService, MenuAction, EventType, Tools, COMPONENTS_IMPORTS, YesnoDialogBsComponent } from '@linkit/components';
 import { apiHasPdndProfile, isApiPdndConfigured, isSoggettoInPdndConfig, getPdndProducerIds } from '../pdnd-menu.util';
 import { soggettoMonitoraggio, soggettoServizio } from '../monitoraggio-soggetti';
+import { vedeOperazioniAltrui } from '@app/views/registro-operazioni/registro-operazioni';
 import { PdndMenuDialogComponent } from '../pdnd-menu-dialog/pdnd-menu-dialog.component';
 import { ServizioRateLimitingDialogComponent } from '../servizio-rate-limiting/servizio-rate-limiting-dialog.component';
 import { puoGestireRateLimiting } from '../rate-limiting';
@@ -1391,6 +1392,11 @@ export class ServizioViewComponent implements OnInit, OnChanges, AfterContentChe
 
     _canMonitoraggioMapper = (): boolean => {
         return this.authenticationService.canMonitoraggio(this._grant?.ruoli);
+    }
+
+    /** Il menu "tre punti" offre il registro delle operazioni del servizio anche senza le comunicazioni. */
+    get _registroVisibile(): boolean {
+        return !!this.data && vedeOperazioniAltrui(this.authenticationService);
     }
 
     _canManagementComunicazioniMapper = (): boolean => {

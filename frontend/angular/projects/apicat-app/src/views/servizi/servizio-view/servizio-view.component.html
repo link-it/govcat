@@ -64,13 +64,14 @@
             <i class="bi bi-speedometer2" aria-hidden="true"></i>
           </button>
         }
-        @if (_updateData | mapper:_canManagementComunicazioniMapper) {
+        @if ((_updateData | mapper:_canManagementComunicazioniMapper) || _registroVisibile) {
           <app-monitor-dropdown
             [service_id]="data?.id_servizio"
             [showComunications]="_updateData | mapper:_canManagementComunicazioniMapper"
             [showMonitoring]="(_updateData | mapper:_canManagementMapper) && (_updateData | mapper:_canJoinMapper) && (_updateData | mapper:_canMonitoraggioMapper)"
             [showManagement]="_updateData | mapper:_canManagementMapper"
             [returnWeb]="false"
+            [showRegistro]="true"
             (action)="onActionMonitor($event)">
           </app-monitor-dropdown>
         }

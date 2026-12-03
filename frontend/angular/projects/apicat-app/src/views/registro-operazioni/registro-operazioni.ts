@@ -194,33 +194,67 @@ export function isCodiceErrore(codice: string | null | undefined): boolean {
   return !!codice && /^[A-Z]+\.\d{3}(\.|$)/.test(codice);
 }
 
-/** Segnaposto dei messaggi: il registro non conserva i parametri dell'errore. */
+/** Traduzione con parametri (`TranslateService.instant`). */
+export type Traduci = (chiave: string, params?: Record<string, any>) => string;
+
+/** Segnaposto rimasti senza valore (righe precedenti ai parametri, parametri mancanti). */
 const SEGNAPOSTO = /\[?\{\{\s*\w+\s*\}\}\]?/g;
 
-/** Testo di una chiave di traduzione con i segnaposto al posto dei parametri; vuoto se manca. */
-function testoSenzaParametri(chiave: string, traduci: (chiave: string) => string): string {
-  const _testo = traduci(chiave);
+/** Testo di una chiave di traduzione con i parametri; i segnaposto senza valore diventano "…". Vuoto se manca. */
+function testoTradotto(chiave: string, traduci: Traduci, params?: Record<string, any>): string {
+  const _testo = traduci(chiave, params);
   if (!_testo || _testo === chiave || typeof _testo !== 'string') { return ''; }
   return _testo.replace(SEGNAPOSTO, '…');
 }
 
 /**
- * Testo dell'errore: il messaggio del codice (parametri mostrati come "…"), altrimenti il messaggio
- * generico della categoria (es. `VAL.422.DEFAULT`), altrimenti quello dello stato HTTP.
+ * Testo dell'errore con i parametri della risposta: il messaggio del codice, altrimenti il messaggio
+ * generico della categoria (es. `VAL.422.DEFAULT`), altrimenti il codice così com'è (es. il nome di
+ * una classe Java); senza codice il messaggio dello stato HTTP.
  */
-export function testoErrore(codice: string | null | undefined, traduci: (chiave: string) => string, statoHttp?: number | null): string {
+export function testoErrore(codice: string | null | undefined, traduci: Traduci, statoHttp?: number | null, params?: Record<string, any>): string {
   if (isCodiceErrore(codice)) {
     const _parti = (codice as string).split('.');
-    const _testo = testoSenzaParametri(`APP.MESSAGE.ERROR.${codice}`, traduci);
+    const _testo = testoTradotto(`APP.MESSAGE.ERROR.${codice}`, traduci, params);
     if (_testo) { return _testo; }
     for (let i = _parti.length; i >= 2; i--) {
-      const _default = testoSenzaParametri(`APP.MESSAGE.ERROR.${_parti.slice(0, i).join('.')}.DEFAULT`, traduci);
+      const _default = testoTradotto(`APP.MESSAGE.ERROR.${_parti.slice(0, i).join('.')}.DEFAULT`, traduci, params);
       if (_default) { return _default; }
     }
   }
-  if (!codice && !statoHttp) { return ''; }
-  return testoSenzaParametri(`${PREFISSO}.ERRORE_HTTP.${statoHttp}`, traduci)
-    || testoSenzaParametri(`${PREFISSO}.ERRORE_HTTP.Default`, traduci);
+  if (codice) { return codice; }
+  if (!statoHttp) { return ''; }
+  return testoTradotto(`${PREFISSO}.ERRORE_HTTP.${statoHttp}`, traduci)
+    || testoTradotto(`${PREFISSO}.ERRORE_HTTP.Default`, traduci);
+}
+
+/** Voce di `dettaglio.errore.errori` (stessa struttura di `Problem.errori` della risposta). */
+export interface VoceErrore {
+  params?: Record<string, any>;
+  campi?: { nome_campo?: string }[];
+  sottotipo?: { tipo?: string; identificativo?: string }[];
+  dato?: any;
+}
+
+/** Dati dell'errore della risposta registrati nel dettaglio (chiavi presenti solo se valorizzate). */
+export function erroreDettaglio(dettaglio: any): { idErrore: string | null; voci: VoceErrore[] } {
+  const _errore = dettaglio?.errore;
+  return {
+    idErrore: _errore?.id_errore || null,
+    voci: Array.isArray(_errore?.errori) ? _errore.errori : []
+  };
+}
+
+/** Messaggio dell'errore di una riga KO: una voce per ogni errore della risposta, con il campo se indicato. */
+export function messaggiErrore(item: Partial<ItemAudit>, traduci: Traduci): { testo: string; campi: string }[] {
+  if (item.esito !== 'ko') { return []; }
+  const { idErrore, voci } = erroreDettaglio(item.dettaglio);
+  const _idErrore = idErrore ? { idErrore } : {};
+  const _voci: VoceErrore[] = voci.length ? voci : [{}];
+  return _voci.map((voce: VoceErrore) => ({
+    testo: testoErrore(item.codice_errore, traduci, item.stato_http, { ...(voce.params || {}), ..._idErrore }),
+    campi: (voce.campi || []).map((c: any) => c?.nome_campo).filter(Boolean).join(', ')
+  }));
 }
 
 /** Periodo proposto: dagli ultimi `giorni` fino ad adesso. */
@@ -256,7 +290,7 @@ export interface RigaPrimaDopo { chiave: string; prima: any; dopo: any; }
 export interface RigaQuoteApi { chiave: string; totalePrima: any; totaleDopo: any; fruitorePrima: any; fruitoreDopo: any; }
 
 /** Chiavi del dettaglio con una resa dedicata. */
-const CHIAVI_DEDICATE = ['cambi_stato', 'rate_limiting', 'quote_api', 'operazioni_pdnd'];
+const CHIAVI_DEDICATE = ['cambi_stato', 'rate_limiting', 'quote_api', 'operazioni_pdnd', 'errore'];
 /** Chiavi del dettaglio del batch, mostrate come coppie etichetta/valore. */
 export const CHIAVI_BATCH = ['stato_precedente', 'stato', 'stato_configurazione', 'tentativo', 'messaggio'];
 

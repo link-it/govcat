@@ -370,6 +370,8 @@
 			"FIELD": {
 				"stato_http": "Stato HTTP",
 				"codice_errore": "Codice d'errore",
+				"id_errore": "Identificativo errore",
+				"campo": "Campo",
 				"messaggio_errore": "Errore",
 				"per_conto_di": "Per conto di",
 				"ruolo": "Ruolo",

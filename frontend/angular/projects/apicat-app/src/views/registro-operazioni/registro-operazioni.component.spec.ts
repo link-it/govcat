@@ -117,7 +117,7 @@ describe('RegistroOperazioniComponent', () => {
     const c = crea();
     const r = c._riga(riga({ origine: 'batch', esito: 'ko', stato_http: 500, codice_errore: 'ADE.500', tipo_risorsa: 'adesioni', id_risorsa: 'a1' }));
     expect(r.source._batch).toBe('batch');
-    expect(r.source._messaggioErrore).toBe('');
+    expect(r.source._messaggioErrore).toBe('ADE.500');
     expect(r.source._risorsa).toBe('adesioni a1');
   });
 
@@ -155,12 +155,17 @@ describe('RegistroOperazioniComponent', () => {
   };
 
   it('should filter on the service and keep the breadcrumb of the service', () => {
-    const c = avviaContesto('servizio', 's1');
+    localStorage.setItem('SERVIZI_VIEW', 'FALSE');
+    let c = avviaContesto('servizio', 's1');
     expect(apiService.getDetails).toHaveBeenCalledWith('servizi', 's1');
     expect(apiService.getList.mock.calls[0][1].params.id_servizio).toBe('s1');
     expect(c.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([
       ['APP.TITLE.Services', '/servizi'], ['Servizio v. 1', '/servizi/s1'], ['APP.AUDIT_OPS.TITLE.LeMieOperazioni', '']
     ]);
+    localStorage.setItem('SERVIZI_VIEW', 'TRUE');
+    c = avviaContesto('servizio', 's1');
+    expect(c.breadcrumbs[1].url).toBe('/servizi/s1/view');
+    localStorage.removeItem('SERVIZI_VIEW');
   });
 
   it('should keep the breadcrumb of the subscription, also inside the service', () => {

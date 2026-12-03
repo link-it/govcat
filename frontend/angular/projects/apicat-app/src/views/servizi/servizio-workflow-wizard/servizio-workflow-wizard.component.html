@@ -56,6 +56,7 @@
           [service_id]="data.id_servizio"
           [showMonitoring]="Tools.Configurazione?.servizio?.api?.transazioni && _canJoin() && (_updateData | mapper:_canMonitoraggioMapper)"
           [returnWeb]="true"
+          [showRegistro]="true"
           [otherActions]="_showExternalOtherActions ? _otherActions : []"
           (action)="onActionMonitor($event)"
         ></app-monitor-dropdown>

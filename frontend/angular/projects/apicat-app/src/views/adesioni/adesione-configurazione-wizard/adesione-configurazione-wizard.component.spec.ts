@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { of, throwError, EMPTY } from 'rxjs';
+import { of, throwError, EMPTY, Subject } from 'rxjs';
 import { AdesioneConfigurazioneWizardComponent, AccordionType } from './adesione-configurazione-wizard.component';
 import { Tools } from '@linkit/components';
 import { AmbienteEnum } from '@app/model/ambienteEnum';
@@ -88,6 +88,17 @@ describe('AdesioneConfigurazioneWizardComponent', () => {
 
   it('should be created', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should bring the linked pages back to the management, not to the view', () => {
+    localStorage.setItem('ADESIONI_VIEW', 'TRUE');
+    const c: any = component;
+    c.route = { params: EMPTY, data: of({}), queryParams: of({}) };
+    c.eventsManagerService = { on: vi.fn(), off: vi.fn() };
+    c.translate = { instant: (k: string) => k, onLangChange: new Subject<any>() };
+    c.ngOnInit();
+    expect(localStorage.getItem('ADESIONI_VIEW')).toBe('FALSE');
+    localStorage.removeItem('ADESIONI_VIEW');
   });
 
   it('should have static Name', () => {

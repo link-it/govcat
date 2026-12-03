@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import {
-  altriDettagli, cambiStato, filtroContesto, rottaRegistroContesto, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
+  altriDettagli, cambiStato, erroreDettaglio, filtroContesto, messaggiErrore, rottaRegistroContesto, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, isCodiceErrore, operazioniPdnd, periodoDefault,
   periodoQuery, registroNelMenuAmministrazione, righeQuoteApi, righeRateLimiting, testoErrore, vedeOperazioniAltrui
 } from './registro-operazioni';
@@ -65,23 +65,58 @@ describe('registro-operazioni', () => {
     expect(descrizioneRisorsa({})).toBe('');
   });
 
-  it('should translate the error codes, showing the missing parameters as an ellipsis', () => {
-    const traduci = (k: string) => ({
-      'APP.MESSAGE.ERROR.DOM.400.SOGGETTO.IN.USO': 'Impossibile togliere il soggetto [{{nomeSoggetto}}]: usato da {{numeroApi}} API',
-      'APP.MESSAGE.ERROR.AUT.403': 'Non autorizzato',
-      'APP.MESSAGE.ERROR.VAL.422.DEFAULT': 'Richiesta non valida semanticamente',
-      'APP.AUDIT_OPS.ERRORE_HTTP.500': 'Errore interno del server',
-      'APP.AUDIT_OPS.ERRORE_HTTP.Default': 'Operazione non riuscita'
-    } as any)[k] || k;
+  const interpola = (testo: string, params?: Record<string, any>) =>
+    testo.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (params && params[k] != null) ? String(params[k]) : m);
+  const traduzioni: Record<string, string> = {
+    'APP.MESSAGE.ERROR.DOM.400.SOGGETTO.IN.USO': 'Impossibile togliere il soggetto [{{nomeSoggetto}}]: usato da {{numeroApi}} API',
+    'APP.MESSAGE.ERROR.VAL.400.REQUIRED': 'Campo obbligatorio [{{campo}}] mancante',
+    'APP.MESSAGE.ERROR.SYS.500.DEFAULT': 'Errore interno del sistema (identificativo: {{idErrore}})',
+    'APP.MESSAGE.ERROR.AUT.403': 'Non autorizzato',
+    'APP.MESSAGE.ERROR.VAL.422.DEFAULT': 'Richiesta non valida semanticamente',
+    'APP.AUDIT_OPS.ERRORE_HTTP.500': 'Errore interno del server',
+    'APP.AUDIT_OPS.ERRORE_HTTP.Default': 'Operazione non riuscita'
+  };
+  const traduci = (k: string, params?: Record<string, any>) => traduzioni[k] ? interpola(traduzioni[k], params) : k;
+
+  it('should translate the error codes with the parameters of the response', () => {
     expect(isCodiceErrore('VAL.422.PROFILO.GOVWAY')).toBe(true);
     expect(isCodiceErrore('AUT.403')).toBe(true);
     expect(isCodiceErrore('NullPointerException')).toBe(false);
     expect(testoErrore('AUT.403', traduci)).toBe('Non autorizzato');
-    expect(testoErrore('DOM.400.SOGGETTO.IN.USO', traduci)).toBe('Impossibile togliere il soggetto …: usato da … API');
+    expect(testoErrore('DOM.400.SOGGETTO.IN.USO', traduci, 400, { nomeSoggetto: 'ENTE_B', numeroApi: '2' }))
+      .toBe('Impossibile togliere il soggetto [ENTE_B]: usato da 2 API');
     expect(testoErrore('VAL.422.PROFILO.NUOVO', traduci, 422)).toBe('Richiesta non valida semanticamente');
-    expect(testoErrore('NullPointerException', traduci, 500)).toBe('Errore interno del server');
-    expect(testoErrore('XYZ.418.ALTRO', traduci, 418)).toBe('Operazione non riuscita');
+    expect(testoErrore('SYS.500', traduci, 500, { idErrore: '8f0c' })).toBe('Errore interno del sistema (identificativo: 8f0c)');
+  });
+
+  it('should show the missing parameters as an ellipsis and the untranslated codes as they are', () => {
+    expect(testoErrore('DOM.400.SOGGETTO.IN.USO', traduci)).toBe('Impossibile togliere il soggetto …: usato da … API');
+    expect(testoErrore('ClientApiException', traduci, 500)).toBe('ClientApiException');
+    expect(testoErrore('XYZ.418.ALTRO', traduci, 418)).toBe('XYZ.418.ALTRO');
+    expect(testoErrore(null, traduci, 500)).toBe('Errore interno del server');
+    expect(testoErrore(null, traduci, 418)).toBe('Operazione non riuscita');
     expect(testoErrore(null, traduci, null)).toBe('');
+  });
+
+  it('should read the error of the response from the detail', () => {
+    expect(erroreDettaglio({ errore: { id_errore: 'e1', errori: [{ params: { a: 1 } }] } })).toEqual({ idErrore: 'e1', voci: [{ params: { a: 1 } }] });
+    expect(erroreDettaglio({ errore: { id_errore: 'e1' } })).toEqual({ idErrore: 'e1', voci: [] });
+    expect(erroreDettaglio(null)).toEqual({ idErrore: null, voci: [] });
+  });
+
+  it('should give one message per error of the response, with the field', () => {
+    const ko = (dettaglio: any, codice = 'VAL.400.REQUIRED', stato = 400) => ({ esito: 'ko', codice_errore: codice, stato_http: stato, dettaglio });
+    expect(messaggiErrore(ko({ errore: { errori: [
+      { params: { campo: 'nome' }, campi: [{ nome_campo: 'nome' }] },
+      { params: { campo: 'visibilita' }, campi: [{ nome_campo: 'visibilita' }] }
+    ] } }), traduci)).toEqual([
+      { testo: 'Campo obbligatorio [nome] mancante', campi: 'nome' },
+      { testo: 'Campo obbligatorio [visibilita] mancante', campi: 'visibilita' }
+    ]);
+    expect(messaggiErrore(ko({ errore: { id_errore: '8f0c' } }, 'SYS.500', 500), traduci))
+      .toEqual([{ testo: 'Errore interno del sistema (identificativo: 8f0c)', campi: '' }]);
+    expect(messaggiErrore(ko(null, 'MethodArgumentNotValidException'), traduci)).toEqual([{ testo: 'MethodArgumentNotValidException', campi: '' }]);
+    expect(messaggiErrore({ esito: 'ok', stato_http: 200 }, traduci)).toEqual([]);
   });
 
   it('should propose the last days and send whole days to the backend', () => {
@@ -130,6 +165,7 @@ describe('registro-operazioni', () => {
       expect(datiBatch(d).map((b) => b.chiave)).toEqual(['stato_precedente', 'stato', 'stato_configurazione', 'tentativo']);
       expect(altriDettagli(d, true)).toEqual({ extra: { a: 1 } });
       expect(altriDettagli({ cambi_stato: [] }, false)).toBeNull();
+      expect(altriDettagli({ errore: { id_errore: 'e1' } }, false)).toBeNull();
       expect(altriDettagli({ stato: 'x' }, false)).toEqual({ stato: 'x' });
       expect(altriDettagli(null, false)).toBeNull();
     });

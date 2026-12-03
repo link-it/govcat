@@ -370,6 +370,8 @@
 			"FIELD": {
 				"stato_http": "HTTP status",
 				"codice_errore": "Error code",
+				"id_errore": "Error identifier",
+				"campo": "Field",
 				"messaggio_errore": "Error",
 				"per_conto_di": "On behalf of",
 				"ruolo": "Role",
