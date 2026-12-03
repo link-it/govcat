@@ -1329,39 +1329,10 @@
   </section><!-- /.env (FASE 01) -->
 </ng-template>
 
-<!-- Riga referente — approval-card style del design-code.
-     Sorgente dati: `referent.source.utente` (nome, cognome,
-     email_aziendale, organizzazione.nome). Vedi getReferentName/Sub
-     /Initials nel TS per accesso robusto. -->
+<!-- Riga referente: `referent.source` = { tipo, utente, ruolo_non_valido }; i tipi `_servizio` / `_dominio`
+     sono i referenti ereditati (vedi `loadReferents`). -->
 <ng-template #newLayoutReferentRowTpl let-referent let-deletable="deletable">
-  <div class="approval-card">
-    <div class="av">{{ getReferentInitials(referent) }}</div>
-    <div class="body">
-      <div class="who">{{ getReferentName(referent) }}</div>
-      <div class="when">{{ getReferentSub(referent) }}</div>
-    </div>
-    <!-- Ruolo del referente (rev. 4.30): chip pill con il `tipo`
-         tradotto via `APP.ROLE.<tipo>` (es. `referente_servizio` ->
-         "Referente servizio"). I tipi sono assegnati in
-         `loadReferents`: `referente`/`referente_tecnico` per i
-         referenti adesione, `_servizio` / `_dominio` per gli
-         ereditati dalle entita` superiori. -->
-    @if (referent.source?.tipo) {
-      <span class="referent-role-tag">
-        {{ ('APP.ROLE.' + referent.source.tipo) | translate }}
-      </span>
-    }
-    @if (referent.source?.ruolo_non_valido) {
-      <lnk-ruolo-non-valido></lnk-ruolo-non-valido>
-    }
-    @if (deletable) {
-      <button type="button" class="lnk-btn lnk-btn-ghost lnk-btn-sm lnk-btn-icon"
-              [tooltip]="'APP.TOOLTIP.Remove' | translate" [attr.aria-label]="'APP.TOOLTIP.Remove' | translate" container="body"
-              (click)="confirmDeleteReferente(referent)">
-        <i class="bi bi-trash text-danger" aria-hidden="true"></i>
-      </button>
-    }
-  </div>
+  <lnk-referente-card [referente]="referent.source" [rimovibile]="deletable" (rimuovi)="confirmDeleteReferente(referent)"></lnk-referente-card>
 </ng-template>
 
 <!-- FASE 02/03 — env-card con timeline (sub-stepper verticale).

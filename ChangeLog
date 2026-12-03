@@ -9,6 +9,8 @@
 	Issue 488: voce "I miei domini" nel menu utente per il referente di dominio (non per
 	  l'amministratore dell'organizzazione corrente): elenco dei propri domini, modifica senza
 	  eliminazione, referenti con la sola rimozione dei referenti tecnici.
+	Issue 488: referenti del dominio a card con aggiunta inline, come nella gestione del servizio;
+	  nuovo componente card del referente (nome, email, ruolo) usato nei wizard servizi e adesioni.
 
 2026-12-02  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

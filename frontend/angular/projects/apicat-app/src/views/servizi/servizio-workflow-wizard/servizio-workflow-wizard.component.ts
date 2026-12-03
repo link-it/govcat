@@ -74,7 +74,7 @@ import {
     nomeApiDaServizio
 } from './servizio-wizard.config';
 import { LocaleNumberPipe } from '@app/pipes/locale-number.pipe';
-import { LnkRuoloNonValidoComponent } from '@app/components/lnk-ui/ruolo-non-valido/ruolo-non-valido.component';
+import { LnkReferenteCardComponent } from '@app/components/lnk-ui/referente-card/referente-card.component';
 import { motivoNonEliminabile } from '../servizio-non-eliminabile';
 import { etichettaVisibilitaServizio } from '../servizio-visibilita';
 
@@ -98,7 +98,7 @@ declare const saveAs: any;
     standalone: true,
     imports: [LocaleNumberPipe, 
         CommonModule,
-        LnkRuoloNonValidoComponent,
+        LnkReferenteCardComponent,
         RouterModule,
         ...COMPONENTS_IMPORTS,
         WorkflowComponent,
@@ -866,20 +866,6 @@ export class ServizioWorkflowWizardComponent implements OnInit {
                 Tools.showMessage(this.translate.instant('APP.MESSAGE.ERROR.NoDeleteReferent'), 'danger', true);
             }
         });
-    }
-
-    getReferentName(ref: any): string {
-        return [ref?.utente?.nome, ref?.utente?.cognome].filter(Boolean).join(' ') || (ref?.utente?.id_utente || '-');
-    }
-
-    getReferentEmail(ref: any): string {
-        return ref?.utente?.email_aziendale || ref?.utente?.email || '';
-    }
-
-    getReferentInitials(ref: any): string {
-        const n = (ref?.utente?.nome || '').charAt(0);
-        const c = (ref?.utente?.cognome || '').charAt(0);
-        return (n + c).toUpperCase() || '?';
     }
 
     // -------------------------------------------------------------------------

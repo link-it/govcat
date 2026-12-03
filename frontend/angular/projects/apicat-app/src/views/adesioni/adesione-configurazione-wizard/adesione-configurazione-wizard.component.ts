@@ -547,52 +547,6 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
     }
 
     /**
-     * Issue 254 NEW LAYOUT (rev. 4): iniziali del referente per
-     * l'avatar di `.approval-card` (es. "Jannik Sinner" -> "JS").
-     *
-     * Struttura dati (vedi `loadReferents` + `interface Referent` in
-     * `adesione-view.component.ts`):
-     *   referent = { id, source: { utente: { nome, cognome, ... }, tipo, ... } }
-     *
-     * Robusto a strutture parziali / null.
-     */
-    getReferentInitials(referent: any): string {
-        const utente = referent?.source?.utente || referent?.utente || referent?.source || referent || {};
-        const nome: string = (utente.nome || '').trim();
-        const cognome: string = (utente.cognome || '').trim();
-        const a = nome ? nome[0] : '';
-        const b = cognome ? cognome[0] : '';
-        const out = (a + b).toUpperCase();
-        if (out) { return out; }
-        // fallback: due lettere dall'email aziendale o dallo username
-        const email: string = (utente.email_aziendale || utente.email || utente.username || '').trim();
-        return email.slice(0, 2).toUpperCase();
-    }
-
-    /**
-     * Issue 254 NEW LAYOUT (rev. 4): nome completo del referente
-     * (`utente.nome utente.cognome`). Robusto a strutture parziali.
-     */
-    getReferentName(referent: any): string {
-        const utente = referent?.source?.utente || referent?.utente || referent?.source || referent || {};
-        const nome: string = (utente.nome || '').trim();
-        const cognome: string = (utente.cognome || '').trim();
-        const full = `${nome} ${cognome}`.trim();
-        return full || (utente.email_aziendale || utente.email || utente.username || '');
-    }
-
-    getReferentSub(referent: any): string {
-        const utente = referent?.source?.utente || referent?.utente || referent?.source || referent || {};
-        const orgNames = (utente?.organizzazioni || [])
-            .map((o: any) => o?.organizzazione?.nome)
-            .filter(Boolean);
-        if (orgNames.length > 0) {
-            return orgNames.join(', ');
-        }
-        return utente?.organizzazione?.nome || utente?.email_aziendale || utente?.email || '';
-    }
-
-    /**
      * Override runtime del flag `showStateBadges` passato alla step-bar.
      * Quando null si usa il default del componente (false → badge nascosti).
      */
