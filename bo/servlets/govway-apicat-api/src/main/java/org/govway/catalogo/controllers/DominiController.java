@@ -221,7 +221,7 @@ public class DominiController implements DominiApi {
 		}
 	}
 
-	public ResponseEntity<PagedModelItemDominio> listDomini(UUID idDominio, String nome, UUID idSoggetto, VisibilitaDominioEnum visibilita, Boolean deprecato, String q, Integer page, Integer size, List<String> sort) {
+	public ResponseEntity<PagedModelItemDominio> listDomini(UUID idDominio, String nome, UUID idSoggetto, VisibilitaDominioEnum visibilita, Boolean deprecato, Boolean mieiDomini, String q, Integer page, Integer size, List<String> sort) {
 		try {
 			
 			return this.service.runTransaction(() -> {
@@ -237,6 +237,14 @@ public class DominiController implements DominiApi {
 				spec.setIdDominio(Optional.ofNullable(idDominio));
 				spec.setIdSoggetto(Optional.ofNullable(idSoggetto));
 				spec.setNome(Optional.ofNullable(nome));
+
+				// Domini dell'utente di sessione come referente (non tecnico): quelli che puo` modificare
+				// e di cui puo` gestire i referenti (Issue 488)
+				if (Boolean.TRUE.equals(mieiDomini)) {
+					this.coreAuthorization.requireLogged();
+					spec.setIdReferente(Optional.of(this.coreAuthorization.getUtenteSessione().getIdUtente()));
+					spec.setTipoReferente(Optional.of(TIPO_REFERENTE.REFERENTE));
+				}
 
 				// Filtro visibilità per-organizzazione:
 				// gestore e coordinatore vedono tutti i domini (nessun filtro).
@@ -389,7 +397,7 @@ public class DominiController implements DominiApi {
 	
 				List<ReferenteDominioEntity> entityLst = this.service.getReferenteDominio(idDominio, idUtente, this.referenteAssembler.toTipoReferente(tipoReferente));
 				
-				this.authorization.authorizeReferenteScrittura(entityLst.get(0).getDominio());
+				this.authorization.authorizeRimozioneReferenti(entityLst.get(0).getDominio(), entityLst);
 	
 				this.logger.debug("Autorizzazione completata con successo");     
 	

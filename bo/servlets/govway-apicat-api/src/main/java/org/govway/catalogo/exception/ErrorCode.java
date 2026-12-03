@@ -613,6 +613,9 @@ public enum ErrorCode {
     /** Un amministratore organizzazione può operare solo sui domini il cui soggetto referente appartiene alla propria organizzazione di sessione; lo stesso vale per amministratore e operatore API che creano un servizio o ne cambiano il dominio */
     AUT_403_AMM_ORG_DOMINIO_FUORI_ORG("Dominio non appartenente all'organizzazione di sessione dell'amministratore"),
 
+    /** Il referente di un dominio, se non ne amministra l'organizzazione, può rimuovere solo i referenti tecnici del dominio (Issue 488) */
+    AUT_403_REFERENTE_DOMINIO_RIMOZIONE("Il referente del dominio può rimuovere solo i referenti tecnici"),
+
     /** Un amministratore organizzazione può approvare la richiesta cambio organizzazione solo quando è amministratore dell'organizzazione target */
     AUT_403_AMM_ORG_NOT_TARGET("L'amministratore non è target della richiesta di cambio organizzazione"),
 

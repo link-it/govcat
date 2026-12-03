@@ -1713,6 +1713,11 @@
 								"ROLE": "User [{{nomeUtente}} {{cognomeUtente}}] does not have at least the API Operator role in organization [{{orgNome}}] and cannot be its referent"
 							}
 						},
+						"REFERENTE": {
+							"DOMINIO": {
+								"RIMOZIONE": "The domain referent can only remove technical referents"
+							}
+						},
 						"RATE": {
 							"LIMITING": {
 								"RUOLI": {

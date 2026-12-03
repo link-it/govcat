@@ -2194,6 +2194,7 @@ paths:
       - $ref: "#/components/parameters/id_soggetto_query_optional"
       - $ref: "#/components/parameters/visibilita_dominio_query_optional"
       - $ref: "#/components/parameters/deprecato_query_optional"
+      - $ref: "#/components/parameters/miei_domini_query_optional"
       - $ref: "#/components/parameters/q_query_optional"
       - $ref: "#/components/parameters/page_query_optional"
       - $ref: "#/components/parameters/size_query_optional"
@@ -12990,6 +12991,13 @@ components:
         type: array
         items:
           $ref: "#/components/schemas/GenericSearchString"
+    miei_domini_query_optional:
+      name: "miei_domini"
+      in: "query"
+      description: "Se true, solo i domini di cui l'utente di sessione e` referente (non tecnico), cioe` quelli che puo` modificare e di cui puo` gestire i referenti come referente del dominio (Issue 488). Come per l'elenco senza filtro, per gli utenti diversi da gestore e coordinatore con un'organizzazione in sessione si restituiscono solo i domini di quell'organizzazione."
+      required: false
+      schema:
+        type: "boolean"
     miei_servizi_query_optional:
       name: "miei_servizi"
       in: "query"

@@ -874,7 +874,7 @@ public class DominiTest {
         ResponseEntity<Dominio> createdDominio2 = controller.createDominio(dominioCreate2);
         assertEquals(HttpStatus.OK, createdDominio2.getStatusCode());
 
-        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, null, 0, 10, null);
+        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, null, null, 0, 10, null);
 
         assertNotNull(responseList.getBody());
         assertEquals(2, responseList.getBody().getContent().size());
@@ -902,7 +902,7 @@ public class DominiTest {
         List<String> sort = new ArrayList<>();
         sort.add("nome,desc");
         
-        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, null, 0, 10, sort);
+        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, null, null, 0, 10, sort);
         
         // Verifica del successo
         assertEquals(HttpStatus.OK, responseList.getStatusCode());
@@ -938,7 +938,7 @@ public class DominiTest {
         List<String> sort = new ArrayList<>();
         sort.add("nome,asc");
         
-        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, null, 0, 10, sort);
+        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, null, null, 0, 10, sort);
         
         // Verifica del successo
         assertEquals(HttpStatus.OK, responseList.getStatusCode());
@@ -973,7 +973,7 @@ public class DominiTest {
             assertEquals(HttpStatus.OK, createdDominio1.getStatusCode());
     	}
         for(int n = 0; n < (numeroTotaleDiElementi/numeroElementiPerPagina); n++) {
-        	ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, null, n, numeroElementiPerPagina, null);
+        	ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, null, null, n, numeroElementiPerPagina, null);
             
             // Verifica del successo
             assertEquals(HttpStatus.OK, responseList.getStatusCode());
@@ -1005,7 +1005,7 @@ public class DominiTest {
         ResponseEntity<Dominio> createdDominio2 = controller.createDominio(dominioCreate2);
         assertEquals(HttpStatus.OK, createdDominio2.getStatusCode());
 
-        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, true, null, 0, 10, null);
+        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, true, null, null, 0, 10, null);
 
         assertNotNull(responseList.getBody());
         assertEquals(1, responseList.getBody().getContent().size());
@@ -1033,7 +1033,7 @@ public class DominiTest {
         
         // Tentativo di recuperare la lista di domini senza autorizzazione
         assertThrows(NotAuthorizedException.class, () -> {
-            controller.listDomini(null, null, null, null, null, null, 0, 10, null);
+            controller.listDomini(null, null, null, null, null, null, null, 0, 10, null);
         });
     }
     
@@ -1692,7 +1692,7 @@ public class DominiTest {
 
         assertEquals(HttpStatus.OK, createdDominio2.getStatusCode());
 
-        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, q, 0, 10, null);
+        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, null, q, 0, 10, null);
         
         assertNotNull(responseList.getBody());
         assertEquals(0, responseList.getBody().getContent().size());
@@ -1727,7 +1727,7 @@ public class DominiTest {
 
         assertEquals(HttpStatus.OK, createdDominio2.getStatusCode());
 
-        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, q, 0, 10, null);
+        ResponseEntity<PagedModelItemDominio> responseList = controller.listDomini(null, null, null, null, null, null, q, 0, 10, null);
 
         assertNotNull(responseList.getBody());
         assertEquals(1, responseList.getBody().getContent().size());
@@ -2045,7 +2045,7 @@ public class DominiTest {
         setOrgContext(orgX.getIdOrganizzazione(), RuoloOrganizzazione.AMMINISTRATORE_ORGANIZZAZIONE);
 
         ResponseEntity<PagedModelItemDominio> response =
-                controller.listDomini(null, null, null, null, null, null, 0, 50, null);
+                controller.listDomini(null, null, null, null, null, null, null, 0, 50, null);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         // Vede solo i due domini di X, non quello di Y
@@ -2178,20 +2178,20 @@ public class DominiTest {
     }
 
     @Test
-    public void testReferenteDominioModificaEliminaDominioForbidden() {
+    public void testReferenteDominioModificaDominioEliminaForbidden() {
         Organizzazione org = creaOrgConNome("org-refdom-nodom");
         Dominio dom = preparaDominioConReferenteAutenticato(org, "refdom-nodom", TipoReferenteEnum.REFERENTE);
         setOrgContext(org.getIdOrganizzazione(), RuoloOrganizzazione.OPERATORE_API);
 
-        DominioUpdate du = new DominioUpdate();
+        // Issue 488: il referente modifica il dominio
+        DominioUpdate du = toDominioUpdate(dom, dom.getSoggettoReferente().getIdSoggetto());
         du.setNome("dom-refdom-nodom-modificato");
-        du.setIdSoggettoReferente(dom.getSoggettoReferente().getIdSoggetto());
-        du.setVisibilita(VisibilitaDominioEnum.PUBBLICO);
+        ResponseEntity<Dominio> response = controller.updateDominio(dom.getIdDominio(), du);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("dom-refdom-nodom-modificato", response.getBody().getNome());
+        assertEquals("descrizione aggiornata", response.getBody().getDescrizione());
 
-        NotAuthorizedException exUpdate = assertThrows(NotAuthorizedException.class,
-                () -> controller.updateDominio(dom.getIdDominio(), du));
-        assertEquals("AUT.403", exUpdate.getMessage());
-
+        // ma non lo elimina
         NotAuthorizedException exDelete = assertThrows(NotAuthorizedException.class,
                 () -> controller.deleteDominio(dom.getIdDominio()));
         assertEquals("AUT.403", exDelete.getMessage());
@@ -2481,5 +2481,173 @@ public class DominiTest {
 
         BadRequestException e = assertThrows(BadRequestException.class, () -> soggettiController.deleteSoggetto(idB));
         assertEquals(ErrorCode.SOG_400_HAS_DOMAINS, e.getErrorCode());
+    }
+
+    // =========================================================================
+    // Issue 488: il referente di dominio gestisce i propri domini
+    // =========================================================================
+
+    @Test
+    public void testReferenteDominioModificaSoggettoStessaOrgSuccess() {
+        Organizzazione org = creaOrgConNome("org-488-sog");
+        Soggetto altroSog = creaSoggettoIn(org.getIdOrganizzazione(), "sog-488-sog-altro");
+        Dominio dom = preparaDominioConReferenteAutenticato(org, "488-sog", TipoReferenteEnum.REFERENTE);
+        setOrgContext(org.getIdOrganizzazione(), RuoloOrganizzazione.OPERATORE_API);
+
+        ResponseEntity<Dominio> response = controller.updateDominio(dom.getIdDominio(),
+                toDominioUpdate(dom, altroSog.getIdSoggetto()));
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(altroSog.getIdSoggetto(), response.getBody().getSoggettoReferente().getIdSoggetto());
+    }
+
+    @Test
+    public void testReferenteDominioSpostaDominioSuAltraOrgForbidden() {
+        Organizzazione org = creaOrgConNome("org-488-sposta");
+        Organizzazione altraOrg = creaOrgConNome("org-488-sposta-altra");
+        Soggetto sogAltra = creaSoggettoIn(altraOrg.getIdOrganizzazione(), "sog-488-sposta-altra");
+        Dominio dom = preparaDominioConReferenteAutenticato(org, "488-sposta", TipoReferenteEnum.REFERENTE);
+        setOrgContext(org.getIdOrganizzazione(), RuoloOrganizzazione.OPERATORE_API);
+
+        NotAuthorizedException ex = assertThrows(NotAuthorizedException.class,
+                () -> controller.updateDominio(dom.getIdDominio(), toDominioUpdate(dom, sogAltra.getIdSoggetto())));
+        assertEquals("AUT.403.AMM.ORG.DOMINIO.FUORI.ORG", ex.getMessage());
+    }
+
+    @Test
+    public void testReferenteDominioModificaContestoAltraOrgForbidden() {
+        Organizzazione org = creaOrgConNome("org-488-ctx");
+        Organizzazione altraOrg = creaOrgConNome("org-488-ctx-altra");
+        Soggetto sog = creaSoggettoIn(org.getIdOrganizzazione(), "sog-488-ctx");
+        Dominio dom = creaDominioCon(sog.getIdSoggetto(), "dom-488-ctx");
+        Utente referente = creaUtenteInOrg("ref.488.ctx", RuoloOrganizzazioneEnum.OPERATORE_API,
+                org.getIdOrganizzazione(), altraOrg.getIdOrganizzazione());
+        controller.createReferenteDominio(dom.getIdDominio(), referenteCreate(referente.getIdUtente(), TipoReferenteEnum.REFERENTE));
+
+        autenticaComeUtente("ref.488.ctx");
+        setOrgContext(altraOrg.getIdOrganizzazione(), RuoloOrganizzazione.OPERATORE_API);
+
+        NotAuthorizedException ex = assertThrows(NotAuthorizedException.class,
+                () -> controller.updateDominio(dom.getIdDominio(), toDominioUpdate(dom, sog.getIdSoggetto())));
+        assertEquals("AUT.403.AMM.ORG.DOMINIO.FUORI.ORG", ex.getMessage());
+    }
+
+    @Test
+    public void testReferenteTecnicoDominioModificaDominioForbidden() {
+        Organizzazione org = creaOrgConNome("org-488-tec");
+        Dominio dom = preparaDominioConReferenteAutenticato(org, "488-tec", TipoReferenteEnum.REFERENTE_TECNICO);
+        setOrgContext(org.getIdOrganizzazione(), RuoloOrganizzazione.OPERATORE_API);
+
+        NotAuthorizedException ex = assertThrows(NotAuthorizedException.class,
+                () -> controller.updateDominio(dom.getIdDominio(),
+                        toDominioUpdate(dom, dom.getSoggettoReferente().getIdSoggetto())));
+        assertEquals("AUT.403", ex.getMessage());
+    }
+
+    @Test
+    public void testReferenteDominioAggiungeReferenteNonLoRimuove() {
+        Organizzazione org = creaOrgConNome("org-488-ref");
+        Utente candidato = creaUtenteInOrg("ref.candidato.488.ref", RuoloOrganizzazioneEnum.OPERATORE_API, org.getIdOrganizzazione());
+        Dominio dom = preparaDominioConReferenteAutenticato(org, "488-ref", TipoReferenteEnum.REFERENTE);
+        setOrgContext(org.getIdOrganizzazione(), RuoloOrganizzazione.OPERATORE_API);
+
+        ResponseEntity<Referente> creato = controller.createReferenteDominio(dom.getIdDominio(),
+                referenteCreate(candidato.getIdUtente(), TipoReferenteEnum.REFERENTE));
+        assertEquals(HttpStatus.OK, creato.getStatusCode());
+
+        NotAuthorizedException ex = assertThrows(NotAuthorizedException.class,
+                () -> controller.deleteReferenteDominio(dom.getIdDominio(), candidato.getIdUtente(), TipoReferenteEnum.REFERENTE));
+        assertEquals(ErrorCode.AUT_403_REFERENTE_DOMINIO_RIMOZIONE, ex.getErrorCode());
+    }
+
+    @Test
+    public void testReferenteDominioRimuoveSeStessoForbidden() {
+        Organizzazione org = creaOrgConNome("org-488-self");
+        Dominio dom = preparaDominioConReferenteAutenticato(org, "488-self", TipoReferenteEnum.REFERENTE);
+        setOrgContext(org.getIdOrganizzazione(), RuoloOrganizzazione.OPERATORE_API);
+        UUID idSe = UUID.fromString(this.utenteService.findByPrincipal("ref.488-self").get().getIdUtente());
+
+        NotAuthorizedException ex = assertThrows(NotAuthorizedException.class,
+                () -> controller.deleteReferenteDominio(dom.getIdDominio(), idSe, TipoReferenteEnum.REFERENTE));
+        assertEquals(ErrorCode.AUT_403_REFERENTE_DOMINIO_RIMOZIONE, ex.getErrorCode());
+
+        // anche senza tipo, che rimuoverebbe tutte le righe dell'utente
+        NotAuthorizedException exSenzaTipo = assertThrows(NotAuthorizedException.class,
+                () -> controller.deleteReferenteDominio(dom.getIdDominio(), idSe, null));
+        assertEquals(ErrorCode.AUT_403_REFERENTE_DOMINIO_RIMOZIONE, exSenzaTipo.getErrorCode());
+    }
+
+    @Test
+    public void testReferenteDominioAmmOrgRimuoveReferentiESeStessoSuccess() {
+        Organizzazione org = creaOrgConNome("org-488-ammorg");
+        Soggetto sog = creaSoggettoIn(org.getIdOrganizzazione(), "sog-488-ammorg");
+        Dominio dom = creaDominioCon(sog.getIdSoggetto(), "dom-488-ammorg");
+        Utente altro = creaUtenteInOrg("ref.488.ammorg.altro", RuoloOrganizzazioneEnum.OPERATORE_API, org.getIdOrganizzazione());
+        Utente referenteAmmOrg = creaUtenteInOrg("ref.488.ammorg", RuoloOrganizzazioneEnum.AMMINISTRATORE_ORGANIZZAZIONE,
+                org.getIdOrganizzazione());
+        controller.createReferenteDominio(dom.getIdDominio(), referenteCreate(altro.getIdUtente(), TipoReferenteEnum.REFERENTE));
+        controller.createReferenteDominio(dom.getIdDominio(), referenteCreate(referenteAmmOrg.getIdUtente(), TipoReferenteEnum.REFERENTE));
+
+        // Referente e anche amministratore dell'organizzazione del dominio: valgono le regole dell'amministratore
+        autenticaComeUtente("ref.488.ammorg");
+        setOrgContext(org.getIdOrganizzazione(), RuoloOrganizzazione.AMMINISTRATORE_ORGANIZZAZIONE);
+
+        assertEquals(HttpStatus.OK, controller.deleteReferenteDominio(dom.getIdDominio(), altro.getIdUtente(),
+                TipoReferenteEnum.REFERENTE).getStatusCode());
+        assertEquals(HttpStatus.OK, controller.deleteReferenteDominio(dom.getIdDominio(), referenteAmmOrg.getIdUtente(),
+                TipoReferenteEnum.REFERENTE).getStatusCode());
+    }
+
+    @Test
+    public void testListDominiMieiDominiSoloReferente() {
+        Organizzazione org = creaOrgConNome("org-488-miei");
+        Soggetto sog = creaSoggettoIn(org.getIdOrganizzazione(), "sog-488-miei");
+        Dominio domReferente = creaDominioCon(sog.getIdSoggetto(), "dom-488-miei-ref");
+        Dominio domTecnico = creaDominioCon(sog.getIdSoggetto(), "dom-488-miei-tec");
+        creaDominioCon(sog.getIdSoggetto(), "dom-488-miei-altro");
+        Utente referente = creaUtenteInOrg("ref.488.miei", RuoloOrganizzazioneEnum.OPERATORE_API, org.getIdOrganizzazione());
+        // referente e anche referente tecnico dello stesso dominio: il dominio compare una sola volta
+        controller.createReferenteDominio(domReferente.getIdDominio(), referenteCreate(referente.getIdUtente(), TipoReferenteEnum.REFERENTE));
+        controller.createReferenteDominio(domReferente.getIdDominio(), referenteCreate(referente.getIdUtente(), TipoReferenteEnum.REFERENTE_TECNICO));
+        controller.createReferenteDominio(domTecnico.getIdDominio(), referenteCreate(referente.getIdUtente(), TipoReferenteEnum.REFERENTE_TECNICO));
+
+        autenticaComeUtente("ref.488.miei");
+        setOrgContext(org.getIdOrganizzazione(), RuoloOrganizzazione.OPERATORE_API);
+
+        PagedModelItemDominio miei = controller.listDomini(null, null, null, null, null, true, null, 0, 10, null).getBody();
+        assertEquals(1L, miei.getPage().getTotalElements());
+        assertEquals(List.of("dom-488-miei-ref"), miei.getContent().stream().map(ItemDominio::getNome).toList());
+
+        // senza filtro restano visibili tutti i domini dell'organizzazione di sessione
+        PagedModelItemDominio tutti = controller.listDomini(null, null, null, null, null, null, null, 0, 10, null).getBody();
+        assertEquals(3L, tutti.getPage().getTotalElements());
+    }
+
+    @Test
+    public void testListDominiMieiDominiUtenteAnonimoForbidden() {
+        this.tearDown();
+
+        NotAuthorizedException ex = assertThrows(NotAuthorizedException.class,
+                () -> controller.listDomini(null, null, null, null, null, true, null, 0, 10, null));
+        assertEquals("AUT.403", ex.getMessage());
+    }
+
+    @Test
+    public void testDominioExistsComeReferenteDominio() {
+        Organizzazione org = creaOrgConNome("org-488-exists");
+        preparaDominioConReferenteAutenticato(org, "488-exists", TipoReferenteEnum.REFERENTE);
+        setOrgContext(org.getIdOrganizzazione(), RuoloOrganizzazione.OPERATORE_API);
+
+        assertTrue(controller.dominioExists("dom-488-exists").getBody().isExists());
+    }
+
+    @Test
+    public void testDominioExistsComeReferenteTecnicoForbidden() {
+        Organizzazione org = creaOrgConNome("org-488-exists-tec");
+        preparaDominioConReferenteAutenticato(org, "488-exists-tec", TipoReferenteEnum.REFERENTE_TECNICO);
+        setOrgContext(org.getIdOrganizzazione(), RuoloOrganizzazione.OPERATORE_API);
+
+        NotAuthorizedException ex = assertThrows(NotAuthorizedException.class,
+                () -> controller.dominioExists("dom-488-exists-tec"));
+        assertEquals("AUT.403", ex.getMessage());
     }
 }

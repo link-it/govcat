@@ -29,6 +29,7 @@ import org.govway.catalogo.core.exceptions.NotFoundException;
 import org.govway.catalogo.core.orm.entity.DominioEntity;
 import org.govway.catalogo.core.orm.entity.ReferenteDominioEntity;
 import org.govway.catalogo.core.orm.entity.TIPO_REFERENTE;
+import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -76,6 +77,17 @@ public class DominioService extends AbstractService {
 
 	public Optional<DominioEntity> findByNome(String nome) {
 		return this.dominioRepo.findOne(filterByNome(nome));
+	}
+
+	/**
+	 * Indica se l'utente e` referente, del tipo indicato, di almeno un dominio dell'organizzazione.
+	 */
+	public boolean isReferenteDominioInOrganizzazione(UtenteEntity utente, TIPO_REFERENTE tipo, Long idOrganizzazione) {
+		DominioSpecification dominioFilter = new DominioSpecification();
+		dominioFilter.setIdReferente(Optional.of(utente.getIdUtente()));
+		dominioFilter.setTipoReferente(Optional.of(tipo));
+		dominioFilter.setIdOrganizzazioneSoggettoReferente(Optional.of(idOrganizzazione));
+		return this.dominioRepo.exists(dominioFilter);
 	}
 
 	private Specification<DominioEntity> filterByKey(UUID key) {
