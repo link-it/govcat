@@ -37,6 +37,7 @@ Le versioni precedenti alla 2.5.1 non sono censite.
 | Chiave | Modifica | Default | Azione all'upgrade | Riferimento |
 |---|---|---|---|---|
 | `configurazione-automatica.batch.utente_configuratore` | Semantica cambiata, Resa opzionale | nessuno (prima `lorenzo.gestore` nel file del WAR) | `Valutare`: l'autore del cambio di stato dopo la configurazione automatica ora è l'utente che ha richiesto la configurazione; la proprietà è usata solo come fallback, se questo non risulta dallo storico. Se il fallback non è valorizzato o l'utente non esiste, l'adesione va in configurazione `KO` senza invocare GovWay e si ripristina con il retry della configurazione automatica. Chi la valorizzava nel file esterno può lasciarla come fallback. | Issue 422 |
+| `db.query.timeout_secondi` | Aggiunta | `300` | `Nessuna`: timeout di ogni singola query JPA del batch; alla scadenza la query viene annullata sul database. Non conta il tempo delle chiamate a GovWay. `0` disattiva il limite. | Issue 500 |
 
 ### Proprietà API (`govcat-api.properties`)
 
@@ -47,6 +48,7 @@ Le versioni precedenti alla 2.5.1 non sono censite.
 | `audit.abilitato` | Aggiunta | `true` | `Nessuna`: abilita il registro di audit delle operazioni (tabella `audit_operazioni`, da creare con `V2.5.2__upgrade.sql` prima dell'avvio). Con `false` non si registra nulla dalle API; il batch registra comunque le configurazioni automatiche. | Issue 411 |
 | `audit.conservazione_giorni` | Aggiunta | `0` = nessuna pulizia | `Valutare`: il registro contiene dati personali; valorizzare con i giorni di conservazione decisi dall'ente per far cancellare le righe più vecchie all'applicazione. | Issue 411 |
 | `audit.pulizia.cron` / `audit.pulizia.dimensione_blocco` | Aggiunta | `0 30 3 * * *` / `1000` | `Nessuna`: pianificazione della pulizia del registro (solo con `audit.conservazione_giorni` maggiore di 0) e numero di righe cancellate per transazione. | Issue 411 |
+| `db.query.timeout_secondi` | Aggiunta | `300` | `Valutare`: timeout di ogni singola query JPA (elenchi, ricerche, conteggi); alla scadenza la query viene annullata sul database e l'API risponde con errore. Prima non c'era limite e una query continuava a girare anche dopo l'abbandono del client. Tenerlo sotto l'eventuale `statement_timeout` impostato sull'utenza del database; `0` disattiva il limite. | Issue 500 |
 
 ### Configurazione funzionale (`configurazione.json`)
 

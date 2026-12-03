@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -1980,9 +1981,14 @@ public class ServiziTest {
     }
 
     private UUID creaServizio(String nome, boolean skipCollaudo) {
+        return creaServizio(nome, skipCollaudo, null);
+    }
+
+    private UUID creaServizio(String nome, boolean skipCollaudo, List<String> tags) {
         ServizioCreate servizioCreate = CommonUtils.getServizioCreate();
         servizioCreate.setNome(nome);
         servizioCreate.setSkipCollaudo(skipCollaudo);
+        servizioCreate.setTags(tags);
         servizioCreate.setIdSoggettoErogatore(createdSoggetto.getBody().getIdSoggetto());
         servizioCreate.setIdDominio(this.idDominio);
 
@@ -3644,6 +3650,100 @@ public class ServiziTest {
 
 		assertEquals(HttpStatus.OK, response.getStatusCode());
 		assertNotNull(response.getBody());
+	}
+
+	/**
+	 * Issue 500: il filtro per profilo e` una EXISTS e non un join per profilo. Il servizio
+	 * compare una sola volta (anche nel conteggio della paginazione) quando piu` API e piu`
+	 * tipi di autenticazione soddisfano piu` profili selezionati, e la semantica resta in OR.
+	 */
+	@Test
+	void testListServiziFiltroProfiliMultipliSenzaDuplicati() {
+		this.getDominio();
+		UUID idServizioProfili = creaServizio("servizio_profili");
+		creaApiConProfili(idServizioProfili, "API_PROFILI_1", "MODI_P1", "INTERNO_HTTPS");
+		creaApiConProfili(idServizioProfili, "API_PROFILI_2", "MODI_P1", "INTERNO_HTTP_BASIC");
+		UUID idServizioP3 = creaServizio("servizio_p3");
+		creaApiConProfili(idServizioP3, "API_P3", "MODI_P3");
+		creaServizio("servizio_senza_api");
+		this.entityManager.flush();
+		this.entityManager.clear();
+
+		PagedModelItemServizio tutti = listServiziPerProfilo(List.of("MODI_P1", "MODI_P2", "INTERNO_HTTPS", "INTERNO_HTTP_BASIC"));
+		assertEquals(List.of(idServizioProfili), tutti.getContent().stream().map(ItemServizio::getIdServizio).toList());
+		assertEquals(1L, tutti.getPage().getTotalElements());
+
+		PagedModelItemServizio inOr = listServiziPerProfilo(List.of("MODI_P3", "INTERNO_HTTPS"));
+		assertEquals(Set.of(idServizioProfili, idServizioP3), inOr.getContent().stream().map(ItemServizio::getIdServizio).collect(Collectors.toSet()));
+		assertEquals(2L, inOr.getPage().getTotalElements());
+
+		assertTrue(listServiziPerProfilo(List.of("MODI_P2")).getContent().isEmpty());
+	}
+
+	/**
+	 * Issue 500: il filtro per tag (una EXISTS per tag) mantiene la semantica in AND.
+	 */
+	@Test
+	void testListServiziFiltroTagInAnd() {
+		this.getDominio();
+		UUID idServizioDueTag = creaServizio("servizio_due_tag", true, List.of("tag_a", "tag_b"));
+		UUID idServizioUnTag = creaServizio("servizio_un_tag", true, List.of("tag_a"));
+		this.entityManager.flush();
+		this.entityManager.clear();
+
+		PagedModelItemServizio entrambi = listServiziPerTag(List.of("tag_a", "tag_b"));
+		assertEquals(List.of(idServizioDueTag), entrambi.getContent().stream().map(ItemServizio::getIdServizio).toList());
+		assertEquals(1L, entrambi.getPage().getTotalElements());
+
+		PagedModelItemServizio soloA = listServiziPerTag(List.of("tag_a"));
+		assertEquals(Set.of(idServizioDueTag, idServizioUnTag), soloA.getContent().stream().map(ItemServizio::getIdServizio).collect(Collectors.toSet()));
+		assertEquals(2L, soloA.getPage().getTotalElements());
+
+		assertTrue(listServiziPerTag(List.of("tag_inesistente")).getContent().isEmpty());
+	}
+
+	/**
+	 * Issue 500: le query JPA hanno un timeout di default (db.query.timeout_secondi, 300 secondi),
+	 * cosi` il driver annulla sul database una query che non termina.
+	 */
+	@Test
+	void testQueryTimeoutDiDefault() {
+		Object timeout = this.entityManager.createQuery("select s from ServizioEntity s")
+				.getHints().get(org.hibernate.jpa.SpecHints.HINT_SPEC_QUERY_TIMEOUT);
+		assertEquals(300000, timeout);
+	}
+
+	private void creaApiConProfili(UUID idServizio, String nomeApi, String... profili) {
+		APICreate apiCreate = CommonUtils.getAPICreate();
+		apiCreate.setNome(nomeApi);
+		apiCreate.setIdServizio(idServizio);
+		apiCreate.setRuolo(RuoloAPIEnum.DOMINIO);
+		APIDatiAmbienteCreate collaudo = new APIDatiAmbienteCreate();
+		collaudo.setProtocollo(ProtocolloEnum.REST);
+		apiCreate.setConfigurazioneCollaudo(collaudo);
+		List<AuthTypeApiResource> authTypes = new ArrayList<>();
+		for(int i = 0; i < profili.length; i++) {
+			AuthTypeApiResource authType = new AuthTypeApiResource();
+			authType.setProfilo(profili[i]);
+			authType.setResources(List.of("risorsa" + i));
+			authTypes.add(authType);
+		}
+		apiCreate.setGruppiAuthType(authTypes);
+		assertEquals(HttpStatus.OK, apiController.createApi(apiCreate).getStatusCode());
+	}
+
+	private PagedModelItemServizio listServiziPerProfilo(List<String> profili) {
+		ResponseEntity<PagedModelItemServizio> response = serviziController.listServizi(
+			null, null, null, null, null, null, null, null, null, null, profili, null, null, null, null, null, null, null, null, null, null, null, null, null, 0, 10, null);
+		assertEquals(HttpStatus.OK, response.getStatusCode());
+		return response.getBody();
+	}
+
+	private PagedModelItemServizio listServiziPerTag(List<String> tags) {
+		ResponseEntity<PagedModelItemServizio> response = serviziController.listServizi(
+			null, null, null, null, null, null, null, null, null, tags, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0, 10, null);
+		assertEquals(HttpStatus.OK, response.getStatusCode());
+		return response.getBody();
 	}
 
 	@Test

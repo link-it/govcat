@@ -27,6 +27,7 @@ import java.util.UUID;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
@@ -36,11 +37,14 @@ import jakarta.persistence.criteria.Subquery;
 import org.govway.catalogo.core.orm.entity.AdesioneEntity_;
 import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.ApiEntity_;
+import org.govway.catalogo.core.orm.entity.AuthTypeEntity;
 import org.govway.catalogo.core.orm.entity.AuthTypeEntity_;
+import org.govway.catalogo.core.orm.entity.CategoriaEntity;
 import org.govway.catalogo.core.orm.entity.CategoriaEntity_;
 import org.govway.catalogo.core.orm.entity.ClasseUtenteEntity;
 import org.govway.catalogo.core.orm.entity.DominioEntity.VISIBILITA;
 import org.govway.catalogo.core.orm.entity.DominioEntity_;
+import org.govway.catalogo.core.orm.entity.GruppoEntity;
 import org.govway.catalogo.core.orm.entity.GruppoEntity_;
 import org.govway.catalogo.core.orm.entity.PackageServizioEntity_;
 import org.govway.catalogo.core.orm.entity.ReferenteAdesioneEntity_;
@@ -50,6 +54,7 @@ import org.govway.catalogo.core.orm.entity.OrganizzazioneEntity_;
 import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.govway.catalogo.core.orm.entity.ServizioEntity_;
 import org.govway.catalogo.core.orm.entity.SoggettoEntity_;
+import org.govway.catalogo.core.orm.entity.TagEntity;
 import org.govway.catalogo.core.orm.entity.TagEntity_;
 import org.govway.catalogo.core.orm.entity.TipoServizio;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
@@ -106,6 +111,12 @@ public class ServizioSpecification implements Specification<ServizioEntity> {
 		return cb.and(predLst.toArray(new Predicate[]{}));
 	}
 	
+	/*
+	 * I filtri su collezioni con piu` valori (profili, tag, categorie, gruppi) usano subquery EXISTS
+	 * e non join sulla root: un join per ogni valore moltiplica le righe di ogni servizio (prodotto
+	 * cartesiano ridotto solo dal distinct finale) e con piu` valori selezionati la query esplode
+	 * (Issue 500).
+	 */
 	protected List<Predicate> _toPredicateList(Root<ServizioEntity> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
 		List<Predicate> predLst = new ArrayList<>();
 		
@@ -187,37 +198,31 @@ public class ServizioSpecification implements Specification<ServizioEntity> {
 		
 		if(gruppoList != null) {
 			if(!gruppoList.isEmpty()) {
-				ArrayList<Predicate> preds2 = new ArrayList<>();
-				
-				for(UUID gruppo: gruppoList) {
-					preds2.add(cb.equal(root.join(ServizioEntity_.gruppi, JoinType.LEFT).get(GruppoEntity_.idGruppo), gruppo.toString()));
-				}
-				
-				predLst.add(cb.or(preds2.toArray(new Predicate[]{})));
+				Subquery<Integer> subGruppi = query.subquery(Integer.class);
+				Join<ServizioEntity, GruppoEntity> gruppoJoin = subGruppi.correlate(root).join(ServizioEntity_.gruppi);
+				subGruppi.select(cb.literal(1)).where(gruppoJoin.get(GruppoEntity_.idGruppo).in(toStringList(gruppoList)));
+				predLst.add(cb.exists(subGruppi));
 			} else {
 				predLst.add(cb.disjunction());
 			}
 		}
 		
 		if(idGruppo.isPresent()) {
-			ArrayList<Predicate> preds2 = new ArrayList<>();
-			
-			preds2.add(cb.like(root.join(ServizioEntity_.gruppi, JoinType.LEFT).get(GruppoEntity_.alberatura), "%#"+idGruppo.get()+"#%"));
-			preds2.add(cb.equal(root.join(ServizioEntity_.gruppi, JoinType.LEFT).get(GruppoEntity_.id), idGruppo.get()));
-			
-			predLst.add(cb.or(preds2.toArray(new Predicate[]{})));
-			
+			// Servizi del gruppo indicato o di un suo discendente
+			Subquery<Integer> subGruppo = query.subquery(Integer.class);
+			Join<ServizioEntity, GruppoEntity> gruppoJoin = subGruppo.correlate(root).join(ServizioEntity_.gruppi);
+			subGruppo.select(cb.literal(1)).where(cb.or(
+					cb.like(gruppoJoin.get(GruppoEntity_.alberatura), "%#"+idGruppo.get()+"#%"),
+					cb.equal(gruppoJoin.get(GruppoEntity_.id), idGruppo.get())));
+			predLst.add(cb.exists(subGruppo));
 		}
 
 		if(categorie != null) {
 			if(!categorie.isEmpty()) {
-				ArrayList<Predicate> preds2 = new ArrayList<>();
-				
-				for(UUID categoria: categorie) {
-					preds2.add(cb.equal(root.join(ServizioEntity_.categorie, JoinType.LEFT).get(CategoriaEntity_.idCategoria), categoria.toString()));				
-				}
-				
-				predLst.add(cb.or(preds2.toArray(new Predicate[]{})));
+				Subquery<Integer> subCategorie = query.subquery(Integer.class);
+				Join<ServizioEntity, CategoriaEntity> categoriaJoin = subCategorie.correlate(root).join(ServizioEntity_.categorie);
+				subCategorie.select(cb.literal(1)).where(categoriaJoin.get(CategoriaEntity_.idCategoria).in(toStringList(categorie)));
+				predLst.add(cb.exists(subCategorie));
 			} else {
 				predLst.add(cb.disjunction());
 			}
@@ -278,25 +283,23 @@ public class ServizioSpecification implements Specification<ServizioEntity> {
 		
 		if(tag != null && !tag.isEmpty()) {
 
-			ArrayList<Predicate> preds2 = new ArrayList<>();
-
+			// Il servizio deve avere tutti i tag indicati: una EXISTS per tag
 			for(String t: tag) {
-				preds2.add(cb.literal(t).in(root.join(ServizioEntity_.tags, JoinType.LEFT).get(TagEntity_.tag)));
+				Subquery<Integer> subTag = query.subquery(Integer.class);
+				Join<ServizioEntity, TagEntity> tagJoin = subTag.correlate(root).join(ServizioEntity_.tags);
+				subTag.select(cb.literal(1)).where(cb.equal(tagJoin.get(TagEntity_.tag), t));
+				predLst.add(cb.exists(subTag));
 			}
-
-			predLst.add(cb.and(preds2.toArray(new Predicate[]{})));
 
 		}
 
 		if(profilo != null && !profilo.isEmpty()) {
 
-			ArrayList<Predicate> preds2 = new ArrayList<>();
-
-			for(String p: profilo) {
-				preds2.add(cb.literal(p).in(root.join(ServizioEntity_.api, JoinType.LEFT).join(ApiEntity_.authType, JoinType.LEFT).get(AuthTypeEntity_.profilo)));
-			}
-
-			predLst.add(cb.or(preds2.toArray(new Predicate[]{})));
+			// Servizi con almeno un'API che prevede uno dei profili indicati
+			Subquery<Integer> subProfilo = query.subquery(Integer.class);
+			Join<ApiEntity, AuthTypeEntity> authTypeJoin = subProfilo.correlate(root).join(ServizioEntity_.api).join(ApiEntity_.authType);
+			subProfilo.select(cb.literal(1)).where(authTypeJoin.get(AuthTypeEntity_.profilo).in(profilo));
+			predLst.add(cb.exists(subProfilo));
 
 		}
 
@@ -423,6 +426,10 @@ public class ServizioSpecification implements Specification<ServizioEntity> {
 				ServizioSpecificationUtils.organizzazioneAderente(root, query, cb, idOrganizzazione));
 	}
 	
+	private static List<String> toStringList(List<UUID> ids) {
+		return ids.stream().map(UUID::toString).toList();
+	}
+
 	private Predicate getVisibilitaFilter(VISIBILITA visibilita, Root<ServizioEntity> root, CriteriaBuilder cb) {
 		Predicate statoServizio = cb.equal(root.get(ServizioEntity_.visibilita), visibilita); 
 		Predicate statoNull = cb.isNull(root.get(ServizioEntity_.visibilita)); 

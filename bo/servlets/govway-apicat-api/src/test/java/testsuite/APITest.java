@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -1058,6 +1059,38 @@ public class APITest {
         assertNotNull(response.getBody());
         assertEquals(1, response.getBody().getContent().size());
         assertEquals(responseApi.getBody().getNome(), response.getBody().getContent().get(0).getNome());
+    }
+
+    /**
+     * Issue 500: per un package l'elenco delle API filtra sui servizi componenti con una EXISTS e
+     * non con un join per componente: compaiono le API di tutti i componenti, ciascuna una volta.
+     */
+    @Test
+    void testListAPIPackageComponenti() {
+    	Dominio dominio = this.getDominio();
+    	Servizio componente1 = creaServizio("componente_package_1", dominio.getIdDominio(), false, null);
+    	Servizio componente2 = creaServizio("componente_package_2", dominio.getIdDominio(), false, null);
+    	Servizio esterno = creaServizio("servizio_fuori_package", dominio.getIdDominio(), false, null);
+    	UUID idApi1 = creaApi("API_COMPONENTE_1", 1, componente1).getBody().getIdApi();
+    	UUID idApi2 = creaApi("API_COMPONENTE_2", 1, componente2).getBody().getIdApi();
+    	assertEquals(HttpStatus.OK, creaApi("API_FUORI_PACKAGE", 1, esterno).getStatusCode());
+
+    	ServizioCreate packageCreate = CommonUtils.getServizioCreate();
+    	packageCreate.setNome("package_componenti");
+    	packageCreate.setPackage(true);
+    	packageCreate.setIdDominio(dominio.getIdDominio());
+    	UUID idPackage = serviziController.createServizio(packageCreate).getBody().getIdServizio();
+    	serviziController.associaComponentePackage(idPackage, componente1.getIdServizio());
+    	serviziController.associaComponentePackage(idPackage, componente2.getIdServizio());
+    	this.entityManager.flush();
+    	this.entityManager.clear();
+
+    	ResponseEntity<PagedModelItemApi> response = apiController.listAPI(idPackage, null, null, null, null, null, 0, 10, null);
+
+    	assertEquals(HttpStatus.OK, response.getStatusCode());
+    	assertEquals(Set.of(idApi1, idApi2),
+    			response.getBody().getContent().stream().map(ItemApi::getIdApi).collect(Collectors.toSet()));
+    	assertEquals(2L, response.getBody().getPage().getTotalElements());
     }
 
     @Test

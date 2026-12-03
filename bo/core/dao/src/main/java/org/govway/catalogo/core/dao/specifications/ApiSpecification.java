@@ -30,6 +30,7 @@ import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 
 import org.govway.catalogo.core.orm.entity.*;
 import org.govway.catalogo.core.orm.entity.ApiEntity.RUOLO;
@@ -94,13 +95,12 @@ public class ApiSpecification implements Specification<ApiEntity> {
 
 		if(serviziList != null) {
 			if(!serviziList.isEmpty()) {
-				ArrayList<Predicate> preds2 = new ArrayList<>();
-				
-				for(UUID servizio: serviziList) {
-					preds2.add(cb.equal(root.join(ApiEntity_.servizi).get(ServizioEntity_.idServizio), servizio.toString())); 
-				}
-				
-				predLst.add(cb.or(preds2.toArray(new Predicate[]{})));
+				// EXISTS e non un join per ogni servizio: i join multipli moltiplicano le righe (Issue 500)
+				Subquery<Integer> subServizi = query.subquery(Integer.class);
+				Join<ApiEntity, ServizioEntity> servizioJoin = subServizi.correlate(root).join(ApiEntity_.servizi);
+				subServizi.select(cb.literal(1)).where(servizioJoin.get(ServizioEntity_.idServizio)
+						.in(serviziList.stream().map(UUID::toString).toList()));
+				predLst.add(cb.exists(subServizi));
 			} else {
 				predLst.add(cb.disjunction());
 			}

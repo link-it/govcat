@@ -7,6 +7,18 @@
 	Pagine collegate al servizio e all'adesione (comunicazioni, registro, ...): aperte dalla gestione,
 	  il breadcrumb riporta alla gestione e non più alla vetrina.
 
+2026-12-03  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 500: la ricerca dei servizi filtrata per profilo con più profili selezionati generava una
+	  catena di join per ogni profilo, con un numero di righe intermedie esponenziale che in
+	  produzione ha saturato lo spazio temporaneo del database. I filtri per profilo, tag, categoria
+	  e gruppo di GET /servizi e il filtro per servizi componenti di un package di GET /api usano ora
+	  subquery EXISTS: risultati invariati (profili, categorie e gruppi in OR, tag in AND), una sola
+	  riga per servizio o API. Nuovo timeout delle query JPA nelle API e nel batch
+	  (db.query.timeout_secondi, default 300 secondi, 0 = nessun limite): alla scadenza la query
+	  viene annullata sul database invece di continuare dopo l'abbandono del client.
+
 2026-12-02  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

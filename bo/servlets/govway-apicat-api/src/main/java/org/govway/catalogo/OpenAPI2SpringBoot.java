@@ -140,6 +140,7 @@ import org.govway.catalogo.servlets.model.ConfigurazioneUrlInvocazioneAmbiente;
 import org.govway.catalogo.servlets.model.ConfigurazioneStepWizardSezione;
 import org.govway.catalogo.servlets.pdnd.client.api.impl.ApiClient;
 import org.openapitools.jackson.nullable.JsonNullableModule;
+import org.hibernate.jpa.SpecHints;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -209,6 +210,24 @@ public class OpenAPI2SpringBoot extends SpringBootServletInitializer {
 		return transactionManager;		  
 	}
 
+	/**
+	 * Timeout di default delle query JPA in secondi (Issue 500): alla scadenza il driver annulla la
+	 * query sul database, che altrimenti continuerebbe a girare anche dopo l'abbandono del client.
+	 * Vale per la singola query, non per la transazione. 0 disattiva il limite.
+	 */
+	@Value("${db.query.timeout_secondi:300}")
+	int queryTimeoutSecondi;
+
+	/**
+	 * Imposta il timeout di default delle query ({@code jakarta.persistence.query.timeout}, in
+	 * millisecondi), salvo che sia gia` configurato esplicitamente tra le {@code spring.jpa.properties}.
+	 */
+	static void applicaQueryTimeout(Properties jpaProperties, int timeoutSecondi) {
+		if(timeoutSecondi > 0) {
+			jpaProperties.putIfAbsent(SpecHints.HINT_SPEC_QUERY_TIMEOUT, timeoutSecondi * 1000);
+		}
+	}
+
 	@Bean(name ="entityManagerFactory") 
 	public LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) throws NamingException {
 
@@ -222,6 +241,7 @@ public class OpenAPI2SpringBoot extends SpringBootServletInitializer {
 		entityManagerFactoryBean.setPackagesToScan(OrganizzazioneEntity.class.getPackage().getName());
 		
 		Properties jpaProperties = jpaProperties();
+		applicaQueryTimeout(jpaProperties, this.queryTimeoutSecondi);
 		entityManagerFactoryBean.setJpaProperties(jpaProperties);
 
 		return entityManagerFactoryBean;
