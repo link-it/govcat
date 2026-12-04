@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Tools } from '@linkit/components';
 import { ServizioWorkflowWizardComponent } from './servizio-workflow-wizard.component';
-import { STEP_WIZARD_SERVIZIO_FALLBACK, STEP_WIZARD_COLLAUDO_SERVIZIO } from './servizio-wizard.config';
+import { STEP_WIZARD_SERVIZIO_FALLBACK, STEP_WIZARD_COLLAUDO_SERVIZIO, STEP_WIZARD_PRODUZIONE_SERVIZIO } from './servizio-wizard.config';
 import { EMPTY, Subject, of, throwError } from 'rxjs';
 
 describe('ServizioWorkflowWizardComponent - fase iniziale', () => {
@@ -136,5 +136,61 @@ describe('ServizioWorkflowWizardComponent - quote nella riga API (Issue #402)', 
     expect(component.apiRateLimiting({ id_api: 'a2' })).toEqual([]);
     component._selectedFase = 'produzione';
     expect(component.apiRateLimiting({ id_api: 'a1' })).toEqual([]);
+  });
+});
+
+describe('ServizioWorkflowWizardComponent - errore di cambio stato (Issue 501)', () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
+
+  const build = (fase: string, transizione: string | null): any => {
+    const component: any = Object.create(ServizioWorkflowWizardComponent.prototype);
+    component.stepWizard = STEP_WIZARD_SERVIZIO_FALLBACK;
+    component.stepWizardCollaudo = STEP_WIZARD_COLLAUDO_SERVIZIO;
+    component.stepWizardProduzione = STEP_WIZARD_PRODUZIONE_SERVIZIO;
+    component.data = { stato: 'pubblicato_collaudo' };
+    component._selectedFase = fase;
+    component._cdr = { detectChanges: vi.fn() };
+    component._transizionePrincipale = () => (transizione ? { nome: transizione } : null);
+    component.selectFase = vi.fn((code: string) => { component._selectedFase = code; });
+    return component;
+  };
+  const erroreVisibileIn = (component: any, fasi: string[]) => {
+    const el = { scrollIntoView: vi.fn() };
+    vi.spyOn(document, 'getElementById').mockImplementation(() => (fasi.includes(component._selectedFase) ? el as any : null));
+    return el;
+  };
+
+  it('should stay on the phase showing the status buttons', () => {
+    vi.useFakeTimers();
+    const component = build('produzione', 'richiesto_produzione');
+    const el = erroreVisibileIn(component, ['produzione']);
+    component._showStatusError();
+    vi.runAllTimers();
+    expect(component._selectedFase).toBe('produzione');
+    expect(component.selectFase).not.toHaveBeenCalled();
+    expect(component._errorFromStatus).toBe(true);
+    expect(el.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('should go to the phase of the transition, not to the phase closed by the current state', () => {
+    const component = build('info_generali', 'richiesto_produzione');
+    erroreVisibileIn(component, ['produzione']);
+    component._showStatusError();
+    expect(component.selectFase).toHaveBeenCalledWith('produzione');
+    expect(component._selectedFase).toBe('produzione');
+    expect(component._errorFromStatus).toBe(true);
+  });
+
+  it('should leave the error on top of the wizard without status buttons', () => {
+    const component = build('info_generali', null);
+    erroreVisibileIn(component, []);
+    component._showStatusError();
+    expect(component._selectedFase).toBe('collaudo');
+    expect(component._errorFromStatus).toBe(false);
+  });
+
+  it('should map the transition to its phase', () => {
+    expect(build('info_generali', 'richiesto_produzione')._faseDellaTransizione()).toBe('produzione');
+    expect(build('info_generali', 'richiesto_collaudo')._faseDellaTransizione()).toBe('collaudo');
   });
 });

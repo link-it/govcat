@@ -1549,17 +1549,28 @@ export class ServizioWorkflowWizardComponent implements OnInit {
         if (this._erroreCambioStato) { this.__resetError(); }
     }
 
-    /** Porta l'utente sulla fase corrente e sull'errore sotto i pulsanti di cambio stato;
-     *  se i pulsanti non sono visibili l'errore resta in testa al wizard. */
+    /** Porta l'utente sull'errore sotto i pulsanti di cambio stato: resta sulla fase visualizzata se li mostra,
+     *  altrimenti (azione dalla testata) va sulla fase della transizione; senza pulsanti l'errore resta in testa al wizard.
+     *  La fase dello stato corrente non basta: `pubblicato_collaudo` chiude il Collaudo ma i pulsanti sono in Produzione. */
     private _showStatusError() {
         this._errorFromStatus = true;
-        this._initSelectedFase();
         this._cdr.detectChanges();
-        const el = document.getElementById('service-status-error');
+        let el = document.getElementById('service-status-error');
+        if (!el) {
+            const _fase = this._faseDellaTransizione();
+            if (_fase) {
+                this.selectFase(_fase);
+            } else {
+                this._initSelectedFase();
+            }
+            this._cdr.detectChanges();
+            el = document.getElementById('service-status-error');
+        }
         if (!el) {
             this._errorFromStatus = false;
             return;
         }
-        setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        const _el = el;
+        setTimeout(() => _el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     }
 }
