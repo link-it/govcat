@@ -1,3 +1,11 @@
+2026-12-04  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Fix vulnerabilità dipendenze FE: overrides aggiornati a tar 8.1.2 (tra cui GHSA-ph3c-p786-j4rp),
+	  minimatch 11.0.10, glob 14.0.7, dompurify 3.5.1; nuovi override di cross-spawn 7.1.2 e
+	  terser 5.51.4. DOMPurify 3.4.17 incorporato in swagger-ui-dist ancora da aggiornare (nessuna
+	  release di swagger-ui con la versione corretta).
+
 2026-12-03  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]
