@@ -1645,7 +1645,7 @@
 				"termini_ricerca": "Additional terms (synonyms, acronyms) separated by commas, e.g. «registry, ANPR»: they improve service search and do not appear on the service page.",
 				"fruizione": "The service is provided as an intermediary by an entity of your organization: the entity and the providing subject must be specified.",
 				"fruizione_interna": "The service is implemented within your organization.",
-				"fruizione_esterna": "The service is implemented by an external organization. Your organization makes it available to its subscribers, acting as an intermediary.",
+				"fruizione_esterna": "The service is implemented by an organization external to the entity that makes it available to its subscribers, acting as an intermediary.",
 				"package": "Groups several services (components) into a single service to subscribe to; a package has no APIs of its own.",
 				"skip_collaudo": "The service goes straight to production: the testing phase is skipped.",
 				"adesione_disabilitata": "The service remains visible in the catalog but subscriptions cannot be requested.",
