@@ -1150,6 +1150,7 @@ export class AuthenticationService {
    * sessione operatore API o amministratore e presente tra i referenti con `tipo = referente`.
    */
   canEditDominioReferente(dominio: any, referenti: any[] = []): boolean {
+    if (this.isSolaLettura()) { return false; }
     const idOrgDominio = dominio?.soggetto_referente?.organizzazione?.id_organizzazione;
     const idOrgSessione = this.getCurrentOrganization()?.id_organizzazione;
     if (!idOrgDominio || idOrgDominio !== idOrgSessione) { return false; }
@@ -1164,7 +1165,9 @@ export class AuthenticationService {
    * in sessione rimuovono chiunque; il referente solo i referenti tecnici (mai i referenti, sé stesso compreso).
    */
   canRemoveReferenteDominio(dominio: any, referenti: any[] = [], riga: any): boolean {
-    if (this.isGestore() || this.isCoordinatore()) { return true; }
+    if (this.isGestore()) { return true; }
+    if (this.isSolaLettura()) { return false; }
+    if (this.isCoordinatore()) { return true; }
     const idOrgDominio = dominio?.soggetto_referente?.organizzazione?.id_organizzazione;
     const idOrgSessione = this.getCurrentOrganization()?.id_organizzazione;
     if (!idOrgDominio || idOrgDominio !== idOrgSessione) { return false; }

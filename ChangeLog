@@ -64,6 +64,8 @@
 	  release di swagger-ui con la versione corretta).
 	Issue 501: wizard servizi, dopo un errore di cambio stato resta sulla fase con i pulsanti (es.
 	  Produzione per un servizio pubblicato in collaudo) invece di tornare al Collaudo.
+	Issue 477: sola lettura applicata anche a "I miei domini" (modifica del dominio e rimozione dei
+	  referenti); il referente consulta dominio e referenti senza comandi di modifica.
 
 2026-12-03  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

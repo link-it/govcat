@@ -18,8 +18,7 @@
  */
 import { AfterContentChecked, AfterViewInit, Component, HostListener, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
-import { AbstractControl, FormControl, FormGroup, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
-import { HttpParams } from '@angular/common/http';
+import { AbstractControl, FormControl, FormGroup, UntypedFormGroup, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -356,7 +355,6 @@ export class TaxonomyCategoriesComponent implements OnInit, AfterViewInit, After
   }
 
   _editCategoria(data: any = null) {
-    let _open: boolean = true;
     const _data: any = data || null;
     this._editCurrent = _data;
     this._isNew = (this._editCurrent === null);
@@ -373,7 +371,6 @@ export class TaxonomyCategoriesComponent implements OnInit, AfterViewInit, After
         (error: any) => {
           this._error = true;
           this._errorMsg = this.utils.GetErrorMsg(error);
-          _open = false;
           Tools.showMessage(this._errorMsg, 'danger', true);
         }
       );
@@ -414,8 +411,6 @@ export class TaxonomyCategoriesComponent implements OnInit, AfterViewInit, After
   }
 
   _prepareBodyCategoria(body: any) {
-    let _immagine: any = {};
-
     // if (body.immagine && body.immagine.uuid) {
     //   _immagine.tipo_documento = 'uuid';
     //   _immagine.uuid = body.immagine.uuid;

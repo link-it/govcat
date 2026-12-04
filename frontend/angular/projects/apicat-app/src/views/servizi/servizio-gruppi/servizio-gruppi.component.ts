@@ -18,11 +18,11 @@
  */
 import { AfterContentChecked, Component, HostListener, OnInit, ViewChild } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
-import { AbstractControl, FormControl, FormGroup, UntypedFormControl, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 
 import { ConfigService, Tools, SearchBarFormComponent, FieldClass, YesnoDialogBsComponent, COMPONENTS_IMPORTS } from '@linkit/components';
 import { OpenAPIService } from '@app/services/openAPI.service';
@@ -496,7 +496,6 @@ export class ServizioGruppiComponent implements OnInit, AfterContentChecked {
     });
     this.modalChoiceRef.content.onClose.subscribe(
       (result: any) => {
-        const _id_gruppo = result[0].id_gruppo;
         this.apiService.postElementRelated(this.model, this.id, `gruppi/${result[0].id_gruppo}`, {}).subscribe(
           (response) => {
             this._loadServizioGruppi();

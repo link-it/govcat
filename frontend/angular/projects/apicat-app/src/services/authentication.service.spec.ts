@@ -1872,6 +1872,24 @@ describe('AuthenticationService', () => {
         setUser('u', orgSoloAderente, null, 'coordinatore');
         expect(service.canRemoveReferenteDominio(dominio, [], rigaReferente)).toBe(true);
       });
+
+      it('should allow no change in read-only mode, except to the gestore', () => {
+        const _configurazione = Tools.Configurazione;
+        Tools.Configurazione = { generale: { sola_lettura: true } };
+        try {
+          setUser('ref', orgSoloReferente, RuoloOrganizzazioneEnum.OperatoreApi);
+          expect(service.canEditDominioReferente(dominio, referenti)).toBe(false);
+          expect(service.canRemoveReferenteDominio(dominio, referenti, rigaTecnico)).toBe(false);
+          setUser('ref', orgSoloReferente, RuoloOrganizzazioneEnum.AmministratoreOrganizzazione);
+          expect(service.canRemoveReferenteDominio(dominio, referenti, rigaReferente)).toBe(false);
+          setUser('u', orgSoloAderente, null, 'coordinatore');
+          expect(service.canRemoveReferenteDominio(dominio, [], rigaReferente)).toBe(false);
+          setUser('u', orgSoloAderente, null, 'gestore');
+          expect(service.canRemoveReferenteDominio(dominio, [], rigaReferente)).toBe(true);
+        } finally {
+          Tools.Configurazione = _configurazione;
+        }
+      });
     });
 
     describe('ruoli del profilo e "I miei domini"', () => {

@@ -941,6 +941,7 @@ describe('DominioDetailsComponent', () => {
       auth.hasPermission = vi.fn().mockReturnValue(false);
       auth.getCurrentOrganizationRole = vi.fn().mockReturnValue('operatore_api');
       auth.canEditDominioReferente = vi.fn().mockReturnValue(true);
+      auth.isSolaLettura = vi.fn().mockReturnValue(false);
       mockRoute.snapshot.data = { fromReferente: true };
     });
 
@@ -959,6 +960,14 @@ describe('DominioDetailsComponent', () => {
       expect(component._canDeleteDominio).toBe(false);
       auth.canEditDominioReferente.mockReturnValue(false);
       expect(component._canEditDominio).toBe(false);
+    });
+
+    it('should let the referent only read the domain and its referents in read-only mode', () => {
+      auth.isSolaLettura.mockReturnValue(true);
+      component._fromReferente = true;
+      expect(component._canEditDominio).toBe(false);
+      expect(auth.canEditDominioReferente).not.toHaveBeenCalled();
+      expect(component._canVedereReferenti).toBe(true);
     });
 
     it('should not give the referent rights outside "I miei domini"', () => {

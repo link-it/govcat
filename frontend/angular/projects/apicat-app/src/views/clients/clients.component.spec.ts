@@ -7,9 +7,7 @@ describe('ClientsComponent', () => {
   let component: ClientsComponent;
   let savedConfigurazione: any;
 
-  const mockRoute = { snapshot: { data: {} } } as any;
   const mockRouter = { navigate: vi.fn() } as any;
-  const mockTranslate = { instant: vi.fn((k: string) => k) } as any;
   const mockConfigService = {
     getConfiguration: vi.fn().mockReturnValue({ AppConfig: {} }),
     getConfig: vi.fn().mockReturnValue(of({})),

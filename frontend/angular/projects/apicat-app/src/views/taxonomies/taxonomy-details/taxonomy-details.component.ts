@@ -21,7 +21,7 @@ import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { AbstractControl, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 
 import { TranslateService } from '@ngx-translate/core';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { COMPONENTS_IMPORTS, ConfigService, Tools, EventsManagerService } from '@linkit/components';
 import { OpenAPIService } from '@app/services/openAPI.service';

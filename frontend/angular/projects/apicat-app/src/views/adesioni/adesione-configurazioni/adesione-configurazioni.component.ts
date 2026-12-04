@@ -983,7 +983,6 @@ export class AdesioneConfigurazioniComponent implements OnInit, AfterContentChec
 
         const _body:any = {...body};
         const _payload:any = {};
-        const auth_type: any = this._auth_type || null;
 
         const _tipoCert: any = this._editFormGroupClients.getRawValue().tipo_certificato;
         const _tipoCertFirma: any = this._editFormGroupClients.getRawValue().tipo_certificato_firma;
