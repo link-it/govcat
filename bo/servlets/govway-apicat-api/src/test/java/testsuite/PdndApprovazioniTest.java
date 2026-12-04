@@ -22,6 +22,7 @@ package testsuite;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,6 +45,8 @@ import org.govway.catalogo.servlets.pdnd.model.Agreement;
 import org.govway.catalogo.servlets.pdnd.model.AgreementRejection;
 import org.govway.catalogo.servlets.pdnd.model.AgreementState;
 import org.govway.catalogo.servlets.pdnd.model.AmbienteEnum;
+import org.govway.catalogo.servlets.pdnd.model.Attribute;
+import org.govway.catalogo.servlets.pdnd.model.AttributeSeed;
 import org.govway.catalogo.servlets.pdnd.model.Purpose;
 import org.govway.catalogo.servlets.pdnd.model.PurposeState;
 import org.junit.jupiter.api.AfterEach;
@@ -86,6 +89,9 @@ public class PdndApprovazioniTest {
     private static final String UTENTE_GESTORE = "gestore";
     private static final UUID AGREEMENT_ID = UUID.fromString("55555555-5555-5555-5555-555555555555");
     private static final UUID PURPOSE_ID = UUID.fromString("66666666-6666-6666-6666-666666666666");
+    private static final String ORIGIN = "IPA";
+    private static final String EXTERNAL_ID = "c_x000";
+    private static final String CODICE_ATTRIBUTO = "attr-certificato";
 
     @Mock
     private SecurityContext securityContext;
@@ -324,6 +330,54 @@ public class PdndApprovazioniTest {
 
         verify(this.client, never()).approveAgreement(AGREEMENT_ID);
         verify(this.client, never()).approvePurpose(PURPOSE_ID);
+    }
+
+    @Test
+    public void attributiCertificatiSenzaRuoloPdndNonConsentiti() {
+        // l'utente gestore dei test non ha ruolo PDND: anche il gestore e' escluso
+        AttributeSeed seed = attributoCertificato();
+
+        assertEquals("AUT.403.RUOLO.PDND", assertThrows(NotAuthorizedException.class,
+                () -> this.controller.createCertifiedAttribute(AmbienteEnum.COLLAUDO, seed)).getMessage());
+        assertEquals("AUT.403.RUOLO.PDND", assertThrows(NotAuthorizedException.class,
+                () -> this.controller.upsertTenant(AmbienteEnum.COLLAUDO, ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)).getMessage());
+        assertEquals("AUT.403.RUOLO.PDND", assertThrows(NotAuthorizedException.class,
+                () -> this.controller.revokeTenantAttribute(AmbienteEnum.PRODUZIONE, ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)).getMessage());
+
+        verify(this.client, never()).createCertifiedAttribute(any());
+        verify(this.client, never()).upsertTenant(any(), any(), any());
+        verify(this.client, never()).revokeTenantAttribute(any(), any(), any());
+    }
+
+    @Test
+    public void attributiCertificatiConRuoloPdndAdmin() {
+        autenticaUtenteConRuoloPdndAdmin("pdnd.admin.attributi");
+
+        AttributeSeed seed = attributoCertificato();
+        Attribute creato = new Attribute();
+        creato.setName(seed.getName());
+        when(this.client.createCertifiedAttribute(seed)).thenReturn(ResponseEntity.ok(creato));
+        when(this.client.upsertTenant(ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)).thenReturn(ResponseEntity.ok().build());
+        when(this.client.revokeTenantAttribute(ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)).thenReturn(ResponseEntity.ok().build());
+
+        assertEquals(seed.getName(),
+                this.controller.createCertifiedAttribute(AmbienteEnum.COLLAUDO, seed).getBody().getName());
+        assertEquals(200, this.controller.upsertTenant(AmbienteEnum.COLLAUDO, ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)
+                .getStatusCode().value());
+        assertEquals(200, this.controller.revokeTenantAttribute(AmbienteEnum.PRODUZIONE, ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)
+                .getStatusCode().value());
+
+        verify(this.client).createCertifiedAttribute(seed);
+        verify(this.client).upsertTenant(ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO);
+        verify(this.client).revokeTenantAttribute(ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO);
+    }
+
+    private AttributeSeed attributoCertificato() {
+        AttributeSeed seed = new AttributeSeed();
+        seed.setCode(CODICE_ATTRIBUTO);
+        seed.setName("Attributo di prova");
+        seed.setDescription("Attributo certificato usato nei test di autorizzazione");
+        return seed;
     }
 
     /**

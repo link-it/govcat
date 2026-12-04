@@ -35,6 +35,12 @@
 	  riga per servizio o API. Nuovo timeout delle query JPA nelle API e nel batch
 	  (db.query.timeout_secondi, default 300 secondi, 0 = nessun limite): alla scadenza la query
 	  viene annullata sul database invece di continuare dopo l'abbandono del client.
+	Issue 499: le operazioni sugli attributi certificati dell'API /pdnd/v1 (creazione
+	  dell'attributo, assegnazione e revoca a un ente) erano eseguibili da qualsiasi utente
+	  autenticato con le credenziali del catalogo; richiedono ora il ruolo PDND amministratore,
+	  come le altre scritture verso la PDND (403 AUT.403.RUOLO.PDND). Con l'API PDND v1, dove il
+	  ruolo non è assegnabile, le tre operazioni non sono più disponibili: non sono usate dalla
+	  console né dal batch.
 
 2026-12-02  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

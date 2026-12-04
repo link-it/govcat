@@ -146,9 +146,15 @@ public class PDNDController implements CatalogApi, ConfigurazioneApi, org.govway
 			return this.getClientProduzione().getStatus();
 	}
 
+	/**
+	 * Operazione di scrittura verso la PDND: consentita ai soli utenti con ruolo PDND
+	 * amministratore.
+	 */
 	@Override
 	public ResponseEntity<Attribute> createCertifiedAttribute(AmbienteEnum ambiente,
 			AttributeSeed attributeSeed) {
+		this.coreAuthorization.requireRuoloPdndAdmin();
+
 		if (ambiente.getValue().equals(collaudo))
 
 			return this.getClientCollaudo().createCertifiedAttribute(attributeSeed);
@@ -434,9 +440,15 @@ public class PDNDController implements CatalogApi, ConfigurazioneApi, org.govway
 			return this.getClientProduzione().getPurpose(purposeId);
 	}
 
+	/**
+	 * Operazione di scrittura verso la PDND: consentita ai soli utenti con ruolo PDND
+	 * amministratore.
+	 */
 	@Override
 	public ResponseEntity<Void> revokeTenantAttribute(AmbienteEnum ambiente, String origin, String externalId,
 			String code) {
+		this.coreAuthorization.requireRuoloPdndAdmin();
+
 		if (ambiente.getValue().equals(collaudo))
 
 			return this.getClientCollaudo().revokeTenantAttribute(origin, externalId, code);
@@ -445,8 +457,14 @@ public class PDNDController implements CatalogApi, ConfigurazioneApi, org.govway
 
 	}
 
+	/**
+	 * Operazione di scrittura verso la PDND: consentita ai soli utenti con ruolo PDND
+	 * amministratore.
+	 */
 	@Override
 	public ResponseEntity<Void> upsertTenant(AmbienteEnum ambiente, String origin, String externalId, String code) {
+		this.coreAuthorization.requireRuoloPdndAdmin();
+
 		if (ambiente.getValue().equals(collaudo))
 
 			return this.getClientCollaudo().upsertTenant(origin, externalId, code);
