@@ -60,7 +60,7 @@ import { WizardSubstepperComponent } from '@app/components/wizard/wizard-substep
 import { chiavePrefissoRifiuto, WizardRifiuto, WizardRifiutoFormComponent } from '@app/components/wizard/wizard-rifiuto-form/wizard-rifiuto-form.component';
 import { StepWizardItem } from '@app/components/wizard/wizard-step-bar/wizard-step-bar.component';
 import { ServizioInfoFormComponent } from './servizio-info-form/servizio-info-form.component';
-import { ServizioReferenteAddFormComponent } from './servizio-referente-add-form/servizio-referente-add-form.component';
+import { ReferenteAddFormComponent } from '@app/components/referente-add-form/referente-add-form.component';
 import { RATE_LIMITING_PERIODI, RATE_LIMITING_PERIODO_LABEL, RateLimiting, RateLimitingPeriodo, rateLimitingApplicabile } from '../rate-limiting';
 import { RATE_LIMITING_MOCK_API, quoteMock, rateLimitingMockAttivo } from '../rate-limiting.mock';
 import { ServizioApiDetailsComponent } from '@app/views/servizi/servizio-api-details/servizio-api-details.component';
@@ -74,7 +74,7 @@ import {
     nomeApiDaServizio
 } from './servizio-wizard.config';
 import { LocaleNumberPipe } from '@app/pipes/locale-number.pipe';
-import { LnkRuoloNonValidoComponent } from '@app/components/lnk-ui/ruolo-non-valido/ruolo-non-valido.component';
+import { LnkReferenteCardComponent } from '@app/components/lnk-ui/referente-card/referente-card.component';
 import { motivoNonEliminabile } from '../servizio-non-eliminabile';
 import { etichettaVisibilitaServizio } from '../servizio-visibilita';
 
@@ -98,7 +98,7 @@ declare const saveAs: any;
     standalone: true,
     imports: [LocaleNumberPipe, 
         CommonModule,
-        LnkRuoloNonValidoComponent,
+        LnkReferenteCardComponent,
         RouterModule,
         ...COMPONENTS_IMPORTS,
         WorkflowComponent,
@@ -107,7 +107,7 @@ declare const saveAs: any;
         WizardSubstepperComponent,
         WizardRifiutoFormComponent,
         ServizioInfoFormComponent,
-        ServizioReferenteAddFormComponent,
+        ReferenteAddFormComponent,
         ServizioAllegatoAddFormComponent,
         LnkButtonComponent,
         ServizioApiDetailsComponent,
@@ -866,20 +866,6 @@ export class ServizioWorkflowWizardComponent implements OnInit {
                 Tools.showMessage(this.translate.instant('APP.MESSAGE.ERROR.NoDeleteReferent'), 'danger', true);
             }
         });
-    }
-
-    getReferentName(ref: any): string {
-        return [ref?.utente?.nome, ref?.utente?.cognome].filter(Boolean).join(' ') || (ref?.utente?.id_utente || '-');
-    }
-
-    getReferentEmail(ref: any): string {
-        return ref?.utente?.email_aziendale || ref?.utente?.email || '';
-    }
-
-    getReferentInitials(ref: any): string {
-        const n = (ref?.utente?.nome || '').charAt(0);
-        const c = (ref?.utente?.cognome || '').charAt(0);
-        return (n + c).toUpperCase() || '?';
     }
 
     // -------------------------------------------------------------------------

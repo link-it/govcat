@@ -284,12 +284,37 @@ export class AuthenticationService {
     this.oauthService.initCodeFlow();
   }
 
+  /** `ruoli_referente` di `GET /profilo/ruoli` (non legati all'organizzazione in sessione). */
+  private _ruoliReferente: string[] = [];
+
+  setRuoliReferente(ruoli: string[] | null | undefined) {
+    this._ruoliReferente = Array.isArray(ruoli) ? [...ruoli] : [];
+  }
+
+  getRuoliReferente(): string[] {
+    return [...this._ruoliReferente];
+  }
+
+  /** Referente (non tecnico) di almeno un dominio. */
+  isReferenteDominio(): boolean {
+    return this._ruoliReferente.includes('referente_dominio');
+  }
+
+  /**
+   * Voce "I miei domini": referente di dominio, tranne l'amministratore dell'organizzazione corrente
+   * (gestisce i domini da "Gestisci").
+   */
+  canVedereMieiDomini(): boolean {
+    return !this.isAnonymous() && this.isReferenteDominio() && !this.isAmministratoreOrganizzazione();
+  }
+
   /**
    * Chiude la sessione. Con `volontario` (logout chiesto dall'utente) segna il logout in sessionStorage
    * prima del redirect all'IdP: al ritorno la pagina di login non riavvia l'accesso automatico.
    * Ritorna true se e` stato avviato il redirect all'end_session dell'IdP.
    */
   logout(volontario: boolean = false): boolean {
+    this._ruoliReferente = [];
     if (volontario) {
       try { sessionStorage.setItem(LOGOUT_VOLONTARIO_KEY, '1'); } catch { /* storage non disponibile */ }
     }
@@ -710,7 +735,6 @@ export class AuthenticationService {
       const _wfcs = this._getWorkflowCambiStato(module, state);
       const _ssra = (_wfcs?.stato_successivo) ? _wfcs.stato_successivo.ruoli_abilitati : [];
       const _dnm = (_wfcs?.dati_non_modificabili) ? _wfcs.dati_non_modificabili : [];
-      const _do = (_wfcs?.dati_obbligatori) ? _wfcs.dati_obbligatori : [];
 
       if (_dnm.length > 0) {
         const _fields: string[] = [];
@@ -1085,6 +1109,33 @@ export class AuthenticationService {
     if (role !== RuoloOrganizzazioneEnum.OperatoreApi) { return false; }
     const idUtente = this.getUser()?.id_utente;
     return !!idUtente && (referenti || []).some((r: any) => r?.tipo === 'referente' && r?.utente?.id_utente === idUtente);
+  }
+
+  /**
+   * Il referente (non tecnico) modifica il dominio: org di sessione = org del dominio, ruolo in
+   * sessione operatore API o amministratore e presente tra i referenti con `tipo = referente`.
+   */
+  canEditDominioReferente(dominio: any, referenti: any[] = []): boolean {
+    const idOrgDominio = dominio?.soggetto_referente?.organizzazione?.id_organizzazione;
+    const idOrgSessione = this.getCurrentOrganization()?.id_organizzazione;
+    if (!idOrgDominio || idOrgDominio !== idOrgSessione) { return false; }
+    const role = this.getCurrentOrganizationRole();
+    if (role !== RuoloOrganizzazioneEnum.OperatoreApi && role !== RuoloOrganizzazioneEnum.AmministratoreOrganizzazione) { return false; }
+    const idUtente = this.getUser()?.id_utente;
+    return !!idUtente && (referenti || []).some((r: any) => r?.tipo === 'referente' && r?.utente?.id_utente === idUtente);
+  }
+
+  /**
+   * Rimozione di un referente del dominio: gestore, coordinatore e amministratore dell'org del dominio
+   * in sessione rimuovono chiunque; il referente solo i referenti tecnici (mai i referenti, sé stesso compreso).
+   */
+  canRemoveReferenteDominio(dominio: any, referenti: any[] = [], riga: any): boolean {
+    if (this.isGestore() || this.isCoordinatore()) { return true; }
+    const idOrgDominio = dominio?.soggetto_referente?.organizzazione?.id_organizzazione;
+    const idOrgSessione = this.getCurrentOrganization()?.id_organizzazione;
+    if (!idOrgDominio || idOrgDominio !== idOrgSessione) { return false; }
+    if (this.getCurrentOrganizationRole() === RuoloOrganizzazioneEnum.AmministratoreOrganizzazione) { return true; }
+    return riga?.tipo === 'referente_tecnico' && this.canManageReferentiDominio(dominio, referenti);
   }
 
   hasMenuAmministrazione(): boolean {

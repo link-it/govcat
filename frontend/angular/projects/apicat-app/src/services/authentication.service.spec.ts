@@ -83,7 +83,7 @@ describe('AuthenticationService', () => {
       configService.getAppConfig.mockReturnValue(appConfigWithBackdoor);
 
       // Re-create the service
-      const svc = TestBed.inject(AuthenticationService);
+      TestBed.inject(AuthenticationService);
       // Since it's a singleton, test the original constructor behavior
       // We'll verify the property via isLogged instead
     });
@@ -1827,6 +1827,81 @@ describe('AuthenticationService', () => {
         expect(service.canManageReferentiDominio(dominio, referenti)).toBe(false);
         setUser('ref', orgSoloReferente, null);
         expect(service.canManageReferentiDominio(dominio, referenti)).toBe(false);
+      });
+    });
+
+    describe('canEditDominioReferente / canRemoveReferenteDominio', () => {
+      const dominio = { soggetto_referente: { organizzazione: { id_organizzazione: 'org-R' } } };
+      const referenti = [
+        { tipo: 'referente', utente: { id_utente: 'ref' } },
+        { tipo: 'referente_tecnico', utente: { id_utente: 'tec' } }
+      ];
+      const rigaReferente = { tipo: 'referente', utente: { id_utente: 'ref' } };
+      const rigaTecnico = { tipo: 'referente_tecnico', utente: { id_utente: 'tec' } };
+      const setUser = (id: string, org: any, ruolo: RuoloOrganizzazioneEnum | null, globale = 'utente_organizzazione') => {
+        service.setCurrentSession({ utente: { id_utente: id, ruolo: globale } });
+        orgContext.setCurrent({ organizzazione: org, ruolo_organizzazione: ruolo });
+      };
+
+      it('should let the domain referent edit the domain of the organization in session', () => {
+        setUser('ref', orgSoloReferente, RuoloOrganizzazioneEnum.OperatoreApi);
+        expect(service.canEditDominioReferente(dominio, referenti)).toBe(true);
+        setUser('tec', orgSoloReferente, RuoloOrganizzazioneEnum.OperatoreApi);
+        expect(service.canEditDominioReferente(dominio, referenti)).toBe(false);
+        setUser('ref', orgSoloAderente, RuoloOrganizzazioneEnum.OperatoreApi);
+        expect(service.canEditDominioReferente(dominio, referenti)).toBe(false);
+        setUser('ref', orgSoloReferente, null);
+        expect(service.canEditDominioReferente(dominio, referenti)).toBe(false);
+      });
+
+      it('should let the referent remove only the technical referents, never a referent nor itself', () => {
+        setUser('ref', orgSoloReferente, RuoloOrganizzazioneEnum.OperatoreApi);
+        expect(service.canRemoveReferenteDominio(dominio, referenti, rigaTecnico)).toBe(true);
+        expect(service.canRemoveReferenteDominio(dominio, referenti, rigaReferente)).toBe(false);
+        setUser('tec', orgSoloReferente, RuoloOrganizzazioneEnum.OperatoreApi);
+        expect(service.canRemoveReferenteDominio(dominio, referenti, rigaTecnico)).toBe(false);
+      });
+
+      it('should let the admin of the domain organization, gestori and coordinatori remove anyone', () => {
+        setUser('ref', orgSoloReferente, RuoloOrganizzazioneEnum.AmministratoreOrganizzazione);
+        expect(service.canRemoveReferenteDominio(dominio, referenti, rigaReferente)).toBe(true);
+        setUser('ref', orgSoloAderente, RuoloOrganizzazioneEnum.AmministratoreOrganizzazione);
+        expect(service.canRemoveReferenteDominio(dominio, referenti, rigaTecnico)).toBe(false);
+        setUser('u', orgSoloAderente, null, 'gestore');
+        expect(service.canRemoveReferenteDominio(dominio, [], rigaReferente)).toBe(true);
+        setUser('u', orgSoloAderente, null, 'coordinatore');
+        expect(service.canRemoveReferenteDominio(dominio, [], rigaReferente)).toBe(true);
+      });
+    });
+
+    describe('ruoli del profilo e "I miei domini"', () => {
+      it('should keep the referent roles of the profile', () => {
+        service.setRuoliReferente(['referente_dominio', 'referente_servizio']);
+        expect(service.getRuoliReferente()).toEqual(['referente_dominio', 'referente_servizio']);
+        expect(service.isReferenteDominio()).toBe(true);
+        service.setRuoliReferente(['referente_tecnico_dominio']);
+        expect(service.isReferenteDominio()).toBe(false);
+        service.setRuoliReferente(null);
+        expect(service.getRuoliReferente()).toEqual([]);
+      });
+
+      it('should show "I miei domini" to the referent, not to the admin of the current organization', () => {
+        service.setCurrentSession({ utente: { id_utente: 'ref', ruolo: 'utente_organizzazione' } });
+        service.setRuoliReferente(['referente_dominio']);
+        const admin = vi.spyOn(service, 'isAmministratoreOrganizzazione').mockReturnValue(false);
+        expect(service.canVedereMieiDomini()).toBe(true);
+        admin.mockReturnValue(true);
+        expect(service.canVedereMieiDomini()).toBe(false);
+        admin.mockReturnValue(false);
+        service.setRuoliReferente(['referente_tecnico_dominio']);
+        expect(service.canVedereMieiDomini()).toBe(false);
+        admin.mockRestore();
+      });
+
+      it('should forget the referent roles at logout', () => {
+        service.setRuoliReferente(['referente_dominio']);
+        service.logout();
+        expect(service.isReferenteDominio()).toBe(false);
       });
     });
   });

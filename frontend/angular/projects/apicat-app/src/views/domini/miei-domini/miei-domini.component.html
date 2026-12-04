@@ -1,0 +1,117 @@
+<!--
+-- GovCat - GovWay API Catalogue
+-- https://github.com/link-it/govcat
+--
+-- Copyright (c) 2021-2026 Link.it srl (https://link.it).
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License version 3, as published by
+-- the Free Software Foundation.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<div id="route-section" class="miei-domini">
+  <div class="alert-wrapper gp-force-block-formatting-context">
+    <ui-breadcrumb [breadcrumbs]="breadcrumbs" [mainHeading]="true" (onClick)="onBreadcrumb($event)"></ui-breadcrumb>
+  </div>
+  <div class="top-area">
+    <div class="tabs gp-tabs d-flex flex-grow-1 p-0 m-0 mobile-separator issuable-state-filters">
+      <div class="">
+        <ul class="nav gp-border-b-0 gp-tabs-nav">
+          <li class="nav-item">
+            <a role="button" tabindex="0" target="_self" class="nav-link gp-tab-nav-item gp-tab-nav-item-active cursor-pointer" (click)="_resetScroll()" (keydown.enter)="_resetScroll()" [attr.aria-label]="('APP.FILTER.Found' | translate) + ' ' + (paging().totalElements || 0)">
+              <span>{{ 'APP.FILTER.Found' | translate }}</span> <span class="badge gp-tab-counter-badge badge-muted badge-pill gp-badge sm">{{ paging().totalElements || 0 }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="nav-controls align-self-center d-flex">
+      <lnk-button
+        [icon]="'bi bi-arrow-clockwise'"
+        [onlyIcon]="true"
+        [ariaLabel]="'APP.BUTTON.Refresh'"
+        [btnTooltip]="'APP.BUTTON.Refresh'"
+        [disabled]="spin()"
+        (onAction)="refresh()">
+      </lnk-button>
+    </div>
+  </div>
+  <section class="search-bar container-fluid px-0">
+    <div class="row align-items-center">
+      <div class="col-12">
+        <ui-search-bar-form #searchBarForm
+          [classBlock]="''"
+          [placeholder]="'APP.PLACEHOLDER.Search' | translate"
+          [showHistory]="false"
+          [historyStore]="model"
+          [showSearch]="true"
+          [searchFields]="[]"
+          [useCondition]="false"
+          [showSorting]="false"
+          [formGroup]="_formGroup"
+          [simple]="true"
+          (onSearch)="_onSearch($event)">
+          <div form-search class="search-material-custom">
+            <form class="row" [formGroup]="_formGroup" (submit)="_onSubmit()">
+              <fieldset>
+                <div class="row mb-1">
+                  <div class="col-sm-2">
+                    <label class="col-form-label col-form-label-fix" for="md_q">{{ 'APP.LABEL.FreeSearch' | translate }}</label>
+                  </div>
+                  <div class="col-sm-10">
+                    <input type="text" class="form-control form-control-sm" id="md_q" formControlName="q" autocomplete="off">
+                  </div>
+                </div>
+                <div class="d-flex justify-content-end pt-4">
+                  <button type="button" class="btn btn-default btn-md gl-button btn-default-tertiary" (click)="searchBarForm._closeSearchDropDpwn(null)">{{ 'APP.BUTTON.Close' | translate }}</button>
+                  <button type="submit" class="btn btn-confirm btn-md gl-button ms-2">{{ 'APP.BUTTON.Search' | translate }}</button>
+                </div>
+              </fieldset>
+            </form>
+          </div>
+        </ui-search-bar-form>
+      </div>
+    </div>
+  </section>
+  <section id="container-scroller" class="container-fluid container-scroller px-0"
+    infiniteScroll
+    [infiniteScrollDistance]="2"
+    [infiniteScrollThrottle]="50"
+    (scrolled)="__loadMoreData()"
+    [scrollWindow]="false"
+    [autoFillScroll]="true"
+    (autoFillNeeded)="__loadMoreData()">
+    <div class="row">
+      @if (domini().length === 0 && !spin()) {
+        <ui-box-message
+          [size]="64"
+          [icon]="'report_problem'"
+          [image]="'./assets/images/illustrations/domini.svg'"
+          [message]="(errore() ? 'APP.MESSAGE.ERROR.Default' : (_haFiltro ? 'APP.MESSAGE.NoResults' : 'APP.MIEI_DOMINI.NessunDominio')) | translate"
+          [subMessage]="(errore() ? 'APP.MESSAGE.ERROR.DefaultHelp' : (_haFiltro ? 'APP.MESSAGE.NoResultsHelp' : 'APP.MIEI_DOMINI.NessunDominioHelp')) | translate">
+        </ui-box-message>
+      }
+      <div class="col-12">
+        @for (dominio of domini(); track dominio.id) {
+          <ui-item-row class="border-bottom"
+            [data]="dominio"
+            [config]="_config"
+            [hasLink]="true"
+            [linkRoute]="false"
+            (itemClick)="_apriDominio($event)">
+          </ui-item-row>
+        }
+      </div>
+      @if (spin()) {
+        <ui-box-spinner [color]="'primary'" [diameter]="36" [strokeWidth]="3"></ui-box-spinner>
+      }
+    </div>
+  </section>
+</div>

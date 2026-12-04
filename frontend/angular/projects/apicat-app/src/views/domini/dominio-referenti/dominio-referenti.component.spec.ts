@@ -1,356 +1,198 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { of, Subject } from 'rxjs';
-import { DominioReferentiComponent } from './dominio-referenti.component';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { of, throwError } from 'rxjs';
+
 import { Tools } from '@linkit/components';
+import { OpenAPIService } from '@app/services/openAPI.service';
+import { UtilService } from '@app/services/utils.service';
+import { AuthenticationService } from '@app/services/authentication.service';
+
+import { DominioReferentiComponent } from './dominio-referenti.component';
 
 describe('DominioReferentiComponent', () => {
-  let component: DominioReferentiComponent;
-  let savedConfigurazione: any;
+  let apiService: any;
+  let router: any;
+  let modalService: any;
+  let auth: any;
+  let utils: any;
+  let params: any;
 
-  let mockRoute: any;
-  let mockRouter: any;
-  let mockModalService: any;
-  let mockTranslate: any;
-  let mockConfigService: any;
-  let mockTools: any;
-  let mockEventsManagerService: any;
-  let mockApiService: any;
-  let mockUtilService: any;
-  let mockAuthService: any;
+  const dominio = { id_dominio: 'd1', nome: 'Interno', soggetto_referente: { organizzazione: { id_organizzazione: 'org1' } } };
+  const referente = { tipo: 'referente', utente: { id_utente: 'me', nome: 'Claudio', cognome: 'Rossi', email_aziendale: 'c@ente.it' } };
+  const tecnico = { tipo: 'referente_tecnico', utente: { id_utente: 't1', nome: 'Giovanni', cognome: 'Bianchi', email: 'g@ente.it' } };
+
+  const crea = (url: string = '/domini/d1/referenti') => {
+    router.url = url;
+    const c = TestBed.runInInjectionContext(() => new DominioReferentiComponent());
+    c.ngOnInit();
+    return c;
+  };
+  const conferma = (risposta: boolean) => modalService.show.mockReturnValue({ content: { onClose: of(risposta) } });
 
   beforeEach(() => {
-    vi.useFakeTimers();
-    savedConfigurazione = Tools.Configurazione;
-    Tools.Configurazione = null;
-
-    mockRoute = {
-      params: of({}),
-      queryParams: of({}),
-      data: of({})
-    };
-    mockRouter = {
-      navigate: vi.fn()
-    };
-    mockModalService = {
-      show: vi.fn()
-    };
-    mockTranslate = {
-      instant: vi.fn((key: string) => key)
-    };
-    mockConfigService = {
-      getConfiguration: vi.fn().mockReturnValue({
-        AppConfig: {
-          GOVAPI: { HOST: 'http://localhost' },
-          Services: {},
-          Layout: {}
-        }
-      }),
-      getConfig: vi.fn().mockReturnValue(of({}))
-    };
-    mockTools = {};
-    mockEventsManagerService = {
-      on: vi.fn(),
-      broadcast: vi.fn(),
-      off: vi.fn()
-    };
-    mockApiService = {
-      getList: vi.fn().mockReturnValue(of({ content: [] })),
-      getDetails: vi.fn().mockReturnValue(of({})),
-      postElementRelated: vi.fn().mockReturnValue(of({})),
+    params = { id: 'd1' };
+    apiService = {
+      getDetails: vi.fn((model: string, id: string, sub?: string) => of(sub === 'referenti' ? { content: [referente, tecnico] } : dominio)),
       deleteElementRelated: vi.fn().mockReturnValue(of({}))
     };
-    mockUtilService = {
-      getUtenti: vi.fn().mockReturnValue(of([]))
-    };
-    mockAuthService = {
+    router = { url: '', navigate: vi.fn(), navigateByUrl: vi.fn() };
+    modalService = { show: vi.fn() };
+    utils = { GetErrorMsg: vi.fn().mockReturnValue('Il referente del dominio può rimuovere solo i referenti tecnici') };
+    auth = {
       canManageReferentiDominio: vi.fn().mockReturnValue(false),
+      canRemoveReferenteDominio: vi.fn().mockReturnValue(false),
       getUser: vi.fn().mockReturnValue({ id_utente: 'me' })
     };
-
-    component = new DominioReferentiComponent(
-      mockRoute as any,
-      mockRouter as any,
-      mockModalService as any,
-      mockTranslate as any,
-      mockConfigService as any,
-      mockTools as any,
-      mockEventsManagerService as any,
-      mockApiService as any,
-      mockUtilService as any,
-      mockAuthService as any
-    );
-  });
-
-  afterEach(() => {
-    Tools.Configurazione = savedConfigurazione;
-    vi.useRealTimers();
-  });
-
-  it('should be created', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('should have static Name', () => {
-    expect(DominioReferentiComponent.Name).toBe('DominioReferentiComponent');
-  });
-
-  it('should have model set to domini', () => {
-    expect(component.model).toBe('domini');
-  });
-
-  it('should set config from configService', () => {
-    expect(component.config).toBeDefined();
-    expect(mockConfigService.getConfiguration).toHaveBeenCalled();
-  });
-
-  it('should have default values', () => {
-    expect(component.id).toBe(0);
-    expect(component.dominio).toBeNull();
-    expect(component.dominioreferenti).toEqual([]);
-    expect(component._isEdit).toBe(false);
-    expect(component._hasFilter).toBe(false);
-    expect(component._spin).toBe(false);
-    expect(component._error).toBe(false);
-    expect(component._useRoute).toBe(false);
-    expect(component._useDialog).toBe(true);
-  });
-
-  it('should have initialized _formGroup from _initSearchForm', () => {
-    expect(component._formGroup).toBeDefined();
-    expect(component._formGroup.controls).toBeDefined();
-  });
-
-  describe('_initBreadcrumb', () => {
-    it('should set breadcrumbs with dominio name', () => {
-      component.dominio = { nome: 'TestDominio' };
-      component.id = 5;
-      component._initBreadcrumb();
-      expect(component.breadcrumbs.length).toBe(4);
-      expect(component.breadcrumbs[2].label).toBe('TestDominio');
-    });
-
-    it('should set breadcrumbs with id when no dominio', () => {
-      component.dominio = null;
-      component.id = 5;
-      component._initBreadcrumb();
-      expect(component.breadcrumbs[2].label).toBe('5');
-    });
-
-    it('should set breadcrumbs for new when no id or dominio', () => {
-      component.dominio = null;
-      component.id = 0;
-      component._initBreadcrumb();
-      expect(component.breadcrumbs[2].label).toBe('APP.TITLE.New');
+    vi.spyOn(Tools, 'OnError').mockImplementation(() => {});
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: { params: of(params) } },
+        { provide: Router, useValue: router },
+        { provide: BsModalService, useValue: modalService },
+        { provide: TranslateService, useValue: { instant: (k: string) => k } },
+        { provide: OpenAPIService, useValue: apiService },
+        { provide: UtilService, useValue: utils },
+        { provide: AuthenticationService, useValue: auth }
+      ]
     });
   });
 
-  describe('contesto referente di dominio', () => {
-    const _referente = (id: string) => ({ source: { tipo: 'referente', utente: { id_utente: id } } });
+  it('should load the domain and its referents', () => {
+    const c = crea();
+    expect(c.id).toBe('d1');
+    expect(apiService.getDetails).toHaveBeenCalledWith('domini', 'd1');
+    expect(apiService.getDetails).toHaveBeenCalledWith('domini', 'd1', 'referenti', { params: { size: '100' } });
+    expect(c.dominio).toEqual(dominio);
+    expect(c._idOrganizzazione).toBe('org1');
+    expect(c.referenti().length).toBe(2);
+    expect(c.spin()).toBe(false);
+  });
 
-    beforeEach(() => {
-      mockRouter.url = '/miei-domini/d1/referenti';
-      mockRouter.navigateByUrl = vi.fn();
-      mockRoute.snapshot = { queryParams: { returnUrl: '/servizi/s1/view' } };
-      component.ngOnInit();
+  it('should signal an error loading the referents', () => {
+    apiService.getDetails.mockImplementation((model: string, id: string, sub?: string) => sub === 'referenti' ? throwError(() => ({ status: 500 })) : of(dominio));
+    const c = crea();
+    expect(c.errore()).toBe(true);
+    expect(c.spin()).toBe(false);
+    expect(Tools.OnError).toHaveBeenCalled();
+  });
+
+  describe('permessi', () => {
+    it('should enable the addition from the domain and its referents', () => {
+      auth.canManageReferentiDominio.mockReturnValue(true);
+      const c = crea();
+      expect(auth.canManageReferentiDominio).toHaveBeenCalledWith(dominio, [referente, tecnico]);
+      expect(c._canManage).toBe(true);
     });
 
-    it('should return to the page of origin without pages reserved to the managers', () => {
-      expect(component._fromReferente).toBe(true);
-      expect(component._returnUrl).toBe('/servizi/s1/view');
-      component.dominio = { nome: 'Interno' };
-      component._initBreadcrumb();
-      const urls = component.breadcrumbs.map((b: any) => b.url);
-      expect(urls.some((u: string) => u.startsWith('/domini') || u.startsWith('/organizzazione-manage'))).toBe(false);
-      component._onBack();
-      expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/servizi/s1/view');
-    });
-
-    it('should ignore an external return url', () => {
-      mockRoute.snapshot = { queryParams: { returnUrl: '//evil.example' } };
-      component._returnUrl = '/servizi';
-      component.ngOnInit();
-      expect(component._returnUrl).toBe('/servizi');
-    });
-
-    it('should enable the commands from the domain and its referents', () => {
-      component.dominio = { id_dominio: 'd1' };
-      component._referentiDominio = [{ tipo: 'referente', utente: { id_utente: 'me' } }];
-      mockAuthService.canManageReferentiDominio.mockReturnValue(true);
-      component._updateCanManage();
-      expect(mockAuthService.canManageReferentiDominio).toHaveBeenCalledWith(component.dominio, component._referentiDominio);
-      expect(component._canManage).toBe(true);
-    });
-
-    it('should go back after removing itself', () => {
-      mockModalService.show.mockReturnValue({ content: { onClose: of(true) } });
-      mockAuthService.canManageReferentiDominio.mockReturnValue(false);
-      component._deleteReferente(_referente('me'));
-      expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/servizi/s1/view');
-    });
-
-    it('should reload the list after removing another referent', () => {
-      mockModalService.show.mockReturnValue({ content: { onClose: of(true) } });
-      const spy = vi.spyOn(component, '_loadDominioReferenti').mockImplementation(() => {});
-      component._deleteReferente(_referente('other'));
-      expect(mockRouter.navigateByUrl).not.toHaveBeenCalled();
-      expect(spy).toHaveBeenCalled();
+    it('should offer the removal row by row, only with the addition enabled', () => {
+      const c = crea();
+      expect(c._canRemove(tecnico)).toBe(false);
+      c._canManage = true;
+      auth.canRemoveReferenteDominio.mockImplementation((d: any, r: any, riga: any) => riga.tipo === 'referente_tecnico');
+      expect(c._canRemove(tecnico)).toBe(true);
+      expect(c._canRemove(referente)).toBe(false);
+      expect(auth.canRemoveReferenteDominio).toHaveBeenCalledWith(dominio, [referente, tecnico], tecnico);
     });
   });
 
-  describe('_setErrorMessages', () => {
-    it('should set error messages when error is true', () => {
-      component._setErrorMessages(true);
-      expect(component._error).toBe(true);
-      expect(component._message).toBe('APP.MESSAGE.ERROR.Default');
-      expect(component._messageHelp).toBe('APP.MESSAGE.ERROR.DefaultHelp');
+  describe('aggiunta', () => {
+    it('should open and close the inline form', () => {
+      const c = crea();
+      c.apriAggiunta();
+      expect(c._aggiuntaAperta).toBe(true);
+      c.chiudiAggiunta();
+      expect(c._aggiuntaAperta).toBe(false);
     });
 
-    it('should set default messages when error is false', () => {
-      component._setErrorMessages(false);
-      expect(component._error).toBe(false);
-      expect(component._message).toBe('APP.MESSAGE.NoResults');
-      expect(component._messageHelp).toBe('APP.MESSAGE.NoResultsHelp');
-    });
-  });
-
-  describe('onBreadcrumb', () => {
-    it('should navigate to the breadcrumb url', () => {
-      component.onBreadcrumb({ url: '/domini' });
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/domini']);
+    it('should reload the referents after the addition', () => {
+      const c = crea();
+      c.apriAggiunta();
+      apiService.getDetails.mockClear();
+      c.onReferenteAggiunto();
+      expect(c._aggiuntaAperta).toBe(false);
+      expect(apiService.getDetails).toHaveBeenCalledWith('domini', 'd1', 'referenti', { params: { size: '100' } });
     });
   });
 
-  describe('_onCloseEdit', () => {
-    it('should set _isEdit to false', () => {
-      component._isEdit = true;
-      component._onCloseEdit({});
-      expect(component._isEdit).toBe(false);
+  describe('rimozione', () => {
+    it('should remove the referent with its type after the confirmation', () => {
+      conferma(true);
+      const c = crea();
+      apiService.getDetails.mockClear();
+      c._deleteReferente(tecnico);
+      expect(apiService.deleteElementRelated).toHaveBeenCalledWith('domini', 'd1', 'referenti/t1?tipo_referente=referente_tecnico');
+      expect(apiService.getDetails).toHaveBeenCalledWith('domini', 'd1', 'referenti', { params: { size: '100' } });
+    });
+
+    it('should do nothing when the confirmation is cancelled', () => {
+      conferma(false);
+      const c = crea();
+      c._deleteReferente(tecnico);
+      expect(apiService.deleteElementRelated).not.toHaveBeenCalled();
+    });
+
+    it('should show the translated error of a refused removal', () => {
+      const spy = vi.spyOn(Tools, 'showMessage').mockImplementation(() => {});
+      conferma(true);
+      apiService.deleteElementRelated.mockReturnValue(throwError(() => ({ status: 403, error: { detail: 'AUT.403.REFERENTE.DOMINIO.RIMOZIONE' } })));
+      const c = crea();
+      c._deleteReferente(referente);
+      expect(utils.GetErrorMsg).toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledWith('Il referente del dominio può rimuovere solo i referenti tecnici', 'danger', true);
+    });
+
+    it('should show the generic error without a backend code', () => {
+      const spy = vi.spyOn(Tools, 'showMessage').mockImplementation(() => {});
+      conferma(true);
+      apiService.deleteElementRelated.mockReturnValue(throwError(() => ({ status: 0 })));
+      const c = crea();
+      c._deleteReferente(tecnico);
+      expect(spy).toHaveBeenCalledWith('APP.MESSAGE.ERROR.NoDeleteReferent', 'danger', true);
     });
   });
 
-  describe('_onNew', () => {
-    it('should call _addReferente when using dialog', () => {
-      component._useDialog = true;
-      // _addReferente calls loadAnagrafiche, _initReferentiSelect, _initEditForm, modalService.show
-      // Since editTemplate is not set, we just verify it doesn't throw when show is called
-      mockModalService.show.mockReturnValue({ content: { onClose: of(null) } });
-      // We need editTemplate to be defined
-      (component as any).editTemplate = {};
-      component._onNew();
-      expect(mockModalService.show).toHaveBeenCalled();
+  describe('contesti', () => {
+    it('should lead the breadcrumb to the domains list from the configurations', () => {
+      const c = crea('/domini/d1/referenti');
+      expect(c.breadcrumbs.map((b: any) => b.url)).toEqual(['', '/domini', '/domini/d1', '']);
+      expect(c.breadcrumbs[2].label).toBe('Interno');
     });
 
-    it('should set edit mode when not using dialog', () => {
-      component._useDialog = false;
-      component._onNew();
-      expect(component._editCurrent).toBeNull();
-      expect(component._isEdit).toBe(true);
-    });
-  });
-
-  describe('_onSearch', () => {
-    it('should set filter data', () => {
-      component.id = 1;
-      component._onSearch({ q: 'test' });
-      expect(component._filterData).toEqual({ q: 'test' });
-    });
-  });
-
-  describe('_resetForm', () => {
-    it('should reset filter data', () => {
-      component.id = 1;
-      component._filterData = [{ key: 'val' }] as any;
-      component._resetForm();
-      expect(component._filterData).toEqual([]);
-    });
-  });
-
-  describe('_timestampToMoment', () => {
-    it('should return Date for truthy value', () => {
-      const result = component._timestampToMoment(1000);
-      expect(result).toBeInstanceOf(Date);
+    it('should lead the breadcrumb to the organization management', () => {
+      params.idDominio = 'd1';
+      params.id = 'org1';
+      const c = crea('/organizzazione-manage/org1/domini/d1/referenti');
+      expect(c._fromOrgManage).toBe(true);
+      expect(c._orgManageId).toBe('org1');
+      expect(c.breadcrumbs.map((b: any) => b.url)).toEqual(['', '/organizzazioni', '/organizzazione-manage/org1?tab=domini', '/organizzazione-manage/org1/domini/d1', '']);
     });
 
-    it('should return null for falsy value', () => {
-      expect(component._timestampToMoment(0)).toBeNull();
-    });
-  });
-
-  describe('loadAnagrafiche', () => {
-    it('should populate anagrafiche tipo-referente', () => {
-      component.loadAnagrafiche();
-      expect(component.anagrafiche['tipo-referente']).toBeDefined();
-      expect(component.anagrafiche['tipo-referente'].length).toBe(2);
-    });
-  });
-
-  describe('onChangeTipo', () => {
-    it('should set referentiFilter and enable id_utente', () => {
-      component._initEditForm();
-      component.onChangeTipo({ nome: 'referente', filter: 'referente_servizio,gestore,coordinatore' });
-      expect(component.referentiFilter).toBe('referente_servizio,gestore,coordinatore');
-      expect(component.referentiTipo).toBe('referente');
-      expect(component._editFormGroup.controls.id_utente.enabled).toBe(true);
+    it('should lead back to the domain in "I miei domini"', () => {
+      const c = crea('/miei-domini/d1/referenti');
+      expect(c._fromReferente).toBe(true);
+      expect(c.breadcrumbs.map((b: any) => b.url)).toEqual(['/miei-domini', '/miei-domini/d1', '']);
+      c._onBack();
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/miei-domini/d1');
     });
 
-    it('should handle null event', () => {
-      component._initEditForm();
-      component.onChangeTipo(null);
-      expect(component.referentiFilter).toBeNull();
-      expect(component.referentiTipo).toBeNull();
-    });
-  });
-
-  describe('_initEditForm', () => {
-    it('should create form with tipo and id_utente controls', () => {
-      component._initEditForm();
-      expect(component._editFormGroup.controls.tipo).toBeDefined();
-      expect(component._editFormGroup.controls.id_utente).toBeDefined();
-      expect(component._editFormGroup.controls.id_utente.disabled).toBe(true);
-    });
-  });
-
-  describe('_hasControlError', () => {
-    it('should return falsy for untouched controls', () => {
-      component._initEditForm();
-      expect(component._hasControlError('tipo')).toBeFalsy();
-    });
-  });
-
-  describe('ngAfterContentChecked', () => {
-    it('should set desktop based on window width', () => {
-      component.ngAfterContentChecked();
-      expect(typeof component.desktop).toBe('boolean');
-    });
-  });
-
-  describe('ngOnDestroy', () => {
-    it('should not throw', () => {
-      expect(() => component.ngOnDestroy()).not.toThrow();
-    });
-  });
-
-  describe('__loadMoreData', () => {
-    it('should not load when no links.next', () => {
-      component._links = null;
-      component.__loadMoreData();
-      expect(component._preventMultiCall).toBe(false);
+    it('should go back after the self removal that takes away the commands', () => {
+      conferma(true);
+      const c = crea('/miei-domini/d1/referenti');
+      c._deleteReferente(referente);
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/miei-domini/d1');
     });
 
-    it('should not load when preventMultiCall is true', () => {
-      component._links = { next: { href: '/next' } };
-      component._preventMultiCall = true;
-      const callCount = mockApiService.getDetails.mock.calls.length;
-      component.__loadMoreData();
-      expect(mockApiService.getDetails.mock.calls.length).toBe(callCount);
-    });
-  });
-
-  describe('closeModal', () => {
-    it('should call hide on modalEditRef', () => {
-      (component as any)._modalEditRef = { hide: vi.fn() };
-      component.closeModal();
-      expect((component as any)._modalEditRef.hide).toHaveBeenCalled();
+    it('should navigate the breadcrumb urls, with query params as a whole', () => {
+      const c = crea();
+      c.onBreadcrumb({ url: '/organizzazione-manage/org1?tab=domini' });
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/organizzazione-manage/org1?tab=domini');
+      c.onBreadcrumb({ url: '/domini' });
+      expect(router.navigate).toHaveBeenCalledWith(['/domini']);
+      c.onBreadcrumb({ url: '' });
+      expect(router.navigate).toHaveBeenCalledTimes(1);
     });
   });
 });
