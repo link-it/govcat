@@ -141,20 +141,42 @@ export function chiaveFamigliaMonitoraggio(operazione: string): string {
   return _famiglia ? `${PREFISSO}.MONITORAGGIO.${_famiglia[1]}` : '';
 }
 
+/** Chiave dell'etichetta di un'operazione della PDND (operationId dell'API PDND). */
+export function chiaveOperazionePdnd(operazione: string): string {
+  return `${PREFISSO}.OPERAZIONE_PDND.${operazione}`;
+}
+
+/** Testo tradotto della chiave, vuoto se la traduzione manca. */
+function tradottaOVuota(chiave: string, traduci: (chiave: string) => string): string {
+  if (!chiave) { return ''; }
+  const _testo = traduci(chiave);
+  return (_testo && _testo !== chiave) ? _testo : '';
+}
+
 /** Etichetta dell'operazione: tradotta, per il monitoraggio la famiglia, altrimenti l'operationId. */
 export function etichettaOperazione(item: Partial<ItemAudit>, traduci: (chiave: string) => string): string {
   const _operazione = item.operazione || '';
-  const _tradotta = (chiave: string) => {
-    if (!chiave) { return ''; }
-    const _testo = traduci(chiave);
-    return (_testo && _testo !== chiave) ? _testo : '';
-  };
-  return _tradotta(chiaveOperazione(_operazione))
-    || (item.ambito === 'monitoraggio' ? _tradotta(chiaveFamigliaMonitoraggio(_operazione)) : '')
+  return (item.ambito === 'pdnd' ? tradottaOVuota(chiaveOperazionePdnd(_operazione), traduci) : '')
+    || tradottaOVuota(chiaveOperazione(_operazione), traduci)
+    || (item.ambito === 'monitoraggio' ? tradottaOVuota(chiaveFamigliaMonitoraggio(_operazione), traduci) : '')
     || _operazione;
 }
 
-/** Risorsa coinvolta: servizio o adesione, altrimenti tipo e identificativo della risorsa. */
+/** Operazione invocata sulla PDND registrata nel dettaglio (`ambiente:operazione`): etichetta e ambiente tradotti. */
+export function etichettaOperazioneInvocataPdnd(voce: string, traduci: (chiave: string) => string): string {
+  const [_ambiente, _operazione] = voce.includes(':') ? voce.split(':', 2) : ['', voce];
+  const _etichetta = tradottaOVuota(chiaveOperazionePdnd(_operazione), traduci) || _operazione;
+  const _nomeAmbiente = tradottaOVuota(chiaveValore('ambiente', _ambiente.toLowerCase()), traduci) || _ambiente;
+  return _nomeAmbiente ? `${_etichetta} (${_nomeAmbiente})` : _etichetta;
+}
+
+/** Titolo della riga: operazione seguita dal nome dell'oggetto, quando registrato. */
+export function titoloRiga(item: Partial<ItemAudit>, traduci: (chiave: string) => string): string {
+  const _operazione = etichettaOperazione(item, traduci);
+  return item.descrizione_risorsa ? `${_operazione} · ${item.descrizione_risorsa}` : _operazione;
+}
+
+/** Oggetto dell'operazione: il nome se registrato, altrimenti tipo e identificativo. */
 export function descrizioneRisorsa(item: Partial<ItemAudit>): string {
   if (item.descrizione_risorsa) { return item.descrizione_risorsa; }
   return [item.tipo_risorsa, item.id_risorsa].filter(Boolean).join(' ');

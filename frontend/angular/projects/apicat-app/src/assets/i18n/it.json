@@ -336,7 +336,7 @@
 				"DataDa": "Dal",
 				"DataA": "Al",
 				"Principal": "Utente (principal)",
-				"Risorsa": "Risorsa",
+				"Risorsa": "Oggetto",
 				"Utente": "Utente",
 				"Origine": "Origine",
 				"Ambito": "Ambito",
@@ -344,12 +344,12 @@
 				"Esito": "Esito",
 				"Ambiente": "Ambiente",
 				"Operazione": "Operazione",
-				"TipoRisorsa": "Tipo di risorsa",
-				"IdRisorsa": "Identificativo della risorsa"
+				"TipoRisorsa": "Tipo di oggetto",
+				"IdRisorsa": "Identificativo dell'oggetto"
 			},
 			"MENU": {
-				"RegistroServizio": "Registro operazioni del servizio",
-				"RegistroAdesione": "Registro operazioni dell'adesione"
+				"RegistroServizio": "Registro operazioni",
+				"RegistroAdesione": "Registro operazioni"
 			},
 			"MESSAGE": {
 				"OperazioneHelp": "Nome esatto dell'operazione, ad esempio updateStatoAdesione.",
@@ -363,7 +363,7 @@
 				"Esito": "Esito",
 				"Chi": "Chi",
 				"Cosa": "Cosa",
-				"Risorsa": "Risorsa",
+				"Risorsa": "Oggetto",
 				"Dettaglio": "Dettaglio",
 				"Come": "Autenticazione"
 			},
@@ -377,7 +377,7 @@
 				"ruolo": "Ruolo",
 				"ruolo_pdnd": "Ruolo PDND",
 				"nome_organizzazione": "Organizzazione",
-				"ruoli_risorsa": "Ruoli sulla risorsa",
+				"ruoli_risorsa": "Ruoli sull'oggetto",
 				"richiesta": "Richiesta",
 				"durata": "Durata",
 				"descrizione_risorsa": "Servizio o adesione",
@@ -503,6 +503,40 @@
 				"createReferenteAdesione": "Aggiunta di un referente dell'adesione",
 				"deleteReferenteAdesione": "Rimozione di un referente dell'adesione",
 				"configurazioneAutomaticaAdesione": "Configurazione automatica dell'adesione"
+			},
+			"OPERAZIONE_PDND": {
+				"getStatus": "Verifica dello stato della PDND",
+				"get_status": "Verifica dello stato della PDND",
+				"getAgreement": "Lettura della richiesta di fruizione",
+				"getAgreements": "Ricerca delle richieste di fruizione",
+				"getAgreementByPurpose": "Lettura della richiesta di fruizione della finalità",
+				"getAgreementPurposes": "Lettura delle finalità della richiesta di fruizione",
+				"getAgreementAttributes": "Lettura degli attributi della richiesta di fruizione",
+				"approveAgreement": "Approvazione della richiesta di fruizione",
+				"rejectAgreement": "Rifiuto della richiesta di fruizione",
+				"suspendAgreement": "Sospensione della richiesta di fruizione",
+				"unsuspendAgreement": "Riattivazione della richiesta di fruizione",
+				"getPurpose": "Lettura della finalità",
+				"approvePurpose": "Approvazione della finalità",
+				"suspendPurpose": "Sospensione della finalità",
+				"unsuspendPurpose": "Riattivazione della finalità",
+				"getEService": "Lettura dell'e-service",
+				"getEServiceDescriptors": "Lettura delle versioni dell'e-service",
+				"getEServiceDescriptor": "Lettura della versione dell'e-service",
+				"downloadEServiceDescriptorDocument": "Download di un documento dell'e-service",
+				"downloadEServiceDescriptorInterface": "Download dell'interfaccia dell'e-service",
+				"getOrganization": "Lettura dell'ente",
+				"getOrganizationEServices": "Ricerca degli e-service dell'ente",
+				"upsertTenant": "Assegnazione di un attributo all'ente",
+				"revokeTenantAttribute": "Revoca di un attributo all'ente",
+				"createCertifiedAttribute": "Creazione di un attributo certificato",
+				"getAttribute": "Lettura dell'attributo",
+				"getClient": "Lettura del client",
+				"getJWKPublicKey": "Lettura della chiave pubblica",
+				"getSubscribers": "Ricerca dei fruitori",
+				"getEventsFromId": "Lettura degli eventi",
+				"getEservicesEventsFromId": "Lettura degli eventi degli e-service",
+				"getKeysEventsFromId": "Lettura degli eventi delle chiavi"
 			}
 		},
 		"AUTHENTICATION": {

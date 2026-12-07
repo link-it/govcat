@@ -336,7 +336,7 @@
 				"DataDa": "From",
 				"DataA": "To",
 				"Principal": "User (principal)",
-				"Risorsa": "Resource",
+				"Risorsa": "Target",
 				"Utente": "User",
 				"Origine": "Origin",
 				"Ambito": "Scope",
@@ -344,12 +344,12 @@
 				"Esito": "Outcome",
 				"Ambiente": "Environment",
 				"Operazione": "Operation",
-				"TipoRisorsa": "Resource type",
-				"IdRisorsa": "Resource identifier"
+				"TipoRisorsa": "Target type",
+				"IdRisorsa": "Target identifier"
 			},
 			"MENU": {
-				"RegistroServizio": "Service operations log",
-				"RegistroAdesione": "Subscription operations log"
+				"RegistroServizio": "Operations log",
+				"RegistroAdesione": "Operations log"
 			},
 			"MESSAGE": {
 				"OperazioneHelp": "Exact name of the operation, for example updateStatoAdesione.",
@@ -363,7 +363,7 @@
 				"Esito": "Outcome",
 				"Chi": "Who",
 				"Cosa": "What",
-				"Risorsa": "Resource",
+				"Risorsa": "Target",
 				"Dettaglio": "Details",
 				"Come": "Authentication"
 			},
@@ -377,7 +377,7 @@
 				"ruolo": "Role",
 				"ruolo_pdnd": "PDND role",
 				"nome_organizzazione": "Organization",
-				"ruoli_risorsa": "Roles on the resource",
+				"ruoli_risorsa": "Roles on the target",
 				"richiesta": "Request",
 				"durata": "Duration",
 				"descrizione_risorsa": "Service or subscription",
@@ -503,6 +503,40 @@
 				"createReferenteAdesione": "Subscription referent added",
 				"deleteReferenteAdesione": "Subscription referent removed",
 				"configurazioneAutomaticaAdesione": "Automatic subscription configuration"
+			},
+			"OPERAZIONE_PDND": {
+				"getStatus": "PDND status check",
+				"get_status": "PDND status check",
+				"getAgreement": "Agreement read",
+				"getAgreements": "Agreement search",
+				"getAgreementByPurpose": "Agreement read by purpose",
+				"getAgreementPurposes": "Agreement purposes read",
+				"getAgreementAttributes": "Agreement attributes read",
+				"approveAgreement": "Agreement approval",
+				"rejectAgreement": "Agreement rejection",
+				"suspendAgreement": "Agreement suspension",
+				"unsuspendAgreement": "Agreement reactivation",
+				"getPurpose": "Purpose read",
+				"approvePurpose": "Purpose approval",
+				"suspendPurpose": "Purpose suspension",
+				"unsuspendPurpose": "Purpose reactivation",
+				"getEService": "E-service read",
+				"getEServiceDescriptors": "E-service versions read",
+				"getEServiceDescriptor": "E-service version read",
+				"downloadEServiceDescriptorDocument": "E-service document download",
+				"downloadEServiceDescriptorInterface": "E-service interface download",
+				"getOrganization": "Organization read",
+				"getOrganizationEServices": "Organization e-services search",
+				"upsertTenant": "Organization attribute assignment",
+				"revokeTenantAttribute": "Organization attribute revocation",
+				"createCertifiedAttribute": "Certified attribute creation",
+				"getAttribute": "Attribute read",
+				"getClient": "Client read",
+				"getJWKPublicKey": "Public key read",
+				"getSubscribers": "Consumers search",
+				"getEventsFromId": "Events read",
+				"getEservicesEventsFromId": "E-service events read",
+				"getKeysEventsFromId": "Key events read"
 			}
 		},
 		"AUTHENTICATION": {

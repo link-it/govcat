@@ -36,6 +36,8 @@ describe('RegistroOperazioneDialogComponent', () => {
       APP: {
         AUDIT_OPS: {
           OPERAZIONE: { updateStatoAdesione: 'Cambio di stato dell\'adesione' },
+          OPERAZIONE_PDND: { getAgreementPurposes: 'Lettura delle finalità della richiesta di fruizione' },
+          AMBIENTE: { collaudo: 'Collaudo' },
           RUOLO_RISORSA: { gestore: 'Gestore', richiedente: 'Richiedente' },
           ESITO: { ok: 'Riuscita', ko: 'Fallita' },
           ERRORE_HTTP: { '500': 'Errore interno del server' }
@@ -52,6 +54,17 @@ describe('RegistroOperazioneDialogComponent', () => {
       }
     });
     translate.use('it');
+  });
+
+  it('should show the authentication right after who did the operation', () => {
+    const { el } = crea(base);
+    const sezioni = Array.from(el.querySelectorAll('section')).map((s: Element) => s.getAttribute('aria-labelledby'));
+    expect(sezioni.indexOf('ro-come')).toBe(sezioni.indexOf('ro-chi') + 1);
+  });
+
+  it('should label the operations invoked on the PDND', () => {
+    const { component } = crea({ ...base, dettaglio: { operazioni_pdnd: ['collaudo:getAgreementPurposes', 'collaudo:altra'] } });
+    expect(component._operazioniPdnd).toEqual(['Lettura delle finalità della richiesta di fruizione (Collaudo)', 'altra (Collaudo)']);
   });
 
   it('should show who did what on which resource', () => {

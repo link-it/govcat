@@ -104,6 +104,34 @@
       </dl>
     </section>
 
+    @if (item.modalita_autenticazione || item.token_issuer || item.token_subject || item.token_id || item.token_client) {
+      <section aria-labelledby="ro-come">
+        <h6 id="ro-come" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Come' | translate }}</h6>
+        <dl class="ro-campi">
+          @if (item.modalita_autenticazione) {
+            <dt>{{ 'APP.AUDIT_OPS.FIELD.modalita_autenticazione' | translate }}</dt>
+            <dd>{{ _valore('modalita_autenticazione', item.modalita_autenticazione) }}</dd>
+          }
+          @if (item.token_issuer) {
+            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_issuer' | translate }}</dt>
+            <dd class="text-break">{{ item.token_issuer }}</dd>
+          }
+          @if (item.token_subject) {
+            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_subject' | translate }}</dt>
+            <dd class="text-break">{{ item.token_subject }}</dd>
+          }
+          @if (item.token_client) {
+            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_client' | translate }}</dt>
+            <dd class="text-break">{{ item.token_client }}</dd>
+          }
+          @if (item.token_id) {
+            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_id' | translate }}</dt>
+            <dd class="text-break"><code>{{ item.token_id }}</code></dd>
+          }
+        </dl>
+      </section>
+    }
+
     <section aria-labelledby="ro-cosa">
       <h6 id="ro-cosa" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Cosa' | translate }}</h6>
       <dl class="ro-campi">
@@ -242,7 +270,7 @@
           <p class="ro-sottotitolo">{{ 'APP.AUDIT_OPS.DETTAGLIO.operazioni_pdnd' | translate }}</p>
           <ul class="ro-elenco">
             @for (o of _operazioniPdnd; track $index) {
-              <li><code class="text-break">{{ o }}</code></li>
+              <li class="text-break">{{ o }}</li>
             }
           </ul>
         }
@@ -250,34 +278,6 @@
           <p class="ro-sottotitolo">{{ 'APP.AUDIT_OPS.DETTAGLIO.Altro' | translate }}</p>
           <pre class="ro-json">{{ _altri }}</pre>
         }
-      </section>
-    }
-
-    @if (item.modalita_autenticazione || item.token_issuer || item.token_subject || item.token_id || item.token_client) {
-      <section aria-labelledby="ro-come">
-        <h6 id="ro-come" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Come' | translate }}</h6>
-        <dl class="ro-campi">
-          @if (item.modalita_autenticazione) {
-            <dt>{{ 'APP.AUDIT_OPS.FIELD.modalita_autenticazione' | translate }}</dt>
-            <dd>{{ _valore('modalita_autenticazione', item.modalita_autenticazione) }}</dd>
-          }
-          @if (item.token_issuer) {
-            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_issuer' | translate }}</dt>
-            <dd class="text-break">{{ item.token_issuer }}</dd>
-          }
-          @if (item.token_subject) {
-            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_subject' | translate }}</dt>
-            <dd class="text-break">{{ item.token_subject }}</dd>
-          }
-          @if (item.token_client) {
-            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_client' | translate }}</dt>
-            <dd class="text-break">{{ item.token_client }}</dd>
-          }
-          @if (item.token_id) {
-            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_id' | translate }}</dt>
-            <dd class="text-break"><code>{{ item.token_id }}</code></dd>
-          }
-        </dl>
       </section>
     }
   </div>

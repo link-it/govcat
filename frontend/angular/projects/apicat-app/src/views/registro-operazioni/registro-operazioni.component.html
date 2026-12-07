@@ -24,11 +24,18 @@
     <div class="tabs gp-tabs d-flex flex-grow-1 p-0 m-0 mobile-separator issuable-state-filters">
       <div class="">
         <ul class="nav gp-border-b-0 gp-tabs-nav">
-          <li class="nav-item">
-            <a role="button" tabindex="0" target="_self" class="nav-link gp-tab-nav-item gp-tab-nav-item-active cursor-pointer" (click)="_resetScroll()" (keydown.enter)="_resetScroll()" [attr.aria-label]="('APP.FILTER.Found' | translate) + ' ' + (paging().totalElements || 0)">
-              <span>{{ 'APP.FILTER.Found' | translate }}</span> <span class="badge gp-tab-counter-badge badge-muted badge-pill gp-badge sm">{{ paging().totalElements || 0 }}</span>
-            </a>
-          </li>
+          @for (a of tabAmbiti; track a) {
+            <li class="nav-item">
+              <a role="button" tabindex="0" target="_self" class="nav-link gp-tab-nav-item cursor-pointer"
+                [class.gp-tab-nav-item-active]="ambitoAttivo() === a" [attr.aria-pressed]="ambitoAttivo() === a"
+                (click)="_selezionaAmbito(a)" (keydown.enter)="_selezionaAmbito(a)" (keydown.space)="$event.preventDefault(); _selezionaAmbito(a)">
+                <span>{{ (a ? 'APP.AUDIT_OPS.AMBITO.' + a : 'APP.LABEL.All') | translate }}</span>
+                @if (ambitoAttivo() === a) {
+                  <span class="badge gp-tab-counter-badge badge-muted badge-pill gp-badge sm"><span class="visually-hidden">{{ 'APP.FILTER.Found' | translate }} </span>{{ paging().totalElements || 0 }}</span>
+                }
+              </a>
+            </li>
+          }
         </ul>
       </div>
     </div>
@@ -125,21 +132,6 @@
                   </div>
                 }
                 <div class="row">
-                  <div class="col-sm-12 col-md-6">
-                    <div class="row mb-1">
-                      <div class="col-sm-4">
-                        <label class="col-form-label col-form-label-fix" for="ro_ambito">{{ 'APP.AUDIT_OPS.LABEL.Ambito' | translate }}</label>
-                      </div>
-                      <div class="col-sm-8">
-                        <ng-select class="ng-select-default-value" [searchable]="false" [clearable]="false" labelForId="ro_ambito" formControlName="ambito">
-                          <ng-option value="">{{ 'APP.LABEL.All' | translate }}</ng-option>
-                          @for (v of ambiti; track v) {
-                            <ng-option [value]="v">{{ 'APP.AUDIT_OPS.AMBITO.' + v | translate }}</ng-option>
-                          }
-                        </ng-select>
-                      </div>
-                    </div>
-                  </div>
                   <div class="col-sm-12 col-md-6">
                     <div class="row mb-1">
                       <div class="col-sm-4">
