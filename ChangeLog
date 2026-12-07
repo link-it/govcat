@@ -5,6 +5,9 @@
 	  codice HTTP; tab per ambito al posto del filtro; etichette leggibili per le operazioni PDND;
 	  nel dettaglio autenticazione dopo l'utente; "Risorsa" rinominata "Oggetto"; voce di menu
 	  "Registro operazioni" senza "del servizio"/"dell'adesione".
+	Issue 479: form del dominio con l'organizzazione prima del soggetto referente (fissa per chi non
+	  è gestore o coordinatore); togliere il referente non svuota gli altri soggetti; nel form
+	  dell'API il soggetto è sotto le autenticazioni.
 
 2026-12-04  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

@@ -174,17 +174,46 @@
                 }
               </div>
 
+              <div class="form-group organizzazione">
+                <label class="label-bold" for="organizzazione">{{ 'APP.DOMINI.LABEL.Organization' | translate }}
+                  @if (_isEdit) { <span appMarkAsterisk [formGroup]="_formGroup" [controlName]="'organizzazione'"></span> }
+                </label>
+                @if (_isEdit) {
+                  <ng-select class="select-custom" [class.gl-field-error-outline]="_hasControlError('organizzazione')" [errorId]="'organizzazione-error'"
+                    [items]="(organizzazioni$ | async) || []"
+                    [typeahead]="organizzazioniInput$"
+                    [minTermLength]="minLengthTerm"
+                    [loading]="organizzazioniLoading"
+                    [notFoundText]="'APP.MESSAGE.NotFoundItem' | translate"
+                    [typeToSearchText]="'APP.MESSAGE.PleaseEnterMin' | translate:{ lengthTerm: minLengthTerm }"
+                    bindValue="id_organizzazione"
+                    bindLabel="nome"
+                    labelForId="organizzazione"
+                    formControlName="organizzazione"
+                    (change)="onChangeOrganizzazione($event)">
+                    <ng-template ng-label-tmp let-item="item">{{ item.nome }}</ng-template>
+                    <ng-template ng-option-tmp let-item="item"><div class="fw-bold">{{ item.nome }}</div></ng-template>
+                  </ng-select>
+                  @if (f['organizzazione'].invalid && (f['organizzazione'].dirty || f['organizzazione'].touched)) {
+                    <p class="form-text text-danger" id="organizzazione-error" aria-live="polite">
+                      @if (f['organizzazione'].errors?.['required']) { <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.FieldRequired' | translate }}</span> }
+                    </p>
+                  }
+                } @else {
+                  <input type="text" readonly class="form-control-plaintext" id="organizzazione" [value]="dominio.soggetto_referente?.organizzazione?.nome || '-'">
+                }
+              </div>
+
               <div class="form-group soggetto_referente">
                 <label class="label-bold" for="soggetto_referente">{{ 'APP.DOMINI.LABEL.ReferentSubject' | translate }}
                   @if (_isEdit) { <span appMarkAsterisk [formGroup]="_formGroup" [controlName]="'soggetto_referente'"></span> }
                 </label>
                 @if (_isEdit) {
                   <ng-select class="select-custom" [class.gl-field-error-outline]="_hasControlError('soggetto_referente')" [errorId]="'soggetto_referente-error'"
-                    [items]="(soggetti$ | async) || []"
-                    [typeahead]="soggettiInput$"
-                    [minTermLength]="minLengthTerm"
+                    [items]="_soggettiOrganizzazione"
                     [notFoundText]="'APP.MESSAGE.NotFoundItem' | translate"
-                    [typeToSearchText]="'APP.MESSAGE.PleaseEnterMin' | translate:{ lengthTerm: minLengthTerm }"
+                    [placeholder]="(_organizzazioneReferente ? '' : 'APP.DOMINI.MESSAGE.ChooseOrganizationFirst') | translate"
+                    [readonly]="!_organizzazioneReferente"
                     bindValue="id_soggetto"
                     bindLabel="nome"
                     labelForId="soggetto_referente"
@@ -212,7 +241,7 @@
                     [multiple]="true"
                     [closeOnSelect]="false"
                     [notFoundText]="'APP.MESSAGE.NotFoundItem' | translate"
-                    [placeholder]="(_organizzazioneReferente ? '' : 'APP.DOMINI.MESSAGE.OtherSubjectsNoReferent') | translate"
+                    [placeholder]="(_organizzazioneReferente ? '' : 'APP.DOMINI.MESSAGE.ChooseOrganizationFirst') | translate"
                     [readonly]="!_organizzazioneReferente"
                     bindValue="id_soggetto"
                     bindLabel="nome"
