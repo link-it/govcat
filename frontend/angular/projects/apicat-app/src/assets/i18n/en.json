@@ -944,10 +944,10 @@
 			},
 			"MESSAGE": {
 				"RemoveConfirm": "Are you sure you want to delete the domain **{{nome}}**? This action cannot be undone.",
-				"ConfirmChangeOrganization": "The new referent subject belongs to another organization: the domain moves to that organization, the other subjects are removed and the subject of the APIs of the domain services is reassigned automatically. Do you want to continue?",
+				"ConfirmChangeOrganization": "The domain moves to another organization: the subject of the APIs of the domain services is reassigned automatically. Do you want to continue?",
 				"MultiAdesioneHelp": "Enable it only if all the services of the domain must allow multiple subscriptions: the flag enforces multiple subscriptions on every service of the domain. If the domain mixes services with multiple and single subscriptions, leave it disabled and set the option on each service.",
-				"OtherSubjectsHelp": "Referent subjects of the same organization as the referent subject, to be associated with the APIs of the domain services. The referent subject is always included and is the default subject.",
-				"OtherSubjectsNoReferent": "Choose the referent subject first"
+				"OtherSubjectsHelp": "Referent subjects of the organization, to be associated with the APIs of the domain services. The referent subject is always included and is the default subject.",
+				"ChooseOrganizationFirst": "Choose the organization first"
 			},
 			"VALIDATION": {
 				"NameAlreadyExists": "A domain with this name already exists. Please choose another one."
@@ -961,6 +961,7 @@
 				"DominiDeprecati": "Deprecated domains",
 				"IncludiDeprecati": "Include deprecated domains",
 				"Name": "Name",
+				"Organization": "Organization",
 				"OtherSubjects": "Other subjects",
 				"Private": "Private",
 				"Public": "Public",

@@ -31,7 +31,7 @@ import { CustomValidators } from '@linkit/validators';
 import { Dominio } from './dominio';
 import { ROTTA_MIEI_DOMINI } from '../miei-domini/miei-domini';
 
-import { concat, Observable, of, Subject, throwError } from 'rxjs';
+import { concat, Observable, of, Subject } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs/operators';
 import { UtilService } from '@app/services/utils.service';
 
@@ -86,14 +86,15 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
 
   serviceProviders: any = null;
 
-  soggetti$!: Observable<any[]>;
-  soggettiInput$ = new Subject<string>();
-  soggettiLoading: boolean = false;
-  selectedSoggetto: any;
+  organizzazioni$!: Observable<any[]>;
+  organizzazioniInput$ = new Subject<string>();
+  organizzazioniLoading: boolean = false;
 
-  /** Altri soggetti selezionabili: referenti dell'organizzazione del soggetto referente, escluso il referente. */
+  /** Soggetti referenti dell'organizzazione scelta: opzioni del soggetto referente. */
+  _soggettiOrganizzazione: any[] = [];
+  /** Altri soggetti selezionabili: soggetti referenti dell'organizzazione scelta, escluso il referente. */
   _altriSoggetti: any[] = [];
-  /** Organizzazione del soggetto referente scelto nel form. */
+  /** Organizzazione scelta nel form, da cui si scelgono i soggetti. */
   _organizzazioneReferente: string | null = null;
 
   minLengthTerm = 1;
@@ -214,7 +215,6 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
         );
       } else {
         this._initBreadcrumb();
-        this._initSoggettiSelect([]);
         this._initForm({ ...this._dominio });
         this._isNew = true;
         this._isEdit = true;
@@ -311,6 +311,11 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
             break;
         }
       });
+      const _organizzazione = this._organizzazioneIniziale(data);
+      _group['organizzazione'] = new UntypedFormControl(
+        { value: _organizzazione?.id_organizzazione || null, disabled: this._organizzazioneFissa },
+        [Validators.required]
+      );
       this._formGroup = new UntypedFormGroup(_group);
 
       this._formGroup.get('visibilita')?.valueChanges.subscribe((value: any) => {
@@ -320,27 +325,47 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       this._enableDisableSkipCollaudo(data.soggetto_referente);
       this.checkClassiState(data.visibilita);
       this._bindAdesioneFlagsExclusion();
-      this._organizzazioneReferente = data.soggetto_referente?.organizzazione?.id_organizzazione || null;
-      this._loadAltriSoggetti(data.soggetto_referente?.id_soggetto || null);
+      this._organizzazioneReferente = _organizzazione?.id_organizzazione || null;
+      this._initOrganizzazioniSelect(_organizzazione ? [_organizzazione] : []);
+      this._loadSoggettiOrganizzazione();
     }
   }
 
-  /** Carica i soggetti referenti dell'organizzazione del soggetto referente, escluso il referente. */
-  _loadAltriSoggetti(idReferente: string | null) {
+  /** Solo gestore e coordinatore scelgono l'organizzazione; gli altri restano nella propria. */
+  get _organizzazioneFissa(): boolean {
+    return !(this.authenticationService.isGestore() || this.authenticationService.isCoordinatore());
+  }
+
+  /** Organizzazione proposta: quella del soggetto referente, per un nuovo dominio quella di sessione se fissa. */
+  _organizzazioneIniziale(data: any): any {
+    if (data?.soggetto_referente?.organizzazione) { return data.soggetto_referente.organizzazione; }
+    return this._organizzazioneFissa ? this.authenticationService.getCurrentOrganization() : null;
+  }
+
+  /** Carica i soggetti referenti dell'organizzazione scelta. */
+  _loadSoggettiOrganizzazione() {
     if (!this._isEdit && !this._isNew) { return; }
     if (!this._organizzazioneReferente) {
+      this._soggettiOrganizzazione = [];
       this._altriSoggetti = [];
       return;
     }
     const _options: any = { params: { referente: true, id_organizzazione: this._organizzazioneReferente, size: 100 } };
     this.apiService.getList('soggetti', _options).subscribe({
       next: (resp: any) => {
-        this._altriSoggetti = (resp?.content || []).filter((s: any) => s.id_soggetto !== idReferente);
+        this._soggettiOrganizzazione = resp?.content || [];
+        this._aggiornaAltriSoggetti();
       },
       error: () => {
+        this._soggettiOrganizzazione = [];
         this._altriSoggetti = [];
       }
     });
+  }
+
+  /** Altri soggetti selezionabili: i soggetti dell'organizzazione tranne il referente. */
+  _aggiornaAltriSoggetti(idReferente: string | null = this._formGroup.get('soggetto_referente')?.value || null) {
+    this._altriSoggetti = this._soggettiOrganizzazione.filter((s: any) => s.id_soggetto !== idReferente);
   }
 
   /** Altri soggetti del dominio in vista: tutti tranne il referente (default). */
@@ -394,6 +419,7 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     delete _body.soggetto_referente;
     _body.id_soggetti = body.soggetti?.length ? body.soggetti : null;
     delete _body.soggetti;
+    delete _body.organizzazione;
     this._removeNullProperties(_body);
 
     console.log('POST: ', _body)
@@ -404,8 +430,7 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
         this._dominio = new Dominio({ ...response });
         this.id = this.dominio.id_dominio;
         this._initBreadcrumb();
-        this._initSoggettiSelect([this.dominio.soggetto_referente]);
-        
+
         this._spin = false;
         this._isEdit = false;
         this._isNew = false;
@@ -553,11 +578,6 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
           this.dominio = response;
           this._dominio = new Dominio({ ...response });
           this._initBreadcrumb();
-          const aux: any = {
-            id_soggetto: this.dominio.soggetto_referente.id_soggetto,
-            nome: this.dominio.soggetto_referente.nome,
-          }
-          this._initSoggettiSelect([aux]);
 
           this._enableDisableSkipCollaudo(this.dominio.soggetto_referente);
       
@@ -584,56 +604,26 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     });
   }
 
-  _initSoggettiSelect(defaultValue: any[] = []) {
-    this.soggetti$ = concat(
+  _initOrganizzazioniSelect(defaultValue: any[] = []) {
+    this.organizzazioni$ = concat(
       of(defaultValue),
-      this.soggettiInput$.pipe(
-        filter(res => {
-          return res !== null && res.length >= this.minLengthTerm
-        }),
+      this.organizzazioniInput$.pipe(
+        filter((term: string) => term !== null && term.length >= this.minLengthTerm),
         distinctUntilChanged(),
         debounceTime(500),
-        tap(() => this.soggettiLoading = true),
-        switchMap((term: any) => {
-          return this.getSoggetti(term).pipe(
-            catchError(() => of([])), // empty list on error
-            tap(() => this.soggettiLoading = false)
-          )
-        })
+        tap(() => this.organizzazioniLoading = true),
+        switchMap((term: string) => this.getOrganizzazioni(term).pipe(
+          catchError(() => of([])),
+          tap(() => this.organizzazioniLoading = false)
+        ))
       )
     );
   }
 
-  getSoggetti(term: string | null = null): Observable<any> {
-    // Issue 229 evolutiva multi-org/domini — AMM_ORG e` vincolato a
-    // gestire solo i domini la cui org del soggetto referente
-    // coincide con l'organizzazione di sessione. Restringiamo qui
-    // il typeahead per evitare che l'utente selezioni soggetti
-    // fuori scope (il BE comunque rifiuterebbe con
-    // `AUT.403.AMM.ORG.DOMINIO.FUORI.ORG`). Gestore/Coordinatore
-    // restano liberi di scegliere fra tutti i soggetti referenti.
-    const params: any = { q: term, referente: true };
-    const isGestoreOrCoord = this.authenticationService.isGestore()
-      || this.authenticationService.isCoordinatore();
-    if (!isGestoreOrCoord) {
-      const sessionOrgId = this.authenticationService.getCurrentOrganization()?.id_organizzazione;
-      if (sessionOrgId) {
-        params.id_organizzazione = sessionOrgId;
-      }
-    }
-    const _options: any = { params };
-    return this.apiService.getList('soggetti', _options)
-      .pipe(map(resp => {
-        if (resp.Error) {
-          throwError(() => resp.Error);
-        } else {
-          const _items = resp.content.map((item: any) => {
-            return item;
-          });
-          return _items;
-        }
-      })
-      );
+  /** Organizzazioni con soggetti referenti. */
+  getOrganizzazioni(term: string | null = null): Observable<any[]> {
+    const _options: any = { params: { q: term, referente: true } };
+    return this.apiService.getList('organizzazioni', _options).pipe(map((resp: any) => resp?.content || []));
   }
 
   /** Skip attivo non disattivabile: lo usano servizi o adesioni del dominio. */
@@ -654,17 +644,28 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     }
   }
 
+  /** Cambio di organizzazione: soggetto referente e altri soggetti vanno scelti di nuovo. */
+  onChangeOrganizzazione(event: any) {
+    const _organizzazione = event?.id_organizzazione || null;
+    if (_organizzazione === this._organizzazioneReferente) { return; }
+    this._organizzazioneReferente = _organizzazione;
+    this._formGroup.get('soggetto_referente')?.setValue(null);
+    this._formGroup.get('soggetti')?.setValue([]);
+    this._enableDisableSkipCollaudo(null);
+    this._soggettiOrganizzazione = [];
+    this._altriSoggetti = [];
+    this._loadSoggettiOrganizzazione();
+  }
+
+  /** Cambio del soggetto referente: gli altri soggetti restano, tranne il nuovo referente. */
   onChangeSoggetto(event: any) {
     this._enableDisableSkipCollaudo(event);
-    const _organizzazione = event?.organizzazione?.id_organizzazione || null;
+    const _idReferente = event?.id_soggetto || null;
     const _altri = this._formGroup.get('soggetti');
-    if (_organizzazione !== this._organizzazioneReferente) {
-      _altri?.setValue([]);
-    } else if (event?.id_soggetto) {
-      _altri?.setValue((_altri.value || []).filter((id: string) => id !== event.id_soggetto));
+    if (_idReferente) {
+      _altri?.setValue((_altri.value || []).filter((id: string) => id !== _idReferente));
     }
-    this._organizzazioneReferente = _organizzazione;
-    this._loadAltriSoggetti(event?.id_soggetto || null);
+    this._aggiornaAltriSoggetti(_idReferente);
   }
 
   _initBreadcrumb() {

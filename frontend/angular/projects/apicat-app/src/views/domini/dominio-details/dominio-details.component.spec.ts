@@ -685,52 +685,23 @@ describe('DominioDetailsComponent', () => {
     });
   });
 
-  describe('_initSoggettiSelect', () => {
-    it('should initialize soggetti$ observable with default values', () => {
-      component._initSoggettiSelect([{ id_soggetto: 's1', nome: 'Sogg1' }]);
-      expect(component.soggetti$).toBeDefined();
-
-      // Subscribe and verify the first emission is the default value
+  describe('_initOrganizzazioniSelect', () => {
+    it('should start with the default organizations', () => {
+      component._initOrganizzazioniSelect([{ id_organizzazione: 'o1', nome: 'Org1' }]);
       let result: any[] = [];
-      component.soggetti$.subscribe(val => { result = val; });
-      expect(result).toEqual([{ id_soggetto: 's1', nome: 'Sogg1' }]);
-    });
-
-    it('should initialize with empty default', () => {
-      component._initSoggettiSelect([]);
-      let result: any[] | undefined;
-      component.soggetti$.subscribe(val => { result = val; });
-      expect(result).toEqual([]);
+      component.organizzazioni$.subscribe(val => { result = val; });
+      expect(result).toEqual([{ id_organizzazione: 'o1', nome: 'Org1' }]);
     });
   });
 
-  describe('getSoggetti', () => {
-    it('should call apiService.getList and map results', () => {
-      const mockContent = [{ id_soggetto: 's1', nome: 'Sogg1' }, { id_soggetto: 's2', nome: 'Sogg2' }];
+  describe('getOrganizzazioni', () => {
+    it('should search the organizations with referent subjects', () => {
+      const mockContent = [{ id_organizzazione: 'o1', nome: 'Org1' }];
       mockApiService.getList.mockReturnValue(of({ content: mockContent }));
-
       let result: any[] = [];
-      component.getSoggetti('test').subscribe(val => { result = val; });
-
-      expect(mockApiService.getList).toHaveBeenCalledWith('soggetti', { params: { q: 'test', referente: true } });
+      component.getOrganizzazioni('org').subscribe(val => { result = val; });
+      expect(mockApiService.getList).toHaveBeenCalledWith('organizzazioni', { params: { q: 'org', referente: true } });
       expect(result).toEqual(mockContent);
-    });
-
-    it('should handle error response with Error property', () => {
-      mockApiService.getList.mockReturnValue(of({ Error: 'Something failed' }));
-
-      let result: any;
-      component.getSoggetti('fail').subscribe(val => { result = val; });
-
-      // When Error is truthy, throwError is called but not returned (it's a bug in the component)
-      // The observable completes without emitting in the else branch
-      expect(result).toBeUndefined();
-    });
-
-    it('should pass null term', () => {
-      mockApiService.getList.mockReturnValue(of({ content: [] }));
-      component.getSoggetti(null).subscribe();
-      expect(mockApiService.getList).toHaveBeenCalledWith('soggetti', { params: { q: null, referente: true } });
     });
   });
 
@@ -1053,12 +1024,50 @@ describe('DominioDetailsComponent', () => {
       expect(component._altriSoggettiDominio.map((s: any) => s.nome)).toEqual(['Ente-B']);
     });
 
-    it('should clear the other subjects when the referent moves to another organization', () => {
+    it('should propose the organization of the referent and offer its referent subjects', () => {
       component._isEdit = true;
       component._initForm({ ...new Dominio(dominio) });
-      component.onChangeSoggetto({ id_soggetto: 'x', nome: 'Altro', organizzazione: { id_organizzazione: 'org2' } });
+      expect(component._formGroup.get('organizzazione')?.value).toBe('org1');
+      expect(component._formGroup.get('organizzazione')?.enabled).toBe(true);
+      expect(component._soggettiOrganizzazione.map((s: any) => s.id_soggetto)).toEqual(['ref', 'b', 'c']);
+    });
+
+    it('should clear the referent and the other subjects when the organization changes', () => {
+      component._isEdit = true;
+      component._initForm({ ...new Dominio(dominio) });
+      component.onChangeOrganizzazione({ id_organizzazione: 'org2' });
+      expect(component._formGroup.get('soggetto_referente')?.value).toBeNull();
       expect(component._formGroup.get('soggetti')?.value).toEqual([]);
       expect(component._organizzazioneReferente).toBe('org2');
+      expect(mockApiService.getList).toHaveBeenLastCalledWith('soggetti', { params: { referente: true, id_organizzazione: 'org2', size: 100 } });
+    });
+
+    it('should keep the other subjects when the referent is removed', () => {
+      component._isEdit = true;
+      component._initForm({ ...new Dominio(dominio) });
+      component._formGroup.get('soggetto_referente')?.setValue(null);
+      component.onChangeSoggetto(undefined);
+      expect(component._formGroup.get('soggetti')?.value).toEqual(['b']);
+      expect(component._organizzazioneReferente).toBe('org1');
+      expect(component._altriSoggetti.map((s: any) => s.id_soggetto)).toEqual(['ref', 'b', 'c']);
+    });
+
+    it('should lock the organization to the session one for the other users', () => {
+      const auth = (component as any).authenticationService;
+      auth.isGestore.mockReturnValue(false);
+      auth.getCurrentOrganization.mockReturnValue({ id_organizzazione: 'org1', nome: 'Ente' });
+      component._isNew = true;
+      component._isEdit = true;
+      component._initForm({ ...new Dominio({}) });
+      expect(component._formGroup.get('organizzazione')?.value).toBe('org1');
+      expect(component._formGroup.get('organizzazione')?.disabled).toBe(true);
+      expect(mockApiService.getList).toHaveBeenCalledWith('soggetti', { params: { referente: true, id_organizzazione: 'org1', size: 100 } });
+    });
+
+    it('should not send the organization on create', () => {
+      mockApiService.saveElement.mockReturnValue(of({ id_dominio: 'd1', soggetto_referente: ref }));
+      component.__onSave({ nome: 'N', visibilita: 'pubblico', organizzazione: 'org1', soggetto_referente: 'ref', soggetti: [] });
+      expect(mockApiService.saveElement.mock.calls[0][1].organizzazione).toBeUndefined();
     });
 
     it('should drop the new referent from the other subjects in the same organization', () => {
@@ -1093,7 +1102,7 @@ describe('DominioDetailsComponent', () => {
       component.dominio = dominio;
       component._isEdit = true;
       component._initForm({ ...new Dominio(dominio) });
-      component.onChangeSoggetto({ id_soggetto: 'x', nome: 'Altro', organizzazione: { id_organizzazione: 'org2' } });
+      component.onChangeOrganizzazione({ id_organizzazione: 'org2' });
       component._formGroup.get('soggetto_referente')?.setValue('x');
 
       component._onSubmit(component._formGroup.getRawValue());
