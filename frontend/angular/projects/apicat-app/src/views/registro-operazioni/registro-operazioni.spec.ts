@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 
 import {
   altriDettagli, cambiStato, erroreDettaglio, filtroContesto, messaggiErrore, rottaRegistroContesto, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
-  chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, isCodiceErrore, operazioniPdnd, periodoDefault,
-  periodoQuery, registroNelMenuAmministrazione, righeQuoteApi, righeRateLimiting, testoErrore, vedeOperazioniAltrui
+  chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, etichettaOperazioneInvocataPdnd, isCodiceErrore, operazioniPdnd, periodoDefault,
+  periodoQuery, registroNelMenuAmministrazione, righeQuoteApi, righeRateLimiting, testoErrore, titoloRiga, vedeOperazioniAltrui
 } from './registro-operazioni';
 
 describe('registro-operazioni', () => {
@@ -57,6 +57,23 @@ describe('registro-operazioni', () => {
     expect(etichettaOperazione({ operazione: 'getAgreements', ambito: 'pdnd' }, traduci)).toBe('getAgreements');
     expect(chiaveFamigliaMonitoraggio('ambienteServiziIdServizioCertificatiScadutiGet')).toBe('APP.AUDIT_OPS.MONITORAGGIO.VerificaCertificati');
     expect(chiaveFamigliaMonitoraggio('altro')).toBe('');
+  });
+
+  it('should label the PDND operations, also those invoked by other operations', () => {
+    const traduci = (k: string) => ({
+      'APP.AUDIT_OPS.OPERAZIONE_PDND.getAgreementPurposes': 'Lettura delle finalità della richiesta di fruizione',
+      'APP.AUDIT_OPS.AMBIENTE.collaudo': 'Collaudo'
+    } as any)[k] || k;
+    expect(etichettaOperazione({ operazione: 'getAgreementPurposes', ambito: 'pdnd' }, traduci)).toBe('Lettura delle finalità della richiesta di fruizione');
+    expect(etichettaOperazioneInvocataPdnd('collaudo:getAgreementPurposes', traduci)).toBe('Lettura delle finalità della richiesta di fruizione (Collaudo)');
+    expect(etichettaOperazioneInvocataPdnd('PRODUZIONE:getAgreements', traduci)).toBe('getAgreements (PRODUZIONE)');
+    expect(etichettaOperazioneInvocataPdnd('getAgreements', traduci)).toBe('getAgreements');
+  });
+
+  it('should title the row with the operation and the name of the target', () => {
+    const traduci = (k: string) => ({ 'APP.AUDIT_OPS.OPERAZIONE.createServizio': 'Creazione del servizio' } as any)[k] || k;
+    expect(titoloRiga({ operazione: 'createServizio', ambito: 'catalogo', descrizione_risorsa: 'Servizio v1' }, traduci)).toBe('Creazione del servizio · Servizio v1');
+    expect(titoloRiga({ operazione: 'createServizio', ambito: 'catalogo', tipo_risorsa: 'servizi', id_risorsa: 's1' }, traduci)).toBe('Creazione del servizio');
   });
 
   it('should describe the resource', () => {

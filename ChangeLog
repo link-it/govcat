@@ -1,3 +1,11 @@
+2026-12-07  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: registro operazioni, titolo della riga con operazione e nome dell'oggetto, senza
+	  codice HTTP; tab per ambito al posto del filtro; etichette leggibili per le operazioni PDND;
+	  nel dettaglio autenticazione dopo l'utente; "Risorsa" rinominata "Oggetto"; voce di menu
+	  "Registro operazioni" senza "del servizio"/"dell'adesione".
+
 2026-12-04  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

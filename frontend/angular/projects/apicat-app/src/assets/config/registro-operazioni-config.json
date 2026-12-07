@@ -1,18 +1,17 @@
 {
   "itemRow": {
     "primaryText": [
-      { "field": "_operazione", "type": "text" }
+      { "field": "_titolo", "type": "text" }
     ],
     "secondaryText": [
       { "field": "esito", "type": "tag", "options": "esito", "emptySpace": true },
-      { "field": "_messaggioErrore", "type": "icon", "icon": "exclamation-octagon-fill", "class": "text-danger me-1", "tooltip": "_messaggioErrore", "hideEmpty": true, "emptySpace": true },
-      { "field": "stato_http", "type": "text" }
+      { "field": "_messaggioErrore", "type": "icon", "icon": "exclamation-octagon-fill", "class": "text-danger me-1", "tooltip": "_messaggioErrore", "hideEmpty": true }
     ],
     "metadata": {
       "text": [
         { "field": "data", "type": "date", "format": "DD/MM/YYYY HH:mm:ss", "tooltip": "APP.AUDIT_OPS.LABEL.Data" },
         { "field": "principal", "type": "text", "tooltip": "APP.AUDIT_OPS.LABEL.Principal" },
-        { "field": "_risorsa", "type": "text", "tooltip": "APP.AUDIT_OPS.LABEL.Risorsa" }
+        { "field": "_risorsa", "type": "text", "tooltip": "APP.AUDIT_OPS.LABEL.Risorsa", "hideEmpty": true }
       ],
       "label": [
         { "field": "ambito", "type": "tag", "options": "ambito", "tooltip": "APP.AUDIT_OPS.LABEL.Ambito" },

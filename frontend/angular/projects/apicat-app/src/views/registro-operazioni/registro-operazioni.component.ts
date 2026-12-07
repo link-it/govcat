@@ -36,8 +36,8 @@ import { LnkButtonComponent } from '@app/components/lnk-ui/button/button.compone
 
 import {
   AMBIENTI, AMBITI, ContestoRegistro, ESITI, ItemAudit, ORIGINI, TIPI_OPERAZIONE,
-  chiaveValore, descrizioneRisorsa, etichettaOperazione, filtroContesto, messaggiErrore, periodoDefault, periodoQuery,
-  registroNelMenuAmministrazione, vedeOperazioniAltrui
+  chiaveValore, filtroContesto, messaggiErrore, periodoDefault, periodoQuery,
+  registroNelMenuAmministrazione, titoloRiga, vedeOperazioniAltrui
 } from './registro-operazioni';
 import { RegistroOperazioneDialogComponent } from './registro-operazione-dialog/registro-operazione-dialog.component';
 
@@ -76,9 +76,11 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
   private _subs: Subscription[] = [];
 
   readonly origini = ORIGINI;
-  readonly ambiti = AMBITI;
   readonly tipiOperazione = TIPI_OPERAZIONE;
   readonly esiti = ESITI;
+  /** Tab della lista: tutte le operazioni e una per ambito. */
+  readonly tabAmbiti = ['', ...AMBITI];
+  readonly ambitoAttivo = signal<string>('');
   readonly ambienti = AMBIENTI;
 
   /** Vede anche le operazioni degli altri utenti (filtro per utente utile). */
@@ -100,7 +102,6 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
     data_a: new FormControl<Date | null>(null),
     id_utente: new FormControl<string | null>(null),
     origine: new FormControl(''),
-    ambito: new FormControl(''),
     tipo_operazione: new FormControl(''),
     esito: new FormControl(''),
     ambiente: new FormControl(''),
@@ -190,7 +191,6 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
       { field: 'data_a', label: 'APP.AUDIT_OPS.LABEL.DataA', type: 'date', condition: 'lte', format: 'DD/MM/YYYY' },
       { field: 'id_utente', label: 'APP.AUDIT_OPS.LABEL.Utente', type: 'string', condition: 'equal', callBack: _etichetta('id_utente') },
       { field: 'origine', label: 'APP.AUDIT_OPS.LABEL.Origine', type: 'enum', condition: 'equal', enumValues: this._enumValues('origine', ORIGINI) },
-      { field: 'ambito', label: 'APP.AUDIT_OPS.LABEL.Ambito', type: 'enum', condition: 'equal', enumValues: this._enumValues('ambito', AMBITI) },
       { field: 'tipo_operazione', label: 'APP.AUDIT_OPS.LABEL.TipoOperazione', type: 'enum', condition: 'equal', enumValues: this._enumValues('tipo_operazione', TIPI_OPERAZIONE) },
       { field: 'esito', label: 'APP.AUDIT_OPS.LABEL.Esito', type: 'enum', condition: 'equal', enumValues: this._enumValues('esito', ESITI) },
       { field: 'ambiente', label: 'APP.AUDIT_OPS.LABEL.Ambiente', type: 'enum', condition: 'equal', enumValues: this._enumValues('ambiente', AMBIENTI) },
@@ -292,6 +292,13 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
     this.searchBarForm?._onSearch();
   }
 
+  _selezionaAmbito(ambito: string) {
+    if (ambito === this.ambitoAttivo()) { return; }
+    this.ambitoAttivo.set(ambito);
+    this._resetScroll();
+    this._carica();
+  }
+
   _onSort(event: any) {
     this.sortField = event.sortField;
     this.sortDirection = event.sortBy;
@@ -309,7 +316,8 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
     if (!url) {
       this.righe.set([]);
       this._links = null;
-      const _query = { ...this._filtri, sort: `${this.sortField},${this.sortDirection}` };
+      const _ambito = this.ambitoAttivo() ? { ambito: this.ambitoAttivo() } : {};
+      const _query = { ...this._filtri, ..._ambito, sort: `${this.sortField},${this.sortDirection}` };
       _options = { params: this.utils._queryToHttpParams(_query, false) };
     }
     this.apiService.getList(this.model, _options, url).subscribe({
@@ -338,8 +346,9 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
       enableCollapse: false,
       source: {
         ...item,
-        _operazione: etichettaOperazione(item, (k: string) => this.translate.instant(k)),
-        _risorsa: descrizioneRisorsa(item),
+        _titolo: titoloRiga(item, (k: string) => this.translate.instant(k)),
+        // Il nome è già nel titolo: qui solo tipo e identificativo quando il nome manca
+        _risorsa: item.descrizione_risorsa ? '' : [item.tipo_risorsa, item.id_risorsa].filter(Boolean).join(' '),
         _batch: item.origine === 'batch' ? item.origine : '',
         _messaggioErrore: this._messaggioErrore(item)
       }

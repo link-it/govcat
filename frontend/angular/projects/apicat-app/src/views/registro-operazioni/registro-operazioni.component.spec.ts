@@ -96,7 +96,7 @@ describe('RegistroOperazioniComponent', () => {
 
   it('should send the free text as principal and the dates as whole days', () => {
     const c = crea();
-    const q = c._query({ q: 'mario', data_da: new Date(2026, 10, 25, 9), data_a: null, esito: 'ko', ambito: '' });
+    const q = c._query({ q: 'mario', data_da: new Date(2026, 10, 25, 9), data_a: null, esito: 'ko', origine: '' });
     expect(q).toEqual({ esito: 'ko', principal: 'mario', data_da: new Date(2026, 10, 25).toISOString() });
   });
 
@@ -106,7 +106,7 @@ describe('RegistroOperazioniComponent', () => {
     expect(apiService.getList).toHaveBeenCalledWith('audit', { params: { esito: 'ok', sort: 'data,desc' } }, '');
     expect(c.righe().length).toBe(1);
     const s = c.righe()[0].source;
-    expect(s._operazione).toBe('Modifica dell\'API');
+    expect(s._titolo).toBe('Modifica dell\'API');
     expect(s._messaggioErrore).toBe('');
     expect(s._batch).toBe('');
     expect(c.paging().totalElements).toBe(1);
@@ -119,6 +119,25 @@ describe('RegistroOperazioniComponent', () => {
     expect(r.source._batch).toBe('batch');
     expect(r.source._messaggioErrore).toBe('ADE.500');
     expect(r.source._risorsa).toBe('adesioni a1');
+  });
+
+  it('should show the name of the target in the title instead of the metadata', () => {
+    const c = crea();
+    const r = c._riga(riga({ descrizione_risorsa: 'Servizio v1', tipo_risorsa: 'servizi', id_risorsa: 's1' }));
+    expect(r.source._titolo).toBe('Modifica dell\'API · Servizio v1');
+    expect(r.source._risorsa).toBe('');
+  });
+
+  it('should filter by the selected scope tab', () => {
+    const c = crea();
+    c._onSearch({ esito: 'ok' });
+    c._selezionaAmbito('pdnd');
+    expect(c.ambitoAttivo()).toBe('pdnd');
+    expect(apiService.getList).toHaveBeenLastCalledWith('audit', { params: { esito: 'ok', ambito: 'pdnd', sort: 'data,desc' } }, '');
+    c._selezionaAmbito('pdnd');
+    expect(apiService.getList).toHaveBeenCalledTimes(2);
+    c._selezionaAmbito('');
+    expect(apiService.getList).toHaveBeenLastCalledWith('audit', { params: { esito: 'ok', sort: 'data,desc' } }, '');
   });
 
   it('should load the next page from the links', () => {

@@ -25,7 +25,7 @@ import { BsModalRef } from 'ngx-bootstrap/modal';
 import {
   CambioStato, ItemAudit, RigaPrimaDopo, RigaQuoteApi,
   altriDettagli, cambiStato, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
-  chiaveRuoloRisorsa, chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, operazioniPdnd,
+  chiaveRuoloRisorsa, chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, etichettaOperazioneInvocataPdnd, operazioniPdnd,
   erroreDettaglio, messaggiErrore, righeQuoteApi, righeRateLimiting
 } from '../registro-operazioni';
 
@@ -72,7 +72,7 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     this._cambiStato = cambiStato(_dettaglio);
     this._rateLimiting = righeRateLimiting(_dettaglio);
     this._quoteApi = righeQuoteApi(_dettaglio);
-    this._operazioniPdnd = operazioniPdnd(_dettaglio);
+    this._operazioniPdnd = operazioniPdnd(_dettaglio).map((o: string) => etichettaOperazioneInvocataPdnd(o, (k: string) => this.translate.instant(k)));
     this._batch = _isBatch ? datiBatch(_dettaglio) : [];
     const _altri = altriDettagli(_dettaglio, _isBatch);
     this._altri = _altri ? JSON.stringify(_altri, null, 2) : '';
