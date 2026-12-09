@@ -17,7 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 import { AfterContentChecked, Component, HostListener, OnInit, ViewChild } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl, FormGroup } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 
@@ -41,6 +41,7 @@ import {
     UtenteOrganizzazioneDialogComponent,
     UtenteOrganizzazioneDialogMode
 } from '../organizzazioni/organizzazione-details/organizzazione-utenti-list/utente-organizzazione-dialog.component';
+import { NavigaDirective } from '@app/directives/naviga/naviga.directive';
 
 const ORG_MODEL = 'organizzazioni';
 const UTENTI_SUB_PATH = 'utenti';
@@ -63,12 +64,12 @@ export type OrganizzazioneManageTab = 'utenti' | 'domini' | 'utenti_pending';
     styleUrls: ['./organizzazione-manage.component.scss'],
     standalone: true,
     imports: [
+        NavigaDirective,
         CommonModule,
         TranslateModule,
         TooltipModule,
         ...COMPONENTS_IMPORTS,
-        LnkButtonComponent,
-        RouterLink
+        LnkButtonComponent
     ]
 })
 export class OrganizzazioneManageComponent implements OnInit, AfterContentChecked {

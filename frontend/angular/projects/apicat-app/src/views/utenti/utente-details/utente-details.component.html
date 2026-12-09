@@ -24,7 +24,7 @@
     <div class="d-flex flex-grow-1">&nbsp;</div>
     @if (_registroVisibile && id && !_isNew && !_isEdit && !_spin) {
       <div class="nav-controls align-self-center me-2">
-        <button type="button" class="btn btn-default btn-md gl-button" [routerLink]="['/utenti', id, 'registro-operazioni']">
+        <button type="button" class="btn btn-default btn-md gl-button supports-new-tab no-icon" [appNaviga]="['/utenti', id, 'registro-operazioni']">
           <i class="bi bi-journal-text me-1" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}
         </button>
       </div>

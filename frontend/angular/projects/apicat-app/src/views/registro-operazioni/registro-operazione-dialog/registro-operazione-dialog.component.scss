@@ -16,41 +16,187 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-.ro-dettaglio section {
-  padding: 0;
+$ro-border: var(--gp-border-color, #dcdcde);
+$ro-muted: var(--gp-text-muted, #626168);
+$ro-soft: var(--gp-bg-muted, #f5f6f8);
+$ro-ok: #108548;
+$ro-ok-bg: #ecf4ee;
+$ro-ko: #c91c00;
+$ro-ko-bg: #fcf1ef;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
-.ro-dettaglio section + section {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--gp-border-color, #dbdbdb);
+// L'intestazione dei modali ha altezza fissa: qui contiene anche chip ed errore
+.modal-header.ro-testata {
+  display: block;
+  flex-shrink: 0;
+  max-height: none;
+}
+
+.ro-testata code,
+.ro-dettaglio code {
+  color: inherit;
+}
+
+.ro-quando {
+  color: $ro-muted;
+  font-size: 0.8125rem;
+  margin-top: 0.125rem;
+}
+
+.ro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.625rem 0 0;
+}
+
+.ro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: #ececef;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.ro-chip-ok {
+  background: $ro-ok-bg;
+  color: $ro-ok;
+  font-weight: 600;
+}
+
+.ro-chip-ko {
+  background: $ro-ko-bg;
+  color: $ro-ko;
+  font-weight: 600;
+}
+
+.ro-errore {
+  margin-top: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  background: $ro-ko-bg;
+  border-left: 3px solid $ro-ko;
+  border-radius: 0.25rem;
+
+  .ro-elenco {
+    margin-top: 0.25rem;
+  }
+}
+
+.ro-errore-meta {
+  color: $ro-muted;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.ro-dettaglio {
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0.75rem;
+  background: $ro-soft;
+}
+
+.ro-scheda {
+  background: #fff;
+  border: 1px solid $ro-border;
+  border-radius: 0.5rem;
+  padding: 0.75rem 0.875rem;
 }
 
 .ro-sezione {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $ro-muted;
   margin-bottom: 0.5rem;
 }
 
 .ro-sottotitolo {
-  font-weight: 600;
-  font-size: 0.875rem;
-  margin: 0.75rem 0 0.25rem;
+  color: $ro-muted;
+  font-size: 0.75rem;
+  margin: 0.5rem 0 0.25rem;
+
+  &:first-of-type {
+    margin-top: 0;
+  }
+}
+
+.ro-secondario {
+  color: $ro-muted;
+  font-size: 0.8125rem;
+}
+
+.ro-chi {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.ro-avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: #dbe7f6;
+  color: #0b5cad;
+  font-weight: 700;
+}
+
+.ro-avatar-batch {
+  background: #ececef;
+  color: $ro-muted;
+}
+
+.ro-copia {
+  border: 0;
+  padding: 0.125rem 0.25rem;
+  line-height: 1;
+  color: $ro-muted;
+
+  &:hover,
+  &:focus-visible {
+    background: #ececef;
+    color: inherit;
+  }
 }
 
 .ro-campi {
   display: grid;
-  grid-template-columns: minmax(8rem, 35%) 1fr;
-  gap: 0.25rem 0.75rem;
-  margin-bottom: 0.5rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem 0.875rem;
+  margin: 0;
 
   dt {
     font-weight: 400;
-    color: var(--gp-text-muted, #626168);
+    font-size: 0.75rem;
+    color: $ro-muted;
   }
 
   dd {
     margin: 0;
     min-width: 0;
+  }
+
+  .ro-campo-intero {
+    grid-column: 1 / -1;
   }
 }
 
@@ -59,19 +205,174 @@
   margin-bottom: 0.5rem;
 }
 
-.ro-tabella {
-  font-size: 0.875rem;
+.ro-stati {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.5rem;
 
-  .ro-cambiato {
+  li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  li + li {
+    margin-top: 0.375rem;
+  }
+}
+
+.ro-stato {
+  border: 1px solid $ro-border;
+  border-radius: 0.375rem;
+  padding: 0.0625rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.ro-stato-nuovo {
+  border-color: var(--bs-primary, #1f75cb);
+  color: var(--bs-primary, #1f75cb);
+  font-weight: 600;
+}
+
+.ro-tabella {
+  font-size: 0.8125rem;
+  margin-bottom: 0.5rem;
+
+  .ro-prima {
+    color: $ro-muted;
+    text-decoration: line-through;
+  }
+
+  .ro-dopo {
+    color: $ro-ok;
     font-weight: 600;
   }
 }
 
 .ro-json {
   font-size: 0.8125rem;
-  background: var(--gp-bg-muted, #f6f6f6);
+  background: $ro-soft;
   padding: 0.5rem;
   border-radius: 0.25rem;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.ro-tecnici {
+  padding: 0;
+  overflow: hidden;
+
+  .ro-sezione {
+    padding: 0.75rem 0.875rem 0.25rem;
+    margin: 0;
+  }
+}
+
+.ro-richiudibile {
+  & + & {
+    border-top: 1px solid $ro-border;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5625rem 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: "\F282";
+      font-family: bootstrap-icons;
+      font-weight: 400;
+      color: $ro-muted;
+      transition: transform 0.15s;
+    }
+
+    &:hover {
+      background: $ro-soft;
+    }
+
+    i {
+      color: $ro-muted;
+    }
+  }
+
+  &[open] summary::after {
+    transform: rotate(180deg);
+  }
+
+  &[open] .ro-anteprima {
+    visibility: hidden;
+  }
+}
+
+.ro-anteprima {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  font-size: 0.8125rem;
+  color: $ro-muted;
+}
+
+.ro-contenuto {
+  padding: 0.125rem 0.875rem 0.75rem;
+}
+
+// Riga a tutta larghezza su fondo grigio: path della richiesta, tipo e id dell'oggetto
+.ro-riquadro {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: $ro-soft;
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.5rem;
+}
+
+.ro-chip-tipo {
+  flex: 0 0 auto;
+  background: #fff;
+  border: 1px solid $ro-border;
+}
+
+.ro-metodo {
+  flex: 0 0 auto;
+  font-family: var(--bs-font-monospace, monospace);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  background: #e9f3fc;
+  color: #0b5cad;
+
+  &[data-metodo="POST"],
+  &[data-metodo="PUT"],
+  &[data-metodo="PATCH"] {
+    background: #fdf1dd;
+    color: #8f4700;
+  }
+
+  &[data-metodo="DELETE"] {
+    background: $ro-ko-bg;
+    color: $ro-ko;
+  }
+}
+
+.ro-riquadro-testo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+  font-size: 0.8125rem;
 }

@@ -38,6 +38,7 @@ import { CommonModule } from '@angular/common';
 import { HasPermissionDirective } from '@app/directives/has-permission/has-permission.directive';
 import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.directive';
 import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro-operazioni';
+import { NavigaDirective } from '@app/directives/naviga/naviga.directive';
 
 @Component({
   selector: 'app-soggetto-details',
@@ -45,6 +46,7 @@ import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro
   styleUrls: ['soggetto-details.component.scss'],
   standalone: true,
   imports: [
+    NavigaDirective,
     CommonModule,
     ...COMPONENTS_IMPORTS,
     RouterModule,

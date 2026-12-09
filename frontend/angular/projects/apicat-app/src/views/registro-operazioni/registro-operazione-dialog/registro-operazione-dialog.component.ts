@@ -18,16 +18,19 @@
  */
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import moment from 'moment/moment';
 
 import {
-  CambioStato, ItemAudit, RigaPrimaDopo, RigaQuoteApi,
-  altriDettagli, cambiStato, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
+  CambioStato, ItemAudit, RISORSE_REGISTRO, RigaPrimaDopo, RigaQuoteApi,
+  altriDettagli, contestoRisorsa, puoAprireRisorsa, cambiStato, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   chiaveRuoloRisorsa, chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, etichettaOperazioneInvocataPdnd, operazioniPdnd,
   erroreDettaglio, messaggiErrore, righeQuoteApi, righeRateLimiting
 } from '../registro-operazioni';
+import { AuthenticationService } from '@app/services/authentication.service';
+import { NavigationService } from '@app/services/navigation.service';
 
 /** Dettaglio di un'operazione del registro, in un pannello laterale. */
 @Component({
@@ -35,11 +38,13 @@ import {
   templateUrl: 'registro-operazione-dialog.component.html',
   styleUrls: ['registro-operazione-dialog.component.scss'],
   standalone: true,
-  imports: [CommonModule, TranslateModule, RouterLink]
+  imports: [CommonModule, TranslateModule, TooltipModule]
 })
 export class RegistroOperazioneDialogComponent implements OnInit {
   readonly bsModalRef = inject(BsModalRef);
   private readonly translate = inject(TranslateService);
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly navigationService = inject(NavigationService);
 
   // Valorizzato da `initialState` del BsModalService
   item: ItemAudit | null = null;
@@ -52,13 +57,20 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   _errori: { testo: string; campi: string }[] = [];
   /** Identificativo dell'errore interno nel log del server (per l'assistenza). */
   _idErrore: string | null = null;
-  _copiato: boolean = false;
+  /** Valore appena copiato negli appunti (per il riscontro sul pulsante). */
+  _copiato: string | null = null;
+  /** Data relativa ("2 giorni fa"), accanto a quella assoluta. */
+  _dataRelativa: string = '';
   _cambiStato: CambioStato[] = [];
   _rateLimiting: RigaPrimaDopo[] = [];
   _quoteApi: RigaQuoteApi[] = [];
   _operazioniPdnd: string[] = [];
   _batch: { chiave: string; valore: any }[] = [];
   _altri: string = '';
+  /** Link all'oggetto della riga (dominio, client, soggetto, utente). */
+  _linkOggetto: { rotta: any[]; etichetta: string } | null = null;
+  /** Pagine collegate alla riga: oggetto, servizio, adesione. */
+  _collegamenti: { rotta: any[]; etichetta: string }[] = [];
 
   ngOnInit(): void {
     const _item = this.item;
@@ -72,10 +84,35 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     this._cambiStato = cambiStato(_dettaglio);
     this._rateLimiting = righeRateLimiting(_dettaglio);
     this._quoteApi = righeQuoteApi(_dettaglio);
-    this._operazioniPdnd = operazioniPdnd(_dettaglio).map((o: string) => etichettaOperazioneInvocataPdnd(o, (k: string) => this.translate.instant(k)));
+    this._operazioniPdnd = this._senzaOperazioneStessa(
+      operazioniPdnd(_dettaglio).map((o: string) => etichettaOperazioneInvocataPdnd(o, (k: string) => this.translate.instant(k)))
+    );
+    this._dataRelativa = _item.data ? moment(_item.data).fromNow() : '';
+    this._linkOggetto = this._calcolaLinkOggetto(_item);
+    this._collegamenti = [
+      ...(this._linkOggetto ? [this._linkOggetto] : []),
+      ...(this._linkServizio ? [{ rotta: ['/servizi', this._linkServizio], etichetta: 'APP.AUDIT_OPS.BUTTON.ApriServizio' }] : []),
+      ...(this._linkAdesione ? [{ rotta: ['/adesioni', this._linkAdesione], etichetta: 'APP.AUDIT_OPS.BUTTON.ApriAdesione' }] : [])
+    ];
     this._batch = _isBatch ? datiBatch(_dettaglio) : [];
     const _altri = altriDettagli(_dettaglio, _isBatch);
     this._altri = _altri ? JSON.stringify(_altri, null, 2) : '';
+  }
+
+  /** Link all'oggetto, se la sezione si apre e non è l'oggetto da cui si è aperto il registro. */
+  private _calcolaLinkOggetto(item: ItemAudit): { rotta: any[]; etichetta: string } | null {
+    const _contesto = contestoRisorsa(item.tipo_risorsa);
+    if (!_contesto || !item.id_risorsa || this.filtroContesto?.['id_risorsa'] === item.id_risorsa) { return null; }
+    if (!puoAprireRisorsa(this.authenticationService, _contesto)) { return null; }
+    const _risorsa = RISORSE_REGISTRO[_contesto];
+    return { rotta: [`/${_risorsa.tipo}`, item.id_risorsa], etichetta: _risorsa.apri };
+  }
+
+  /** L'elenco con la sola operazione della riga ripete titolo e ambiente dell'intestazione. */
+  private _senzaOperazioneStessa(operazioni: string[]): string[] {
+    const _stessa = this._operazione
+      + (this.item?.ambiente ? ` (${this._valore('ambiente', this.item.ambiente)})` : '');
+    return (operazioni.length === 1 && operazioni[0] === _stessa) ? [] : operazioni;
   }
 
   /** Traduzione della chiave, con fallback quando manca. */
@@ -97,8 +134,11 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     return this.traduci(chiaveRuolo(this.item?.ruolo), this.item?.ruolo);
   }
 
+  /** Ruolo PDND, vuoto se l'utente non ne ha (senza etichetta "Nessuno" non si capirebbe). */
   get _ruoloPdnd(): string {
-    return this.traduci(chiaveRuoloPdnd(this.item?.ruolo_pdnd), this.item?.ruolo_pdnd);
+    const _ruolo = this.item?.ruolo_pdnd;
+    if (!_ruolo || _ruolo.toUpperCase() === 'NESSUNO') { return ''; }
+    return this.traduci(chiaveRuoloPdnd(_ruolo), _ruolo);
   }
 
   get _ruoloOrganizzazione(): string {
@@ -107,6 +147,24 @@ export class RegistroOperazioneDialogComponent implements OnInit {
 
   get _ruoliRisorsa(): string[] {
     return (this.item?.ruoli_risorsa || []).map((r: string) => this.traduci(chiaveRuoloRisorsa(r), r));
+  }
+
+  /** Iniziali dell'utente per l'avatar. */
+  get _iniziali(): string {
+    return (this.item?.principal || '').split(/[.\s_@-]+/).filter(Boolean).slice(0, 2)
+      .map((p: string) => p[0].toUpperCase()).join('');
+  }
+
+  /** Anteprima della sezione Richiesta chiusa: metodo, stato HTTP e durata. */
+  get _anteprimaRichiesta(): string {
+    const _i = this.item;
+    return [_i?.metodo_http, _i?.stato_http ? `HTTP ${_i.stato_http}` : '', _i?.durata != null ? `${_i.durata} ms` : '']
+      .filter(Boolean).join(' · ');
+  }
+
+  get _haAutenticazione(): boolean {
+    const _i = this.item;
+    return !!(_i?.modalita_autenticazione || _i?.token_issuer || _i?.token_subject || _i?.token_id || _i?.token_client);
   }
 
   get _haDettaglio(): boolean {
@@ -135,12 +193,24 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     return (_id && this.filtroContesto?.['id_adesione'] !== _id) ? _id : null;
   }
 
-  copiaIdErrore() {
-    if (!this._idErrore || !navigator?.clipboard) { return; }
-    navigator.clipboard.writeText(this._idErrore).then(() => {
-      this._copiato = true;
-      setTimeout(() => { this._copiato = false; }, 2000);
+  copia(testo: string | null | undefined) {
+    if (!testo || !navigator?.clipboard) { return; }
+    navigator.clipboard.writeText(testo).then(() => {
+      this._copiato = testo;
+      setTimeout(() => { if (this._copiato === testo) { this._copiato = null; } }, 2000);
     }).catch(() => {});
+  }
+
+  /** Apre la pagina collegata; con Ctrl/Cmd o il tasto centrale in una nuova scheda, e il pannello resta aperto. */
+  apri(event: MouseEvent, rotta: any[]) {
+    if (event.type === 'auxclick' && event.button !== 1) { return; }
+    if (this.navigationService.shouldOpenInNewTab(event)) {
+      event.preventDefault();
+      this.navigationService.openInNewTab(rotta);
+      return;
+    }
+    this.chiudi();
+    this.navigationService.navigateWithEvent(undefined, rotta);
   }
 
   chiudi() {

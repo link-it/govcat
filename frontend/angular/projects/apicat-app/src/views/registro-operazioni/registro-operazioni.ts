@@ -75,12 +75,17 @@ export type ContestoRegistro = 'servizio' | 'adesione' | 'organizzazione' | Cont
  * Per ogni oggetto: `tipo_risorsa` registrato dal backend (primo segmento del path dell'API), che è
  * anche la rotta della sezione, il modello dell'API e la voce del menu "Configurazioni".
  */
-export const RISORSE_REGISTRO: Record<ContestoRisorsa, { tipo: string; titolo: string }> = {
-  dominio: { tipo: 'domini', titolo: 'APP.LABEL.Domain' },
-  client: { tipo: 'client', titolo: 'APP.TITLE.Client' },
-  soggetto: { tipo: 'soggetti', titolo: 'APP.TITLE.Subjects' },
-  utente: { tipo: 'utenti', titolo: 'APP.TITLE.Users' }
+export const RISORSE_REGISTRO: Record<ContestoRisorsa, { tipo: string; titolo: string; apri: string }> = {
+  dominio: { tipo: 'domini', titolo: 'APP.LABEL.Domain', apri: 'APP.AUDIT_OPS.BUTTON.ApriDominio' },
+  client: { tipo: 'client', titolo: 'APP.TITLE.Client', apri: 'APP.AUDIT_OPS.BUTTON.ApriClient' },
+  soggetto: { tipo: 'soggetti', titolo: 'APP.TITLE.Subjects', apri: 'APP.AUDIT_OPS.BUTTON.ApriSoggetto' },
+  utente: { tipo: 'utenti', titolo: 'APP.TITLE.Users', apri: 'APP.AUDIT_OPS.BUTTON.ApriUtente' }
 };
+
+/** Oggetto della configurazione corrispondente a un `tipo_risorsa` (null per gli altri tipi). */
+export function contestoRisorsa(tipo: string | null | undefined): ContestoRisorsa | null {
+  return (Object.keys(RISORSE_REGISTRO) as ContestoRisorsa[]).find((c) => RISORSE_REGISTRO[c].tipo === tipo) || null;
+}
 
 /** Segmento delle rotte figlie del registro (`/servizi/:id/registro-operazioni`, ...). */
 export const SEGMENTO_REGISTRO = 'registro-operazioni';
@@ -92,10 +97,14 @@ export function filtroContesto(contesto: ContestoRegistro | null | undefined, id
   return _risorsa ? { tipo_risorsa: _risorsa.tipo, id_risorsa: id } : { [`id_${contesto}`]: id };
 }
 
+/** La sezione dell'oggetto si apre: sempre per il gestore, per gli altri con il permesso sulla voce di menu. */
+export function puoAprireRisorsa(auth: RuoliRegistro, contesto: ContestoRisorsa): boolean {
+  return auth.isGestore() || auth.verificacanPermessiMenuAmministrazione(RISORSE_REGISTRO[contesto].tipo).canRead;
+}
+
 /** Link al registro dell'oggetto: per chi vede le operazioni altrui e può aprire la sezione dell'oggetto. */
 export function registroRisorsaVisibile(auth: RuoliRegistro, contesto: ContestoRisorsa): boolean {
-  if (!vedeOperazioniAltrui(auth)) { return false; }
-  return auth.isGestore() || auth.verificacanPermessiMenuAmministrazione(RISORSE_REGISTRO[contesto].tipo).canRead;
+  return vedeOperazioniAltrui(auth) && puoAprireRisorsa(auth, contesto);
 }
 
 /**

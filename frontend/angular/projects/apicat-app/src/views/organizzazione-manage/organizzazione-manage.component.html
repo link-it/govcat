@@ -37,7 +37,7 @@
             <span class="chip chip-warn ms-2">{{ 'APP.ORGANIZATIONS.LABEL.Intermediata' | translate }}</span>
           }
           @if (canManage()) {
-            <button type="button" class="btn btn-default btn-sm gl-button ms-3" [routerLink]="['/organizzazione-manage', id, 'registro-operazioni']">
+            <button type="button" class="btn btn-default btn-sm gl-button supports-new-tab no-icon ms-3" [appNaviga]="['/organizzazione-manage', id, 'registro-operazioni']">
               <i class="bi bi-journal-text me-1" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}
             </button>
           }

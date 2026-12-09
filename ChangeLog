@@ -4,6 +4,10 @@
 	Issue 411: link al registro operazioni nel dettaglio di domini, client, soggetti e utenti
 	  (filtro su tipo e id dell'oggetto); pulsanti "Registro operazioni" senza testo blu al passaggio
 	  del mouse, anche nella gestione organizzazione.
+	Issue 411: nuovo layout del dettaglio dell'operazione (chip con esito, ambito, tipo e ambiente,
+	  schede Chi/Oggetto/Dettaglio, dati tecnici richiudibili); link a dominio, client, soggetto e
+	  utente; etichette per tutte le operazioni del catalogo; pulsanti del registro apribili in una
+	  nuova scheda con Ctrl/Cmd o il tasto centrale.
 
 2026-12-07  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

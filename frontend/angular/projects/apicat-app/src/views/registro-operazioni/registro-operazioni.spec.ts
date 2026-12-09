@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import {
-  altriDettagli, cambiStato, erroreDettaglio, filtroContesto, messaggiErrore, rottaRegistroContesto, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
+  altriDettagli, cambiStato, contestoRisorsa, erroreDettaglio, filtroContesto, messaggiErrore, rottaRegistroContesto, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, etichettaOperazioneInvocataPdnd, isCodiceErrore, operazioniPdnd, periodoDefault,
   periodoQuery, registroNelMenuAmministrazione, registroRisorsaVisibile, righeQuoteApi, righeRateLimiting, testoErrore, titoloRiga, vedeOperazioniAltrui
 } from './registro-operazioni';
@@ -44,6 +44,8 @@ describe('registro-operazioni', () => {
     expect(filtroContesto('client', 'c1')).toEqual({ tipo_risorsa: 'client', id_risorsa: 'c1' });
     expect(filtroContesto('soggetto', 's1')).toEqual({ tipo_risorsa: 'soggetti', id_risorsa: 's1' });
     expect(filtroContesto('utente', 'u1')).toEqual({ tipo_risorsa: 'utenti', id_risorsa: 'u1' });
+    expect(contestoRisorsa('soggetti')).toBe('soggetto');
+    expect(contestoRisorsa('servizi')).toBeNull();
   });
 
   it('should show the log of an object to who sees the other users operations and can open its section', () => {
