@@ -207,6 +207,24 @@ describe('RegistroOperazioniComponent', () => {
     expect(c.breadcrumbs[1]).toEqual(expect.objectContaining({ label: 'o1', url: '/organizzazione-manage/o1' }));
   });
 
+  it('should filter on the configuration object and keep the breadcrumb of its section', () => {
+    apiService.getDetails.mockReturnValue(of({ nome: 'Mario', cognome: 'Rossi' }));
+    const c = avviaContesto('utente', 'u1');
+    expect(apiService.getDetails).toHaveBeenCalledWith('utenti', 'u1');
+    const params = apiService.getList.mock.calls[0][1].params;
+    expect([params.tipo_risorsa, params.id_risorsa]).toEqual(['utenti', 'u1']);
+    expect(c._risorsaFissa).toBe(true);
+    expect(c.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([
+      ['APP.TITLE.Configurations', ''], ['APP.TITLE.Users', '/utenti'], ['Mario Rossi', '/utenti/u1'], ['APP.AUDIT_OPS.TITLE.LeMieOperazioni', '']
+    ]);
+  });
+
+  it('should use the id in the breadcrumb when the object cannot be read', () => {
+    apiService.getDetails.mockReturnValue(throwError(() => ({ status: 404 })));
+    const c = avviaContesto('dominio', 'd1');
+    expect(c.breadcrumbs[2]).toEqual(expect.objectContaining({ label: 'd1', url: '/domini/d1' }));
+  });
+
   it('should not filter by context when opened from the menu', () => {
     const c = avviaContesto(undefined as any, 'x');
     expect(apiService.getDetails).not.toHaveBeenCalled();

@@ -206,28 +206,30 @@
                     <p class="ro-help mb-0" id="ro_operazione_help">{{ 'APP.AUDIT_OPS.MESSAGE.OperazioneHelp' | translate }}</p>
                   </div>
                 </div>
-                <div class="row">
-                  <div class="col-sm-12 col-md-6">
-                    <div class="row mb-1">
-                      <div class="col-sm-4">
-                        <label class="col-form-label col-form-label-fix" for="ro_tipo_risorsa">{{ 'APP.AUDIT_OPS.LABEL.TipoRisorsa' | translate }}</label>
+                @if (!_risorsaFissa) {
+                  <div class="row">
+                    <div class="col-sm-12 col-md-6">
+                      <div class="row mb-1">
+                        <div class="col-sm-4">
+                          <label class="col-form-label col-form-label-fix" for="ro_tipo_risorsa">{{ 'APP.AUDIT_OPS.LABEL.TipoRisorsa' | translate }}</label>
+                        </div>
+                        <div class="col-sm-8">
+                          <input type="text" class="form-control form-control-sm" id="ro_tipo_risorsa" formControlName="tipo_risorsa" autocomplete="off">
+                        </div>
                       </div>
-                      <div class="col-sm-8">
-                        <input type="text" class="form-control form-control-sm" id="ro_tipo_risorsa" formControlName="tipo_risorsa" autocomplete="off">
+                    </div>
+                    <div class="col-sm-12 col-md-6">
+                      <div class="row mb-1">
+                        <div class="col-sm-4">
+                          <label class="col-form-label col-form-label-fix" for="ro_id_risorsa">{{ 'APP.AUDIT_OPS.LABEL.IdRisorsa' | translate }}</label>
+                        </div>
+                        <div class="col-sm-8">
+                          <input type="text" class="form-control form-control-sm" id="ro_id_risorsa" formControlName="id_risorsa" autocomplete="off">
+                        </div>
                       </div>
                     </div>
                   </div>
-                  <div class="col-sm-12 col-md-6">
-                    <div class="row mb-1">
-                      <div class="col-sm-4">
-                        <label class="col-form-label col-form-label-fix" for="ro_id_risorsa">{{ 'APP.AUDIT_OPS.LABEL.IdRisorsa' | translate }}</label>
-                      </div>
-                      <div class="col-sm-8">
-                        <input type="text" class="form-control form-control-sm" id="ro_id_risorsa" formControlName="id_risorsa" autocomplete="off">
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                }
                 <div class="d-flex justify-content-end pt-4">
                   <button type="button" class="btn btn-default btn-md gl-button btn-default-tertiary" (click)="searchBarForm._closeSearchDropDpwn(null)">{{ 'APP.BUTTON.Close' | translate }}</button>
                   <button type="submit" class="btn btn-confirm btn-md gl-button ms-2">{{ 'APP.BUTTON.Search' | translate }}</button>

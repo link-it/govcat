@@ -39,6 +39,11 @@ export const DOMINI_ROUTES: Routes = [
         path: ':id/referenti',
         data: { breadcrumb: 'Referenti' },
         loadChildren: () => import('./dominio-referenti/dominio-referenti.routes').then(m => m.DOMINIO_REFERENTI_ROUTES)
+      },
+      {
+        path: ':id/registro-operazioni',
+        data: { breadcrumb: 'RegistroOperazioni', registro: 'dominio' },
+        loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES)
       }
     ]
   }

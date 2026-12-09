@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   altriDettagli, cambiStato, erroreDettaglio, filtroContesto, messaggiErrore, rottaRegistroContesto, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, etichettaOperazioneInvocataPdnd, isCodiceErrore, operazioniPdnd, periodoDefault,
-  periodoQuery, registroNelMenuAmministrazione, righeQuoteApi, righeRateLimiting, testoErrore, titoloRiga, vedeOperazioniAltrui
+  periodoQuery, registroNelMenuAmministrazione, registroRisorsaVisibile, righeQuoteApi, righeRateLimiting, testoErrore, titoloRiga, vedeOperazioniAltrui
 } from './registro-operazioni';
 
 describe('registro-operazioni', () => {
@@ -37,6 +37,20 @@ describe('registro-operazioni', () => {
     expect(rottaRegistroContesto('servizio', 's1', '/qualsiasi')).toEqual(['/servizi', 's1', 'registro-operazioni']);
     expect(rottaRegistroContesto('adesione', 'a1', '/adesioni/a1?x=1')).toEqual(['/adesioni', 'a1', 'registro-operazioni']);
     expect(rottaRegistroContesto('adesione', 'a1', '/servizi/s1/adesioni/a1')).toEqual(['/servizi', 's1', 'adesioni', 'a1', 'registro-operazioni']);
+  });
+
+  it('should filter the log of a configuration object on its type and id', () => {
+    expect(filtroContesto('dominio', 'd1')).toEqual({ tipo_risorsa: 'domini', id_risorsa: 'd1' });
+    expect(filtroContesto('client', 'c1')).toEqual({ tipo_risorsa: 'client', id_risorsa: 'c1' });
+    expect(filtroContesto('soggetto', 's1')).toEqual({ tipo_risorsa: 'soggetti', id_risorsa: 's1' });
+    expect(filtroContesto('utente', 'u1')).toEqual({ tipo_risorsa: 'utenti', id_risorsa: 'u1' });
+  });
+
+  it('should show the log of an object to who sees the other users operations and can open its section', () => {
+    expect(registroRisorsaVisibile(ruoli({ gestore: true }), 'dominio')).toBe(true);
+    expect(registroRisorsaVisibile(ruoli({ coordinatore: true, permesso: true }), 'client')).toBe(true);
+    expect(registroRisorsaVisibile(ruoli({ coordinatore: true }), 'client')).toBe(false);
+    expect(registroRisorsaVisibile(ruoli({ permesso: true }), 'utente')).toBe(false);
   });
 
   it('should build the translation keys of values and roles', () => {

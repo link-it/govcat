@@ -65,16 +65,37 @@ export const TIPI_OPERAZIONE = ['lettura', 'scrittura'];
 export const ESITI = ['ok', 'ko'];
 export const AMBIENTI = ['collaudo', 'produzione'];
 
+/** Oggetti della configurazione con un registro filtrato per `tipo_risorsa` + `id_risorsa`. */
+export type ContestoRisorsa = 'dominio' | 'client' | 'soggetto' | 'utente';
+
 /** Pagina da cui si apre il registro come pagina figlia (`data.registro` della rotta). */
-export type ContestoRegistro = 'servizio' | 'adesione' | 'organizzazione';
+export type ContestoRegistro = 'servizio' | 'adesione' | 'organizzazione' | ContestoRisorsa;
+
+/**
+ * Per ogni oggetto: `tipo_risorsa` registrato dal backend (primo segmento del path dell'API), che è
+ * anche la rotta della sezione, il modello dell'API e la voce del menu "Configurazioni".
+ */
+export const RISORSE_REGISTRO: Record<ContestoRisorsa, { tipo: string; titolo: string }> = {
+  dominio: { tipo: 'domini', titolo: 'APP.LABEL.Domain' },
+  client: { tipo: 'client', titolo: 'APP.TITLE.Client' },
+  soggetto: { tipo: 'soggetti', titolo: 'APP.TITLE.Subjects' },
+  utente: { tipo: 'utenti', titolo: 'APP.TITLE.Users' }
+};
 
 /** Segmento delle rotte figlie del registro (`/servizi/:id/registro-operazioni`, ...). */
 export const SEGMENTO_REGISTRO = 'registro-operazioni';
 
-/** Filtro fisso del registro aperto da un servizio, da un'adesione o da un'organizzazione. */
+/** Filtro fisso del registro aperto da un servizio, da un'adesione, da un'organizzazione o da un oggetto. */
 export function filtroContesto(contesto: ContestoRegistro | null | undefined, id: string | null | undefined): Record<string, string> {
   if (!contesto || !id) { return {}; }
-  return { [`id_${contesto}`]: id };
+  const _risorsa = RISORSE_REGISTRO[contesto as ContestoRisorsa];
+  return _risorsa ? { tipo_risorsa: _risorsa.tipo, id_risorsa: id } : { [`id_${contesto}`]: id };
+}
+
+/** Link al registro dell'oggetto: per chi vede le operazioni altrui e può aprire la sezione dell'oggetto. */
+export function registroRisorsaVisibile(auth: RuoliRegistro, contesto: ContestoRisorsa): boolean {
+  if (!vedeOperazioniAltrui(auth)) { return false; }
+  return auth.isGestore() || auth.verificacanPermessiMenuAmministrazione(RISORSE_REGISTRO[contesto].tipo).canRead;
 }
 
 /**

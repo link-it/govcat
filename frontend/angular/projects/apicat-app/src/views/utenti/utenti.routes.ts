@@ -34,6 +34,11 @@ export const UTENTI_ROUTES: Routes = [
         path: ':id',
         data: { breadcrumb: ':id' },
         component: UtenteDetailsComponent
+      },
+      {
+        path: ':id/registro-operazioni',
+        data: { breadcrumb: 'RegistroOperazioni', registro: 'utente' },
+        loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES)
       }
     ]
   }

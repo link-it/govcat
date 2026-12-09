@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { of, Subject, throwError, EMPTY } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { SoggettoDetailsComponent } from './soggetto-details.component';
 import { Tools } from '@linkit/components';
@@ -73,7 +73,11 @@ describe('SoggettoDetailsComponent', () => {
         if (module === 'monitoraggio') return { abilitato: false, verifiche_abilitate: false };
         return {};
       }),
-      hasPermission: vi.fn().mockReturnValue(true)
+      hasPermission: vi.fn().mockReturnValue(true),
+      isGestore: vi.fn().mockReturnValue(false),
+      isCoordinatore: vi.fn().mockReturnValue(false),
+      isAmministratoreOrganizzazione: vi.fn().mockReturnValue(false),
+      verificacanPermessiMenuAmministrazione: vi.fn().mockReturnValue({ canRead: false })
     };
 
     component = new SoggettoDetailsComponent(
@@ -158,6 +162,14 @@ describe('SoggettoDetailsComponent', () => {
   });
 
   describe('ngOnInit', () => {
+    it('should show the link to the operations log to the gestore only', () => {
+      component.ngOnInit();
+      expect(component._registroVisibile).toBe(false);
+      mockAuthenticationService.isGestore.mockReturnValue(true);
+      component.ngOnInit();
+      expect(component._registroVisibile).toBe(true);
+    });
+
     it('should load soggetto when route has existing id', () => {
       const mockResponse = {
         id_soggetto: '123',
