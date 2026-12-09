@@ -58,6 +58,7 @@ declare const saveAs: any;
 import { CommonModule } from '@angular/common';
 import { ErrorViewComponent } from '@app/components/error-view/error-view.component';
 import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro-operazioni';
+import { NavigaDirective } from '@app/directives/naviga/naviga.directive';
 
 @Component({
   selector: 'app-client-details',
@@ -65,6 +66,7 @@ import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro
   styleUrls: ['client-details.component.scss'],
   standalone: true,
   imports: [
+    NavigaDirective,
     CommonModule,
     ...COMPONENTS_IMPORTS,
     RouterModule,

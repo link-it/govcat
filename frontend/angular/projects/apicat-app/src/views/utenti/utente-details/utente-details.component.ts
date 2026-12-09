@@ -17,7 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 import { AfterContentChecked, Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
-import { Router, ActivatedRoute, RouterLink } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { AbstractControl, FormControl, FormGroup, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 
@@ -42,6 +42,7 @@ import { UtenteOrganizzazioneDialogComponent, UtenteOrganizzazioneDialogMode } f
 import { RuoloOrganizzazioneEnum } from '@app/model/ruoloOrganizzazioneEnum';
 import { StatoChipComponent } from '@app/components/vetrina';
 import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro-operazioni';
+import { NavigaDirective } from '@app/directives/naviga/naviga.directive';
 
 @Component({
   selector: 'app-utente-details',
@@ -49,12 +50,12 @@ import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro
   styleUrls: ['utente-details.component.scss'],
   standalone: true,
   imports: [
+    NavigaDirective,
     CommonModule,
     ...COMPONENTS_IMPORTS,
     ...APP_COMPONENTS_IMPORTS,
     TrimOnBlurDirective,
     MarkdownModule,
-    RouterLink,
     StatoChipComponent
   ]
 })

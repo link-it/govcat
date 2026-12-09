@@ -16,174 +16,126 @@
 -- You should have received a copy of the GNU General Public License
 -- along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
-<div class="modal-header align-items-center gap-3">
-  <div class="flex-grow-1 min-w-0">
-    <h5 class="modal-title mb-0 text-break" id="registro-operazione-title">{{ _operazione }}</h5>
-    @if (item) {
-      <div class="text-muted small"><time [attr.datetime]="item.data">{{ item.data | date:'dd/MM/yyyy HH:mm:ss' }}</time></div>
-    }
+<div class="modal-header ro-testata">
+  <div class="d-flex align-items-start gap-3">
+    <div class="flex-grow-1 min-w-0">
+      <h5 class="modal-title mb-0 text-break" id="registro-operazione-title">{{ _operazione }}</h5>
+      @if (item) {
+        <div class="ro-quando"><time [attr.datetime]="item.data">{{ item.data | date:'dd/MM/yyyy HH:mm:ss' }}</time>@if (_dataRelativa) { · {{ _dataRelativa }} }</div>
+      }
+    </div>
+    <button type="button" class="btn-close" [attr.aria-label]="'APP.BUTTON.Close' | translate" (click)="chiudi()"></button>
   </div>
-  <button type="button" class="btn-close" [attr.aria-label]="'APP.BUTTON.Close' | translate" (click)="chiudi()"></button>
+  @if (item) {
+    <ul class="ro-chips">
+      <li class="ro-chip" [class.ro-chip-ok]="item.esito === 'ok'" [class.ro-chip-ko]="item.esito === 'ko'" [tooltip]="'APP.AUDIT_OPS.LABEL.Esito' | translate" container="body">
+        <span class="visually-hidden">{{ 'APP.AUDIT_OPS.LABEL.Esito' | translate }}: </span>
+        <i class="bi" [class.bi-check-circle-fill]="item.esito === 'ok'" [class.bi-x-circle-fill]="item.esito === 'ko'" aria-hidden="true"></i>{{ _valore('esito', item.esito) }}
+      </li>
+      <li class="ro-chip" [tooltip]="'APP.AUDIT_OPS.LABEL.Ambito' | translate" container="body">
+        <span class="visually-hidden">{{ 'APP.AUDIT_OPS.LABEL.Ambito' | translate }}: </span>{{ _valore('ambito', item.ambito) }}
+      </li>
+      <li class="ro-chip" [tooltip]="'APP.AUDIT_OPS.LABEL.TipoOperazione' | translate" container="body">
+        <span class="visually-hidden">{{ 'APP.AUDIT_OPS.LABEL.TipoOperazione' | translate }}: </span>{{ _valore('tipo_operazione', item.tipo_operazione) }}
+      </li>
+      @if (item.ambiente) {
+        <li class="ro-chip" [tooltip]="'APP.AUDIT_OPS.LABEL.Ambiente' | translate" container="body">
+          <span class="visually-hidden">{{ 'APP.AUDIT_OPS.LABEL.Ambiente' | translate }}: </span>
+          <i class="bi bi-hdd-network" aria-hidden="true"></i>{{ _valore('ambiente', item.ambiente) }}
+        </li>
+      }
+    </ul>
+    @if (_errori.length || item.codice_errore || _idErrore) {
+      <div class="ro-errore" id="ro-errore">
+        @if (_errori.length === 1) {
+          <p class="fw-semibold mb-0">{{ _errori[0].testo }}</p>
+          @if (_errori[0].campi) {
+            <div class="small">{{ 'APP.AUDIT_OPS.FIELD.campo' | translate }}: <code>{{ _errori[0].campi }}</code></div>
+          }
+        } @else if (_errori.length > 1) {
+          <p class="fw-semibold mb-0">{{ 'APP.AUDIT_OPS.FIELD.messaggio_errore' | translate }}</p>
+          <ul class="ro-elenco mb-0">
+            @for (e of _errori; track $index) {
+              <li>@if (e.campi) { <code>{{ e.campi }}</code>: }{{ e.testo }}</li>
+            }
+          </ul>
+        }
+        @if (item.codice_errore) {
+          <div class="ro-errore-meta">{{ 'APP.AUDIT_OPS.FIELD.codice_errore' | translate }} <code class="text-break">{{ item.codice_errore }}</code></div>
+        }
+        @if (_idErrore) {
+          <div class="ro-errore-meta d-flex align-items-center gap-1">
+            {{ 'APP.AUDIT_OPS.FIELD.id_errore' | translate }} <code class="text-break" id="ro-id-errore">{{ _idErrore }}</code>
+            <ng-container *ngTemplateOutlet="copiaTpl; context: { $implicit: _idErrore, descritto: 'ro-id-errore' }"></ng-container>
+          </div>
+        }
+      </div>
+    }
+  }
 </div>
 @if (item) {
   <div class="modal-body ro-dettaglio">
-    <section aria-labelledby="ro-esito">
-      <h6 id="ro-esito" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Esito' | translate }}</h6>
-      <dl class="ro-campi">
-        <dt>{{ 'APP.AUDIT_OPS.LABEL.Esito' | translate }}</dt>
-        <dd><span class="badge" [class.text-bg-success]="item.esito === 'ok'" [class.text-bg-danger]="item.esito === 'ko'">{{ _valore('esito', item.esito) }}</span></dd>
-        @if (item.stato_http) {
-          <dt>{{ 'APP.AUDIT_OPS.FIELD.stato_http' | translate }}</dt>
-          <dd>{{ item.stato_http }}</dd>
+    <section class="ro-scheda" aria-labelledby="ro-chi">
+      <h6 id="ro-chi" class="ro-sezione"><i class="bi bi-person" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.SECTION.Chi' | translate }}</h6>
+      <div class="ro-chi">
+        @if (item.origine === 'batch') {
+          <span class="ro-avatar ro-avatar-batch" aria-hidden="true"><i class="bi bi-gear"></i></span>
+        } @else if (_iniziali) {
+          <span class="ro-avatar" aria-hidden="true">{{ _iniziali }}</span>
         }
-        @if (_errori.length === 1) {
-          <dt>{{ 'APP.AUDIT_OPS.FIELD.messaggio_errore' | translate }}</dt>
-          <dd>
-            {{ _errori[0].testo }}
-            @if (_errori[0].campi) {
-              <div class="small text-muted">{{ 'APP.AUDIT_OPS.FIELD.campo' | translate }}: <code>{{ _errori[0].campi }}</code></div>
+        <div class="min-w-0">
+          @if (item.origine === 'batch') {
+            <div class="fw-semibold">{{ _valore('origine', item.origine) }}</div>
+            @if (item.principal) {
+              <div class="ro-secondario text-break">{{ 'APP.AUDIT_OPS.FIELD.per_conto_di' | translate }} {{ item.principal }}</div>
             }
-          </dd>
-        } @else if (_errori.length > 1) {
-          <dt>{{ 'APP.AUDIT_OPS.FIELD.messaggio_errore' | translate }}</dt>
-          <dd>
-            <ul class="ro-elenco mb-0">
-              @for (e of _errori; track $index) {
-                <li>
-                  @if (e.campi) { <code>{{ e.campi }}</code>: }
-                  {{ e.testo }}
-                </li>
-              }
-            </ul>
-          </dd>
-        }
-        @if (item.codice_errore) {
-          <dt>{{ 'APP.AUDIT_OPS.FIELD.codice_errore' | translate }}</dt>
-          <dd><code class="text-break">{{ item.codice_errore }}</code></dd>
-        }
-        @if (_idErrore) {
-          <dt>{{ 'APP.AUDIT_OPS.FIELD.id_errore' | translate }}</dt>
-          <dd class="d-flex align-items-center gap-2">
-            <code class="text-break" id="ro-id-errore">{{ _idErrore }}</code>
-            <button type="button" class="btn btn-default btn-sm gl-button btn-icon"
-              [attr.aria-label]="'APP.BUTTON.CopyToClipboard' | translate" [title]="'APP.BUTTON.CopyToClipboard' | translate"
-              aria-describedby="ro-id-errore" (click)="copiaIdErrore()">
-              <i class="bi" [class.bi-clipboard]="!_copiato" [class.bi-clipboard-check]="_copiato" aria-hidden="true"></i>
-            </button>
-            <span class="visually-hidden" role="status">{{ _copiato ? ('APP.BUTTON.Copied' | translate) : '' }}</span>
-          </dd>
-        }
-      </dl>
+          } @else {
+            <div class="fw-semibold text-break">{{ item.principal || _valore('origine', item.origine) }}</div>
+          }
+          @if (_ruolo || _ruoloPdnd) {
+            <div class="ro-secondario">
+              @if (_ruolo) { <span [tooltip]="'APP.AUDIT_OPS.FIELD.ruolo' | translate" container="body">{{ _ruolo }}</span> }
+              @if (_ruolo && _ruoloPdnd) { · }
+              @if (_ruoloPdnd) { <span [tooltip]="'APP.AUDIT_OPS.FIELD.ruolo_pdnd' | translate" container="body">{{ _ruoloPdnd }}</span> }
+            </div>
+          }
+          @if (item.nome_organizzazione) {
+            <div class="ro-secondario">{{ item.nome_organizzazione }}@if (_ruoloOrganizzazione) { · {{ _ruoloOrganizzazione }} }</div>
+          }
+          @if (_ruoliRisorsa.length) {
+            <div class="ro-secondario">{{ 'APP.AUDIT_OPS.FIELD.ruoli_risorsa' | translate }}: {{ _ruoliRisorsa.join(', ') }}</div>
+          }
+        </div>
+      </div>
     </section>
 
-    <section aria-labelledby="ro-chi">
-      <h6 id="ro-chi" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Chi' | translate }}</h6>
-      <dl class="ro-campi">
-        <dt>{{ 'APP.AUDIT_OPS.LABEL.Origine' | translate }}</dt>
-        <dd>{{ _valore('origine', item.origine) }}</dd>
-        @if (item.principal) {
-          <dt>{{ (item.origine === 'batch' ? 'APP.AUDIT_OPS.FIELD.per_conto_di' : 'APP.AUDIT_OPS.LABEL.Principal') | translate }}</dt>
-          <dd class="text-break">{{ item.principal }}</dd>
+    @if (_risorsa || _collegamenti.length) {
+      <section class="ro-scheda" aria-labelledby="ro-risorsa">
+        <h6 id="ro-risorsa" class="ro-sezione"><i class="bi bi-box" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.SECTION.Risorsa' | translate }}</h6>
+        @if (item.descrizione_risorsa) {
+          <div class="fw-semibold text-break">{{ item.descrizione_risorsa }}</div>
         }
-        @if (_ruolo) {
-          <dt>{{ 'APP.AUDIT_OPS.FIELD.ruolo' | translate }}</dt>
-          <dd>{{ _ruolo }}</dd>
-        }
-        @if (_ruoloPdnd) {
-          <dt>{{ 'APP.AUDIT_OPS.FIELD.ruolo_pdnd' | translate }}</dt>
-          <dd>{{ _ruoloPdnd }}</dd>
-        }
-        @if (item.nome_organizzazione) {
-          <dt>{{ 'APP.AUDIT_OPS.FIELD.nome_organizzazione' | translate }}</dt>
-          <dd>{{ item.nome_organizzazione }}@if (_ruoloOrganizzazione) { <span class="text-muted"> · {{ _ruoloOrganizzazione }}</span> }</dd>
-        }
-        @if (_ruoliRisorsa.length) {
-          <dt>{{ 'APP.AUDIT_OPS.FIELD.ruoli_risorsa' | translate }}</dt>
-          <dd>{{ _ruoliRisorsa.join(', ') }}</dd>
-        }
-      </dl>
-    </section>
-
-    @if (item.modalita_autenticazione || item.token_issuer || item.token_subject || item.token_id || item.token_client) {
-      <section aria-labelledby="ro-come">
-        <h6 id="ro-come" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Come' | translate }}</h6>
-        <dl class="ro-campi">
-          @if (item.modalita_autenticazione) {
-            <dt>{{ 'APP.AUDIT_OPS.FIELD.modalita_autenticazione' | translate }}</dt>
-            <dd>{{ _valore('modalita_autenticazione', item.modalita_autenticazione) }}</dd>
-          }
-          @if (item.token_issuer) {
-            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_issuer' | translate }}</dt>
-            <dd class="text-break">{{ item.token_issuer }}</dd>
-          }
-          @if (item.token_subject) {
-            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_subject' | translate }}</dt>
-            <dd class="text-break">{{ item.token_subject }}</dd>
-          }
-          @if (item.token_client) {
-            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_client' | translate }}</dt>
-            <dd class="text-break">{{ item.token_client }}</dd>
-          }
-          @if (item.token_id) {
-            <dt>{{ 'APP.AUDIT_OPS.FIELD.token_id' | translate }}</dt>
-            <dd class="text-break"><code>{{ item.token_id }}</code></dd>
-          }
-        </dl>
-      </section>
-    }
-
-    <section aria-labelledby="ro-cosa">
-      <h6 id="ro-cosa" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Cosa' | translate }}</h6>
-      <dl class="ro-campi">
-        <dt>{{ 'APP.AUDIT_OPS.LABEL.Ambito' | translate }}</dt>
-        <dd>{{ _valore('ambito', item.ambito) }}</dd>
-        <dt>{{ 'APP.AUDIT_OPS.LABEL.TipoOperazione' | translate }}</dt>
-        <dd>{{ _valore('tipo_operazione', item.tipo_operazione) }}</dd>
-        <dt>{{ 'APP.AUDIT_OPS.LABEL.Operazione' | translate }}</dt>
-        <dd><code class="text-break">{{ item.operazione }}</code></dd>
-        @if (item.metodo_http || item.path) {
-          <dt>{{ 'APP.AUDIT_OPS.FIELD.richiesta' | translate }}</dt>
-          <dd><code class="text-break">{{ item.metodo_http }} {{ item.path }}</code></dd>
-        }
-        @if (item.ambiente) {
-          <dt>{{ 'APP.AUDIT_OPS.LABEL.Ambiente' | translate }}</dt>
-          <dd>{{ _valore('ambiente', item.ambiente) }}</dd>
-        }
-        @if (item.durata != null) {
-          <dt>{{ 'APP.AUDIT_OPS.FIELD.durata' | translate }}</dt>
-          <dd>{{ item.durata }} ms</dd>
-        }
-      </dl>
-    </section>
-
-    @if (_risorsa || _linkServizio || _linkAdesione) {
-      <section aria-labelledby="ro-risorsa">
-        <h6 id="ro-risorsa" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Risorsa' | translate }}</h6>
-        <dl class="ro-campi">
-          @if (item.descrizione_risorsa) {
-            <dt>{{ 'APP.AUDIT_OPS.FIELD.descrizione_risorsa' | translate }}</dt>
-            <dd>{{ item.descrizione_risorsa }}</dd>
-          }
-          @if (item.tipo_risorsa) {
-            <dt>{{ 'APP.AUDIT_OPS.LABEL.TipoRisorsa' | translate }}</dt>
-            <dd>{{ item.tipo_risorsa }}</dd>
-          }
-          @if (item.id_risorsa) {
-            <dt>{{ 'APP.AUDIT_OPS.LABEL.IdRisorsa' | translate }}</dt>
-            <dd><code class="text-break">{{ item.id_risorsa }}</code></dd>
-          }
-        </dl>
-        @if (_linkServizio || _linkAdesione) {
-          <div class="d-flex flex-wrap gap-2">
-            @if (_linkServizio) {
-              <a class="btn btn-default btn-sm gl-button" [routerLink]="['/servizi', _linkServizio]" (click)="chiudi()">
-                <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.BUTTON.ApriServizio' | translate }}
-              </a>
+        @if (item.tipo_risorsa || item.id_risorsa) {
+          <div class="ro-riquadro" [class.mt-2]="item.descrizione_risorsa">
+            @if (item.tipo_risorsa) {
+              <span class="ro-chip ro-chip-tipo" [tooltip]="'APP.AUDIT_OPS.LABEL.TipoRisorsa' | translate" container="body">
+                <span class="visually-hidden">{{ 'APP.AUDIT_OPS.LABEL.TipoRisorsa' | translate }}: </span>{{ item.tipo_risorsa }}
+              </span>
             }
-            @if (_linkAdesione) {
-              <a class="btn btn-default btn-sm gl-button" [routerLink]="['/adesioni', _linkAdesione]" (click)="chiudi()">
-                <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.BUTTON.ApriAdesione' | translate }}
-              </a>
+            @if (item.id_risorsa) {
+              <span class="visually-hidden">{{ 'APP.AUDIT_OPS.LABEL.IdRisorsa' | translate }}: </span>
+              <code class="ro-riquadro-testo" id="ro-id-risorsa" [tooltip]="item.id_risorsa" container="body">{{ item.id_risorsa }}</code>
+              <ng-container *ngTemplateOutlet="copiaTpl; context: { $implicit: item.id_risorsa, descritto: 'ro-id-risorsa' }"></ng-container>
+            }
+          </div>
+        }
+        @if (_collegamenti.length) {
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            @for (c of _collegamenti; track c.etichetta) {
+              <button type="button" class="btn btn-default btn-sm gl-button supports-new-tab no-icon"
+                (click)="apri($event, c.rotta)" (auxclick)="apri($event, c.rotta)">
+                {{ c.etichetta | translate }}<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+              </button>
             }
           </div>
           <p class="form-text text-muted mb-0">{{ 'APP.AUDIT_OPS.MESSAGE.RisorsaCancellata' | translate }}</p>
@@ -192,18 +144,18 @@
     }
 
     @if (_haDettaglio) {
-      <section aria-labelledby="ro-dettaglio">
-        <h6 id="ro-dettaglio" class="ro-sezione">{{ 'APP.AUDIT_OPS.SECTION.Dettaglio' | translate }}</h6>
+      <section class="ro-scheda" aria-labelledby="ro-dettaglio">
+        <h6 id="ro-dettaglio" class="ro-sezione"><i class="bi bi-list-ul" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.SECTION.Dettaglio' | translate }}</h6>
         @if (_cambiStato.length) {
           <p class="ro-sottotitolo">{{ 'APP.AUDIT_OPS.DETTAGLIO.cambi_stato' | translate }}</p>
-          <ul class="ro-elenco">
+          <ul class="ro-stati">
             @for (c of _cambiStato; track $index) {
               <li>
                 @if (c.stato_precedente) {
-                  <span class="visually-hidden">{{ 'APP.WORKFLOW.STORICO.Da' | translate }}</span>{{ _stato(c.stato_precedente) }}
-                  <i class="bi bi-arrow-right mx-1" aria-hidden="true"></i>
+                  <span class="ro-stato"><span class="visually-hidden">{{ 'APP.WORKFLOW.STORICO.Da' | translate }} </span>{{ _stato(c.stato_precedente) }}</span>
+                  <i class="bi bi-arrow-right" aria-hidden="true"></i>
                 }
-                <span class="visually-hidden">{{ 'APP.WORKFLOW.STORICO.A' | translate }}</span>{{ _stato(c.stato) }}
+                <span class="ro-stato ro-stato-nuovo"><span class="visually-hidden">{{ 'APP.WORKFLOW.STORICO.A' | translate }} </span>{{ _stato(c.stato) }}</span>
               </li>
             }
           </ul>
@@ -211,8 +163,10 @@
         @if (_batch.length) {
           <dl class="ro-campi">
             @for (b of _batch; track b.chiave) {
-              <dt>{{ _chiaveBatch(b.chiave) | translate }}</dt>
-              <dd class="text-break">{{ _valoreBatch(b.chiave, b.valore) }}</dd>
+              <div>
+                <dt>{{ _chiaveBatch(b.chiave) | translate }}</dt>
+                <dd class="text-break">{{ _valoreBatch(b.chiave, b.valore) }}</dd>
+              </div>
             }
           </dl>
         }
@@ -229,10 +183,10 @@
               </thead>
               <tbody>
                 @for (r of _rateLimiting; track r.chiave) {
-                  <tr [class.ro-cambiato]="r.prima !== r.dopo">
+                  <tr>
                     <th scope="row" class="text-break">{{ r.chiave }}</th>
-                    <td>{{ r.prima ?? '-' }}</td>
-                    <td>{{ r.dopo ?? '-' }}</td>
+                    <td [class.ro-prima]="r.prima !== r.dopo">{{ r.prima ?? '-' }}</td>
+                    <td [class.ro-dopo]="r.prima !== r.dopo">{{ r.dopo ?? '-' }}</td>
                   </tr>
                 }
               </tbody>
@@ -254,12 +208,12 @@
               </thead>
               <tbody>
                 @for (r of _quoteApi; track r.chiave) {
-                  <tr [class.ro-cambiato]="r.totalePrima !== r.totaleDopo || r.fruitorePrima !== r.fruitoreDopo">
+                  <tr>
                     <th scope="row">{{ r.chiave }}</th>
-                    <td>{{ r.totalePrima ?? '-' }}</td>
-                    <td>{{ r.totaleDopo ?? '-' }}</td>
-                    <td>{{ r.fruitorePrima ?? '-' }}</td>
-                    <td>{{ r.fruitoreDopo ?? '-' }}</td>
+                    <td [class.ro-prima]="r.totalePrima !== r.totaleDopo">{{ r.totalePrima ?? '-' }}</td>
+                    <td [class.ro-dopo]="r.totalePrima !== r.totaleDopo">{{ r.totaleDopo ?? '-' }}</td>
+                    <td [class.ro-prima]="r.fruitorePrima !== r.fruitoreDopo">{{ r.fruitorePrima ?? '-' }}</td>
+                    <td [class.ro-dopo]="r.fruitorePrima !== r.fruitoreDopo">{{ r.fruitoreDopo ?? '-' }}</td>
                   </tr>
                 }
               </tbody>
@@ -280,5 +234,107 @@
         }
       </section>
     }
+
+    <section class="ro-scheda ro-tecnici" aria-labelledby="ro-tecnici">
+      <h6 id="ro-tecnici" class="ro-sezione"><i class="bi bi-gear" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.SECTION.DatiTecnici' | translate }}</h6>
+      <details class="ro-richiudibile" id="ro-richiesta">
+        <summary>
+          <i class="bi bi-code-slash" aria-hidden="true"></i><span>{{ 'APP.AUDIT_OPS.FIELD.richiesta' | translate }}</span>
+          <span class="ro-anteprima">{{ _anteprimaRichiesta }}</span>
+        </summary>
+        <div class="ro-contenuto">
+          @if (item.metodo_http || item.path) {
+            <div class="ro-riquadro mb-2">
+              @if (item.metodo_http) { <span class="ro-metodo" [attr.data-metodo]="item.metodo_http">{{ item.metodo_http }}</span> }
+              <code class="ro-riquadro-testo" id="ro-path" [tooltip]="item.path || ''" container="body">{{ item.path }}</code>
+              <ng-container *ngTemplateOutlet="copiaTpl; context: { $implicit: item.path, descritto: 'ro-path' }"></ng-container>
+            </div>
+          }
+          <dl class="ro-campi">
+            <div class="ro-campo-intero">
+              <dt>{{ 'APP.AUDIT_OPS.LABEL.Operazione' | translate }}</dt>
+              <dd><code class="text-break">{{ item.operazione }}</code></dd>
+            </div>
+            <div>
+              <dt>{{ 'APP.AUDIT_OPS.LABEL.Ambito' | translate }}</dt>
+              <dd>{{ _valore('ambito', item.ambito) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'APP.AUDIT_OPS.LABEL.TipoOperazione' | translate }}</dt>
+              <dd>{{ _valore('tipo_operazione', item.tipo_operazione) }}</dd>
+            </div>
+            @if (item.ambiente) {
+              <div>
+                <dt>{{ 'APP.AUDIT_OPS.LABEL.Ambiente' | translate }}</dt>
+                <dd>{{ _valore('ambiente', item.ambiente) }}</dd>
+              </div>
+            }
+            @if (item.stato_http) {
+              <div>
+                <dt>{{ 'APP.AUDIT_OPS.FIELD.stato_http' | translate }}</dt>
+                <dd>{{ item.stato_http }}</dd>
+              </div>
+            }
+            @if (item.durata != null) {
+              <div>
+                <dt>{{ 'APP.AUDIT_OPS.FIELD.durata' | translate }}</dt>
+                <dd>{{ item.durata }} ms</dd>
+              </div>
+            }
+          </dl>
+        </div>
+      </details>
+      @if (_haAutenticazione) {
+        <details class="ro-richiudibile" id="ro-come">
+          <summary>
+            <i class="bi bi-shield-lock" aria-hidden="true"></i><span>{{ 'APP.AUDIT_OPS.SECTION.Come' | translate }}</span>
+            <span class="ro-anteprima">{{ _valore('modalita_autenticazione', item.modalita_autenticazione) }}</span>
+          </summary>
+          <div class="ro-contenuto">
+            <dl class="ro-campi">
+              @if (item.modalita_autenticazione) {
+                <div>
+                  <dt>{{ 'APP.AUDIT_OPS.FIELD.modalita_autenticazione' | translate }}</dt>
+                  <dd>{{ _valore('modalita_autenticazione', item.modalita_autenticazione) }}</dd>
+                </div>
+              }
+              @if (item.token_issuer) {
+                <div class="ro-campo-intero">
+                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_issuer' | translate }}</dt>
+                  <dd class="text-break">{{ item.token_issuer }}</dd>
+                </div>
+              }
+              @if (item.token_subject) {
+                <div class="ro-campo-intero">
+                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_subject' | translate }}</dt>
+                  <dd class="text-break">{{ item.token_subject }}</dd>
+                </div>
+              }
+              @if (item.token_client) {
+                <div class="ro-campo-intero">
+                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_client' | translate }}</dt>
+                  <dd class="text-break">{{ item.token_client }}</dd>
+                </div>
+              }
+              @if (item.token_id) {
+                <div class="ro-campo-intero">
+                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_id' | translate }}</dt>
+                  <dd class="text-break"><code>{{ item.token_id }}</code></dd>
+                </div>
+              }
+            </dl>
+          </div>
+        </details>
+      }
+    </section>
   </div>
 }
+
+<ng-template #copiaTpl let-valore let-descritto="descritto">
+  <button type="button" class="btn btn-sm ro-copia"
+    [attr.aria-label]="'APP.BUTTON.CopyToClipboard' | translate" [title]="'APP.BUTTON.CopyToClipboard' | translate"
+    [attr.aria-describedby]="descritto" (click)="copia(valore)">
+    <i class="bi" [class.bi-copy]="_copiato !== valore" [class.bi-check2]="_copiato === valore" aria-hidden="true"></i>
+  </button>
+  @if (_copiato === valore) { <span class="visually-hidden" role="status">{{ 'APP.BUTTON.Copied' | translate }}</span> }
+</ng-template>
