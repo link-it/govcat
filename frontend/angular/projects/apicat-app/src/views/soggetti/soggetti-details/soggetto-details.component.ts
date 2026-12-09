@@ -37,6 +37,7 @@ import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap,
 import { CommonModule } from '@angular/common';
 import { HasPermissionDirective } from '@app/directives/has-permission/has-permission.directive';
 import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.directive';
+import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro-operazioni';
 
 @Component({
   selector: 'app-soggetto-details',
@@ -77,6 +78,8 @@ export class SoggettoDetailsComponent implements OnInit, OnChanges, AfterContent
   _isEdit = false;
   _closeEdit = true;
   _isNew = false;
+  /** Link al registro delle operazioni dell'oggetto. */
+  _registroVisibile = false;
   _formGroup: UntypedFormGroup = new UntypedFormGroup({});
   _soggetto: Soggetto = new Soggetto({});
   _soggettoCreate: SoggettoCreate = new SoggettoCreate({});
@@ -145,6 +148,7 @@ export class SoggettoDetailsComponent implements OnInit, OnChanges, AfterContent
   }
 
   ngOnInit() {
+    this._registroVisibile = registroRisorsaVisibile(this.authenticationService, 'soggetto');
     this._trueFalse = ['true', 'false'];
 
     this.route.params.subscribe(params => {

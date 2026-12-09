@@ -46,6 +46,11 @@ export const CLIENTS_ROUTES: Routes = [
         canActivate: [funzioneMonitoraggioGuard],
         data: { breadcrumb: 'Verifiche', funzione: 'verifiche' },
         loadChildren: () => import('./client-verifiche/client-verifiche.routes').then(m => m.CLIENT_VERIFICHE_ROUTES)
+      },
+      {
+        path: ':id/registro-operazioni',
+        data: { breadcrumb: 'RegistroOperazioni', registro: 'client' },
+        loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES)
       }
     ]
   }

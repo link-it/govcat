@@ -1,3 +1,10 @@
+2026-12-09  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: link al registro operazioni nel dettaglio di domini, client, soggetti e utenti
+	  (filtro su tipo e id dell'oggetto); pulsanti "Registro operazioni" senza testo blu al passaggio
+	  del mouse, anche nella gestione organizzazione.
+
 2026-12-07  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

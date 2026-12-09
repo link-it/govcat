@@ -30,6 +30,7 @@ import { CustomValidators } from '@linkit/validators';
 
 import { Dominio } from './dominio';
 import { ROTTA_MIEI_DOMINI } from '../miei-domini/miei-domini';
+import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro-operazioni';
 
 import { concat, Observable, of, Subject } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs/operators';
@@ -81,6 +82,8 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
   _isEdit = false;
   _closeEdit = true;
   _isNew = false;
+  /** Link al registro delle operazioni dell'oggetto. */
+  _registroVisibile = false;
   _formGroup: UntypedFormGroup = new UntypedFormGroup({});
   _dominio: Dominio = new Dominio({});
 
@@ -182,6 +185,7 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
   _orgManageId: string | null = null;
 
   ngOnInit() {
+    this._registroVisibile = registroRisorsaVisibile(this.authenticationService, 'dominio');
     this.appConfig = this.configService.getConfiguration();
 
     this._visibilitaEnum = ['privato', 'pubblico', 'riservato'];

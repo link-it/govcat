@@ -22,6 +22,13 @@
   </div>
   <div class="top-area container-fluid container-limited limit-container-width px-0">
     <div class="d-flex flex-grow-1">&nbsp;</div>
+    @if (_registroVisibile && id && !_isNew && !_isEdit && !_spin) {
+      <div class="nav-controls align-self-center me-2">
+        <button type="button" class="btn btn-default btn-md gl-button" [routerLink]="['/soggetti', id, 'registro-operazioni']">
+          <i class="bi bi-journal-text me-1" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}
+        </button>
+      </div>
+    }
     <ng-template [appHasPermission]="'soggetti'" [action]="'edit'">
       <div class="nav-controls align-self-center d-flex">
 

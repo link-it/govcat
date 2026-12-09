@@ -17,7 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 import { AfterContentChecked, Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { AbstractControl, FormControl, FormGroup, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 
@@ -41,6 +41,7 @@ import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.d
 import { UtenteOrganizzazioneDialogComponent, UtenteOrganizzazioneDialogMode } from '@app/views/organizzazioni/organizzazione-details/organizzazione-utenti-list/utente-organizzazione-dialog.component';
 import { RuoloOrganizzazioneEnum } from '@app/model/ruoloOrganizzazioneEnum';
 import { StatoChipComponent } from '@app/components/vetrina';
+import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro-operazioni';
 
 @Component({
   selector: 'app-utente-details',
@@ -53,6 +54,7 @@ import { StatoChipComponent } from '@app/components/vetrina';
     ...APP_COMPONENTS_IMPORTS,
     TrimOnBlurDirective,
     MarkdownModule,
+    RouterLink,
     StatoChipComponent
   ]
 })
@@ -84,6 +86,8 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
   _isEdit = false;
   _closeEdit = true;
   _isNew = false;
+  /** Link al registro delle operazioni dell'oggetto. */
+  _registroVisibile = false;
   _formGroup: FormGroup = new FormGroup({});
   _utente: Utente = new Utente({});
 
@@ -369,6 +373,7 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
   }
 
   ngOnInit() {
+    this._registroVisibile = registroRisorsaVisibile(this.authenticationService, 'utente');
     this._statoArr = Object.values(Stato);
     const coordinatoreAbilitato = Tools.Configurazione?.utente?.coordinatore_abilitato !== false;
     // `referente_servizio` e' deprecato in favore di `utente_organizzazione`:
