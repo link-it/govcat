@@ -361,7 +361,11 @@
 				"ApriDominio": "Open the domain",
 				"ApriClient": "Open the client",
 				"ApriSoggetto": "Open the subject",
-				"ApriUtente": "Open the user"
+				"ApriUtente": "Open the user",
+				"ApriApi": "Open the API",
+				"ApriOrganizzazione": "Open the organization",
+				"ApriClasseUtente": "Open the user class",
+				"ApriTassonomia": "Open the taxonomy"
 			},
 			"SECTION": {
 				"Chi": "Who",

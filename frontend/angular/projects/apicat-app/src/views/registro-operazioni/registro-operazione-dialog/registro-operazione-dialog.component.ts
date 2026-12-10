@@ -24,8 +24,8 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import moment from 'moment/moment';
 
 import {
-  CambioStato, ItemAudit, RISORSE_REGISTRO, RigaPrimaDopo, RigaQuoteApi,
-  altriDettagli, contestoRisorsa, puoAprireRisorsa, cambiStato, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
+  CambioStato, ItemAudit, RigaPrimaDopo, RigaQuoteApi,
+  altriDettagli, etichettaApriRisorsa, puoAprireSezione, cambiStato, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   chiaveRuoloRisorsa, chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, etichettaOperazioneInvocataPdnd, operazioniPdnd,
   erroreDettaglio, messaggiErrore, righeQuoteApi, righeRateLimiting
 } from '../registro-operazioni';
@@ -91,6 +91,7 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     this._linkOggetto = this._calcolaLinkOggetto(_item);
     this._collegamenti = [
       ...(this._linkOggetto ? [this._linkOggetto] : []),
+      ...(this._linkApi ? [{ rotta: ['/servizi', _item.id_servizio, 'api', this._linkApi], etichetta: 'APP.AUDIT_OPS.BUTTON.ApriApi' }] : []),
       ...(this._linkServizio ? [{ rotta: ['/servizi', this._linkServizio], etichetta: 'APP.AUDIT_OPS.BUTTON.ApriServizio' }] : []),
       ...(this._linkAdesione ? [{ rotta: ['/adesioni', this._linkAdesione], etichetta: 'APP.AUDIT_OPS.BUTTON.ApriAdesione' }] : [])
     ];
@@ -101,11 +102,10 @@ export class RegistroOperazioneDialogComponent implements OnInit {
 
   /** Link all'oggetto, se la sezione si apre e non è l'oggetto da cui si è aperto il registro. */
   private _calcolaLinkOggetto(item: ItemAudit): { rotta: any[]; etichetta: string } | null {
-    const _contesto = contestoRisorsa(item.tipo_risorsa);
-    if (!_contesto || !item.id_risorsa || this.filtroContesto?.['id_risorsa'] === item.id_risorsa) { return null; }
-    if (!puoAprireRisorsa(this.authenticationService, _contesto)) { return null; }
-    const _risorsa = RISORSE_REGISTRO[_contesto];
-    return { rotta: [`/${_risorsa.tipo}`, item.id_risorsa], etichetta: _risorsa.apri };
+    const _etichetta = etichettaApriRisorsa(item.tipo_risorsa);
+    if (!_etichetta || !item.id_risorsa || Object.values(this.filtroContesto || {}).includes(item.id_risorsa)) { return null; }
+    if (!puoAprireSezione(this.authenticationService, item.tipo_risorsa as string)) { return null; }
+    return { rotta: [`/${item.tipo_risorsa}`, item.id_risorsa], etichetta: _etichetta };
   }
 
   /** L'elenco con la sola operazione della riga ripete titolo e ambiente dell'intestazione. */
@@ -137,7 +137,7 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   /** Ruolo PDND, vuoto se l'utente non ne ha (senza etichetta "Nessuno" non si capirebbe). */
   get _ruoloPdnd(): string {
     const _ruolo = this.item?.ruolo_pdnd;
-    if (!_ruolo || _ruolo.toUpperCase() === 'NESSUNO') { return ''; }
+    if (!_ruolo || _ruolo === 'nessuno') { return ''; }
     return this.traduci(chiaveRuoloPdnd(_ruolo), _ruolo);
   }
 
@@ -185,6 +185,12 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   get _linkServizio(): string | null {
     const _id = this.item?.id_servizio;
     return (_id && this.filtroContesto?.['id_servizio'] !== _id) ? _id : null;
+  }
+
+  /** Link all'API del servizio coinvolto. */
+  get _linkApi(): string | null {
+    const _id = this.item?.id_api;
+    return (_id && this.item?.id_servizio) ? _id : null;
   }
 
   /** Link all'adesione, tranne nel registro aperto da quell'adesione. */
