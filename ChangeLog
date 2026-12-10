@@ -1,3 +1,10 @@
+2026-12-11  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 505: rifiuto delle finalità PDND in attesa di approvazione (prima attivazione o aumento)
+	  con motivazione da 10 a 250 caratteri; finalità rifiutate in coda all'elenco con la motivazione
+	  nel tooltip; etichetta dell'operazione nel registro.
+
 2026-12-10  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

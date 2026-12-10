@@ -137,8 +137,10 @@ export interface Purpose {
     title?: string;
     /** Previsione di carico attiva (chiamate/giorno). */
     throughput: number;
-    /** ACTIVE | DRAFT | SUSPENDED | WAITING_FOR_APPROVAL | ARCHIVED */
+    /** ACTIVE | DRAFT | SUSPENDED | WAITING_FOR_APPROVAL | ARCHIVED | REJECTED */
     state: string;
+    /** Motivazione notificata al fruitore, presente con stato REJECTED (solo integrazione v3). */
+    rejectionReason?: string;
     /** Presente solo se esiste una versione in attesa di approvazione. */
     waitingForApproval?: {
         id: string;
@@ -277,7 +279,6 @@ export class PdndService {
     /**
      * Rifiuto, sospensione e riattivazione di accordi e finalita` (PDND v3, ruolo PDND admin).
      * La riattivazione revoca solo la sospensione dell'erogatore: l'oggetto restituito puo` restare sospeso.
-     * Il rifiuto di una finalita` non e` esposto dalla PDND.
      */
     public rejectAgreement(environmentId: string, agreementId: string, reason: string) {
         return this.post<Agreement>(`${environmentId}/agreements/${agreementId}/reject`, undefined, { reason });
@@ -289,6 +290,14 @@ export class PdndService {
 
     public unsuspendAgreement(environmentId: string, agreementId: string) {
         return this.post<Agreement>(`${environmentId}/agreements/${agreementId}/unsuspend`);
+    }
+
+    /**
+     * Rifiuto della versione in attesa di una finalita` (prima attivazione o aumento delle chiamate):
+     * va passato l'id della finalita`; la motivazione ha limiti diversi da quella dell'accordo.
+     */
+    public rejectPurpose(environmentId: string, purposeId: string, rejectionReason: string) {
+        return this.post<Purpose>(`${environmentId}/purposes/${purposeId}/reject`, undefined, { rejectionReason });
     }
 
     public suspendPurpose(environmentId: string, purposeId: string) {

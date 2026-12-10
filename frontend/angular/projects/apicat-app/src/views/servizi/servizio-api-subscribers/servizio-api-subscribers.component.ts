@@ -59,11 +59,10 @@ const AZIONE_RIATTIVA: AzioneMenuPdnd = { code: 'unsuspend', label: 'APP.SUBSCRI
 
 // Elenchi costanti: riferimenti stabili per il template
 const AZIONI_APPROVA_RIFIUTA: AzioneMenuPdnd[] = [AZIONE_APPROVA, AZIONE_RIFIUTA];
-const AZIONI_APPROVA: AzioneMenuPdnd[] = [AZIONE_APPROVA];
 const AZIONI_SOSPENDI: AzioneMenuPdnd[] = [AZIONE_SOSPENDI];
-const AZIONI_APPROVA_SOSPENDI: AzioneMenuPdnd[] = [AZIONE_APPROVA, AZIONE_SOSPENDI];
+const AZIONI_APPROVA_RIFIUTA_SOSPENDI: AzioneMenuPdnd[] = [AZIONE_APPROVA, AZIONE_RIFIUTA, AZIONE_SOSPENDI];
 const AZIONI_RIATTIVA: AzioneMenuPdnd[] = [AZIONE_RIATTIVA];
-const AZIONI_APPROVA_RIATTIVA: AzioneMenuPdnd[] = [AZIONE_APPROVA, AZIONE_RIATTIVA];
+const AZIONI_APPROVA_RIFIUTA_RIATTIVA: AzioneMenuPdnd[] = [AZIONE_APPROVA, AZIONE_RIFIUTA, AZIONE_RIATTIVA];
 const NESSUNA_AZIONE: AzioneMenuPdnd[] = [];
 const NESSUNA_SOSPENSIONE: string[] = [];
 
@@ -530,15 +529,15 @@ export class ServizioApiSubscribersComponent implements OnInit, AfterContentChec
   }
 
   /**
-   * Azioni sulla finalita`: approvazione se c'e` una versione in attesa (indipendente dallo stato),
-   * sospensione e riattivazione come per l'accordo. Il rifiuto non e` esposto dalla PDND.
+   * Azioni sulla finalita`: approvazione e rifiuto se c'e` una versione in attesa (indipendente dallo
+   * stato), sospensione e riattivazione come per l'accordo.
    */
   _azioniFinalita(purpose: Purpose): AzioneMenuPdnd[] {
     if (!this._azioniAbilitate || !purpose) { return NESSUNA_AZIONE; }
     const _inAttesa = !!purpose.waitingForApproval;
-    if (purpose.state === 'ACTIVE') { return _inAttesa ? AZIONI_APPROVA_SOSPENDI : AZIONI_SOSPENDI; }
-    if (purpose.state === 'SUSPENDED' && purpose.suspendedByProducer === true) { return _inAttesa ? AZIONI_APPROVA_RIATTIVA : AZIONI_RIATTIVA; }
-    return _inAttesa ? AZIONI_APPROVA : NESSUNA_AZIONE;
+    if (purpose.state === 'ACTIVE') { return _inAttesa ? AZIONI_APPROVA_RIFIUTA_SOSPENDI : AZIONI_SOSPENDI; }
+    if (purpose.state === 'SUSPENDED' && purpose.suspendedByProducer === true) { return _inAttesa ? AZIONI_APPROVA_RIFIUTA_RIATTIVA : AZIONI_RIATTIVA; }
+    return _inAttesa ? AZIONI_APPROVA_RIFIUTA : NESSUNA_AZIONE;
   }
 
   /** Finalita` mai attivata: la versione in attesa e` la prima, non un aumento. */
@@ -558,9 +557,16 @@ export class ServizioApiSubscribersComponent implements OnInit, AfterContentChec
 
   /** Spiegazione dello stato dell'accordo per il tooltip: motivazione del rifiuto o soggetti della sospensione. */
   _notaStatoAccordo(source: any): string {
-    if (source?.state === 'REJECTED' && source.rejectionReason) {
-      return `${this.translate.instant('APP.SUBSCRIBERS.RejectionReason')}: ${source.rejectionReason}`;
-    }
+    return this._notaRifiuto(source) || this._notaSospensione(source);
+  }
+
+  /** Motivazione del rifiuto di accordo o finalita`, per il tooltip dello stato. */
+  _notaRifiuto(oggetto: any): string {
+    if (oggetto?.state !== 'REJECTED' || !oggetto.rejectionReason) { return ''; }
+    return `${this.translate.instant('APP.SUBSCRIBERS.RejectionReason')}: ${oggetto.rejectionReason}`;
+  }
+
+  private _notaSospensione(source: any): string {
     const _sospensioni = this._sospensioni(source, true);
     return _sospensioni.length ? `${this.translate.instant('APP.SUBSCRIBERS.SuspendedBy')}: ${this._elenco(_sospensioni)}` : '';
   }
@@ -580,7 +586,7 @@ export class ServizioApiSubscribersComponent implements OnInit, AfterContentChec
       Tools.showMessage(this.translate.instant(`APP.SUBSCRIBERS.RESULT.${_tipo}.StillSuspended`, { who: _chi }), 'warning', true, true);
       return;
     }
-    const _chiave = primaApprovazione && azione === 'approve' ? 'approveFirst' : azione;
+    const _chiave = primaApprovazione && (azione === 'approve' || azione === 'reject') ? `${azione}First` : azione;
     Tools.showMessage(this.translate.instant(`APP.SUBSCRIBERS.RESULT.${_tipo}.${_chiave}`, { name: nome }), 'success', true);
   }
 
@@ -674,8 +680,12 @@ export class ServizioApiSubscribersComponent implements OnInit, AfterContentChec
     if (!this._azioniFinalita(purpose).some((a) => a.code === azione)) { return; }
     if (azione === 'approve') { this._onApprovePurpose(agreementId, purpose); return; }
     const _env = this.environmentId;
-    this._confermaFinalita(agreementId, purpose, azione, () => {
-      return azione === 'suspend' ? this.pdndService.suspendPurpose(_env, purpose.id) : this.pdndService.unsuspendPurpose(_env, purpose.id);
+    this._confermaFinalita(agreementId, purpose, azione, (motivazione) => {
+      switch (azione) {
+        case 'reject': return this.pdndService.rejectPurpose(_env, purpose.id, motivazione);
+        case 'suspend': return this.pdndService.suspendPurpose(_env, purpose.id);
+        default: return this.pdndService.unsuspendPurpose(_env, purpose.id);
+      }
     });
   }
 
@@ -692,10 +702,15 @@ export class ServizioApiSubscribersComponent implements OnInit, AfterContentChec
       this._purposesByAgreement[agreementId] = {
         loading: false,
         error: !!res?.error,
-        // Prima quelle con una richiesta di aumento in attesa
-        items: [...(res?.data?.purposes || [])].sort((a: Purpose, b: Purpose) => Number(!!b.waitingForApproval) - Number(!!a.waitingForApproval))
+        // Prima quelle con una richiesta in attesa, in coda le rifiutate
+        items: [...(res?.data?.purposes || [])].sort((a: Purpose, b: Purpose) => this._ordineFinalita(a) - this._ordineFinalita(b))
       };
     });
+  }
+
+  private _ordineFinalita(purpose: Purpose): number {
+    if (purpose.waitingForApproval) { return 0; }
+    return purpose.state === 'REJECTED' ? 2 : 1;
   }
 
   /** Lo sblocco dipende solo dalla presenza della versione in attesa (anche con stato ACTIVE). */
