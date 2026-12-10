@@ -12,7 +12,7 @@ import { of } from 'rxjs';
 import { ConfigService } from '@linkit/components';
 import { AuthenticationService } from '@services/authentication.service';
 
-import { SOLA_LETTURA_ERROR_DETAIL, SolaLetturaInterceptor } from './sola-lettura.interceptor';
+import { SolaLetturaInterceptor } from './sola-lettura.interceptor';
 
 describe('SolaLetturaInterceptor', () => {
   let interceptor: SolaLetturaInterceptor;
@@ -46,12 +46,13 @@ describe('SolaLetturaInterceptor', () => {
       ['POST', '/govcat-api/api/v1/adesioni/1/stato'],
       ['PUT', '/govcat-api/api/v1/utenti/1'],
       ['POST', '/govcat-api/pdnd/v1/collaudo/agreements/1/approve'],
-      ['POST', '/govcat-api/pdnd/v1/produzione/purposes/1/unsuspend']
+      ['POST', '/govcat-api/pdnd/v1/produzione/purposes/1/unsuspend'],
+      ['POST', '/govcat-api/pdnd/v1/collaudo/tenants/1/attributes']
     ]) {
       const errore = esegui(method, url);
       expect(errore instanceof HttpErrorResponse).toBe(true);
       expect(errore.status).toBe(403);
-      expect(errore.error.detail).toBe(SOLA_LETTURA_ERROR_DETAIL);
+      expect(errore.error.detail).toBe('AUT.403.SOLA.LETTURA');
     }
     expect(handler.handle).not.toHaveBeenCalled();
   });

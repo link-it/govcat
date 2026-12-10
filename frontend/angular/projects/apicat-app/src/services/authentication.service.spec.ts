@@ -1949,14 +1949,11 @@ describe('AuthenticationService', () => {
       TestBed.inject(OrganizationContextService).clear();
     });
 
-    it('should read the remote option first and fall back to AppConfig', () => {
+    it('should read the remote option', () => {
       attiva(undefined);
       expect(service.isCatalogoSolaLettura()).toBe(false);
-      service.appConfig = { ...mockConfig.AppConfig, SolaLettura: true };
-      expect(service.isCatalogoSolaLettura()).toBe(true);
       attiva(false);
       expect(service.isCatalogoSolaLettura()).toBe(false);
-      service.appConfig = mockConfig.AppConfig;
       attiva(true);
       expect(service.isCatalogoSolaLettura()).toBe(true);
       expect(service.isCatalogoSolaLettura({ generale: { sola_lettura: false } })).toBe(false);

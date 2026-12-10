@@ -529,16 +529,9 @@ export class AuthenticationService {
     return false;
   }
 
-  /**
-   * Opzione del catalogo in sola lettura: vale `generale.sola_lettura` del config remoto
-   * se presente, altrimenti `AppConfig.SolaLettura`.
-   */
+  /** Opzione del catalogo in sola lettura (`generale.sola_lettura` del config remoto). */
   isCatalogoSolaLettura(configurazione: any = Tools.Configurazione): boolean {
-    const _remoto = configurazione?.generale?.sola_lettura;
-    if (typeof _remoto === 'boolean') {
-      return _remoto;
-    }
-    return this.appConfig?.SolaLettura === true;
+    return configurazione?.generale?.sola_lettura === true;
   }
 
   /** Catalogo in sola lettura per l'utente corrente: si applica a tutti tranne il gestore. */

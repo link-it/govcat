@@ -34,14 +34,15 @@ const SCRITTURE_CONSENTITE: RegExp[] = [
   /^\/tools\//
 ];
 
-/** Sulle API PDND sono scritture solo le azioni su accordi e finalita'; le altre POST sono ricerche. */
-const SCRITTURE_PDND: RegExp = /\/(approve|reject|suspend|unsuspend)$/;
+/** Sulle API PDND l'unica POST consentita e' la ricerca degli e-service di un ente. */
+const LETTURE_PDND: RegExp = /^\/[^/]+\/organizations\/origin\/[^/]+\/externalId\/[^/]+\/eservices$/;
 
-export const SOLA_LETTURA_ERROR_DETAIL = 'GEN.SOLA_LETTURA';
+/** Codice d'errore restituito dal backend per le scritture in sola lettura. */
+const SOLA_LETTURA_ERROR_DETAIL = 'AUT.403.SOLA.LETTURA';
 
 /**
- * Con il catalogo in sola lettura blocca le scritture verso le API del catalogo, salvo le eccezioni,
- * e le azioni su accordi e finalita' PDND. I servizi sono letti al momento dell'uso per evitare
+ * Con il catalogo in sola lettura blocca le scritture verso le API del catalogo e della PDND,
+ * salvo le eccezioni. I servizi sono letti al momento dell'uso per evitare
  * la dipendenza circolare con HttpClient.
  */
 @Injectable({ providedIn: 'root' })
@@ -70,7 +71,7 @@ export class SolaLetturaInterceptor implements HttpInterceptor {
       return !SCRITTURE_CONSENTITE.some((re: RegExp) => re.test(_catalogo));
     }
     const _pdnd = this._path(url, _govapi.HOST_PDND);
-    return _pdnd !== null && SCRITTURE_PDND.test(_pdnd);
+    return _pdnd !== null && !LETTURE_PDND.test(_pdnd);
   }
 
   /** Percorso relativo all'host indicato, `null` se la richiesta e' verso un altro host. */

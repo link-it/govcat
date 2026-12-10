@@ -2165,7 +2165,6 @@
 					"409": "Domain [{{nome}}] already exists"
 				},
 				"GEN": {
-					"SOLA_LETTURA": "Operation not allowed: the catalogue is read-only",
 					"400": {
 						"DEFAULT": "Operation not allowed",
 						"HAS": {
