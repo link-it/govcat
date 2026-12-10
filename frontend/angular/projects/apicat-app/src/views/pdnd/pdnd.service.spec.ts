@@ -142,6 +142,15 @@ describe('PdndService', () => {
     });
   });
 
+  describe('rejectPurpose', () => {
+    it('should post the rejection reason of the purpose', () => {
+      service.rejectPurpose('env1', 'purp-1', 'Stima non giustificata').subscribe();
+      expect(mockApiService.postPDND).toHaveBeenCalledWith(
+        'env1/purposes/purp-1/reject', { rejectionReason: 'Stima non giustificata' }, { params: undefined }
+      );
+    });
+  });
+
   describe('events', () => {
     it('should use eservices path for ESERVICES event type', () => {
       service.events(PdndEventType.ESERVICES, 'env1', 0).subscribe();

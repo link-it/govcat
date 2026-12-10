@@ -599,6 +599,7 @@
 				"unsuspendAgreement": "Riattivazione della richiesta di fruizione",
 				"getPurpose": "Lettura della finalità",
 				"approvePurpose": "Approvazione della finalità",
+				"rejectPurpose": "Rifiuto della finalità",
 				"suspendPurpose": "Sospensione della finalità",
 				"unsuspendPurpose": "Riattivazione della finalità",
 				"getEService": "Lettura dell'e-service",

@@ -44,9 +44,11 @@ const STATO_RISULTANTE: Record<AzionePdnd, string> = {
   unsuspend: 'ACTIVE'
 };
 
-// Vincolo PDND sulla motivazione del rifiuto (notificata al fruitore)
-export const MOTIVAZIONE_MIN = 20;
-export const MOTIVAZIONE_MAX = 1000;
+/** Vincoli PDND sulla motivazione del rifiuto (notificata al fruitore), diversi per accordo e finalita`. */
+const LIMITI_MOTIVAZIONE: Record<OggettoAzionePdnd, { min: number; max: number }> = {
+  agreement: { min: 20, max: 1000 },
+  purpose: { min: 10, max: 250 }
+};
 
 /**
  * Conferma di un'operazione PDND su accordo o finalita`: riepiloga l'oggetto, l'effetto
@@ -72,12 +74,10 @@ export class PdndAzioneDialogComponent implements OnInit {
   caricoRichiesto: string = '';
   /** Chi mantiene la propria sospensione dopo la riattivazione dell'erogatore (testo gia` tradotto). */
   altreSospensioni: string = '';
-  /** Approvazione della prima versione di una finalita` (non di un aumento). */
+  /** Approvazione o rifiuto della prima versione di una finalita` (non di un aumento). */
   primaApprovazione: boolean = false;
 
   reason: string = '';
-  readonly motivazioneMin = MOTIVAZIONE_MIN;
-  readonly motivazioneMax = MOTIVAZIONE_MAX;
   _toccato: boolean = false;
 
   onClose: Subject<EsitoAzionePdnd | null> = new Subject();
@@ -88,8 +88,21 @@ export class PdndAzioneDialogComponent implements OnInit {
     this.onClose = new Subject();
   }
 
+  get motivazioneMin(): number {
+    return LIMITI_MOTIVAZIONE[this.oggetto].min;
+  }
+
+  get motivazioneMax(): number {
+    return LIMITI_MOTIVAZIONE[this.oggetto].max;
+  }
+
+  /** Prima attivazione di una finalita`: approvazione e rifiuto hanno testi dedicati. */
+  private get _primaVersione(): boolean {
+    return this.primaApprovazione && (this.azione === 'approve' || this.azione === 'reject');
+  }
+
   get _chiave(): string {
-    const _azione = this.primaApprovazione && this.azione === 'approve' ? 'approveFirst' : this.azione;
+    const _azione = this._primaVersione ? `${this.azione}First` : this.azione;
     return `APP.SUBSCRIBERS.DIALOG.${this.oggetto === 'purpose' ? 'PURPOSE' : 'AGREEMENT'}.${_azione}`;
   }
 
@@ -101,9 +114,13 @@ export class PdndAzioneDialogComponent implements OnInit {
     return this.azione === 'reject';
   }
 
-  /** Per gli aumenti di una finalita` l'effetto e` sul carico, altrimenti sullo stato. */
+  /**
+   * Per gli aumenti di una finalita` l'effetto e` sul carico, altrimenti sullo stato; anche per la
+   * prima approvazione (carico richiesto), non per il rifiuto della prima attivazione (stato rifiutato).
+   */
   get _mostraCarico(): boolean {
-    return this.oggetto === 'purpose' && (this.azione === 'approve' || this.azione === 'reject') && !!this.caricoRichiesto;
+    if (this.oggetto !== 'purpose' || !this.caricoRichiesto) { return false; }
+    return this.azione === 'approve' || (this.azione === 'reject' && !this.primaApprovazione);
   }
 
   /** Riattivazione che non riattiva: restano le sospensioni di fruitore o piattaforma. */
@@ -111,19 +128,22 @@ export class PdndAzioneDialogComponent implements OnInit {
     return this.azione === 'unsuspend' && !!this.altreSospensioni;
   }
 
+  /** Il rifiuto di un aumento lascia la finalita` nello stato attuale. */
   get _statoRisultante(): string {
-    return this._restaSospeso ? 'SUSPENDED' : STATO_RISULTANTE[this.azione];
+    if (this._restaSospeso) { return 'SUSPENDED'; }
+    if (this.oggetto === 'purpose' && this.azione === 'reject' && !this.primaApprovazione) { return this.statoAttuale; }
+    return STATO_RISULTANTE[this.azione];
   }
 
   get _tipoStato(): string {
     return this.oggetto === 'purpose' ? 'PURPOSE_STATE' : 'AGREEMENT_STATE';
   }
 
-  /** Motivazione assente o fuori dai limiti PDND (da MOTIVAZIONE_MIN a MOTIVAZIONE_MAX caratteri). */
+  /** Motivazione assente o fuori dai limiti PDND dell'oggetto. */
   get _motivazioneMancante(): boolean {
     if (!this._conMotivazione) { return false; }
     const _lunghezza = this.reason.trim().length;
-    return _lunghezza < MOTIVAZIONE_MIN || _lunghezza > MOTIVAZIONE_MAX;
+    return _lunghezza < this.motivazioneMin || _lunghezza > this.motivazioneMax;
   }
 
   _onMotivazione(value: string) {

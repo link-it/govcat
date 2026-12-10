@@ -1604,6 +1604,7 @@ describe('ServizioApiSubscribersComponent', () => {
 
   describe('card dei fruitori', () => {
     const purposes = [
+      { id: 'p0', title: 'Rifiutata', throughput: 0, state: 'REJECTED', rejectionReason: 'Stima non giustificata' },
       { id: 'p1', title: 'Esempio', throughput: 1000, state: 'ACTIVE' },
       { id: 'p2', title: 'Aumento', throughput: 1000, state: 'ACTIVE', waitingForApproval: { id: 'v2', throughput: 20000 } }
     ];
@@ -1613,12 +1614,12 @@ describe('ServizioApiSubscribersComponent', () => {
       mockPdndService.agreementPurposes.mockReturnValue(of({ data: { purposes } }));
     });
 
-    it('should load the purposes on first opening, with the pending increases first', () => {
+    it('should load the purposes on first opening, with the pending requests first and the rejected last', () => {
       const subscriber = { id: 'c1', source: { consumerId: 'c1', agreementId: 'ag1' } };
       component._toggleSubscriber(subscriber);
       expect(component._expanded['c1']).toBe(true);
       expect(mockPdndService.agreementPurposes).toHaveBeenCalledWith('collaudo', 'ag1');
-      expect(component._purposesByAgreement['ag1'].items.map((p: any) => p.id)).toEqual(['p2', 'p1']);
+      expect(component._purposesByAgreement['ag1'].items.map((p: any) => p.id)).toEqual(['p2', 'p1', 'p0']);
       expect(component._purposesWaiting('ag1')).toBe(1);
       component._toggleSubscriber(subscriber);
       expect(component._expanded['c1']).toBe(false);
@@ -1643,6 +1644,7 @@ describe('ServizioApiSubscribersComponent', () => {
       mockAuthenticationService.isPdndV3 = vi.fn().mockReturnValue(true);
       mockPdndService.rejectAgreement = vi.fn().mockReturnValue(of({ data: {} }));
       mockPdndService.suspendPurpose = vi.fn().mockReturnValue(of({ data: {} }));
+      mockPdndService.rejectPurpose = vi.fn().mockReturnValue(of({ data: {} }));
     });
 
     const codici = (azioni: any[]) => azioni.map((a) => a.code);
@@ -1657,14 +1659,45 @@ describe('ServizioApiSubscribersComponent', () => {
       expect(codici(component._azioniAccordo({ state: 'PENDING' }))).toEqual([]);
     });
 
-    it('should approve a purpose only with a waiting version, never reject it', () => {
+    it('should approve or reject a purpose only with a waiting version', () => {
       const attesa = { id: 'v', throughput: 20000 };
-      expect(codici(component._azioniFinalita({ id: 'p', throughput: 1, state: 'ACTIVE', waitingForApproval: attesa }))).toEqual(['approve', 'suspend']);
-      expect(codici(component._azioniFinalita({ id: 'p', throughput: 1, state: 'WAITING_FOR_APPROVAL', waitingForApproval: attesa }))).toEqual(['approve']);
+      expect(codici(component._azioniFinalita({ id: 'p', throughput: 1, state: 'ACTIVE', waitingForApproval: attesa }))).toEqual(['approve', 'reject', 'suspend']);
+      expect(codici(component._azioniFinalita({ id: 'p', throughput: 1, state: 'WAITING_FOR_APPROVAL', waitingForApproval: attesa }))).toEqual(['approve', 'reject']);
+      expect(codici(component._azioniFinalita({ id: 'p', throughput: 1, state: 'SUSPENDED', suspendedByProducer: true, waitingForApproval: attesa }))).toEqual(['approve', 'reject', 'unsuspend']);
       expect(codici(component._azioniFinalita({ id: 'p', throughput: 1, state: 'ACTIVE' }))).toEqual(['suspend']);
       expect(codici(component._azioniFinalita({ id: 'p', throughput: 1, state: 'SUSPENDED', suspendedByProducer: true }))).toEqual(['unsuspend']);
       expect(codici(component._azioniFinalita({ id: 'p', throughput: 1, state: 'SUSPENDED', suspendedByConsumer: true }))).toEqual([]);
       expect(codici(component._azioniFinalita({ id: 'p', throughput: 1, state: 'DRAFT' }))).toEqual([]);
+      expect(codici(component._azioniFinalita({ id: 'p', throughput: 0, state: 'REJECTED', rejectionReason: 'No' }))).toEqual([]);
+    });
+
+    it('should reject the first activation of a purpose with the reason given in the confirmation', () => {
+      const showMessage = vi.spyOn(Tools, 'showMessage').mockImplementation(() => {});
+      const onClose = new Subject<any>();
+      mockModalService.show.mockReturnValueOnce({ content: { onClose }, hide: vi.fn() });
+      const purpose = { id: 'p', title: 'Nuova', throughput: 0, state: 'WAITING_FOR_APPROVAL', waitingForApproval: { id: 'v', throughput: 5000 } };
+      component._eseguiAzione('reject', null, 'ag', purpose);
+      expect(mockModalService.show.mock.calls.at(-1)[1].initialState).toMatchObject({ azione: 'reject', oggetto: 'purpose', primaApprovazione: true });
+      onClose.next({ reason: 'Stima non giustificata' });
+      expect(mockPdndService.rejectPurpose).toHaveBeenCalledWith('collaudo', 'p', 'Stima non giustificata');
+      expect(showMessage).toHaveBeenCalledWith('APP.SUBSCRIBERS.RESULT.PURPOSE.rejectFirst', 'success', true);
+    });
+
+    it('should notify the rejection of an increase', () => {
+      const showMessage = vi.spyOn(Tools, 'showMessage').mockImplementation(() => {});
+      const onClose = new Subject<any>();
+      mockModalService.show.mockReturnValueOnce({ content: { onClose }, hide: vi.fn() });
+      const purpose = { id: 'p', title: 'Aumento', throughput: 1000, state: 'ACTIVE', waitingForApproval: { id: 'v', throughput: 20000 } };
+      component._eseguiAzione('reject', null, 'ag', purpose);
+      onClose.next({ reason: 'Carico eccessivo' });
+      expect(showMessage).toHaveBeenCalledWith('APP.SUBSCRIBERS.RESULT.PURPOSE.reject', 'success', true);
+    });
+
+    it('should explain the rejection of agreements and purposes in the state tooltip', () => {
+      expect(component._notaRifiuto({ state: 'REJECTED', rejectionReason: 'Stima non giustificata' })).toBe('APP.SUBSCRIBERS.RejectionReason: Stima non giustificata');
+      expect(component._notaRifiuto({ state: 'REJECTED' })).toBe('');
+      expect(component._notaRifiuto({ state: 'ACTIVE', rejectionReason: 'x' })).toBe('');
+      expect(component._notaStatoAccordo({ state: 'REJECTED', rejectionReason: 'No' })).toBe('APP.SUBSCRIBERS.RejectionReason: No');
     });
 
     it('should warn when the reactivation leaves the agreement suspended by others', () => {
