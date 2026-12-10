@@ -58,12 +58,11 @@ describe('registro-operazioni', () => {
   it('should build the translation keys of values and roles', () => {
     expect(chiaveValore('ambito', 'pdnd')).toBe('APP.AUDIT_OPS.AMBITO.pdnd');
     expect(chiaveValore('ambito', null)).toBe('');
-    expect(chiaveRuolo('AMMINISTRATORE')).toBe('APP.USERS.ROLES.gestore');
-    expect(chiaveRuolo('coordinatore')).toBe('APP.USERS.ROLES.coordinatore');
-    expect(chiaveRuolo('RUOLO_ORGANIZZAZIONE')).toBe('APP.USERS.ROLES.utente_organizzazione');
-    expect(chiaveRuolo('ALTRO')).toBe('');
-    expect(chiaveRuoloOrganizzazione('OPERATORE_API')).toBe('APP.ROLE.operatore_api');
-    expect(chiaveRuoloPdnd('ADMIN')).toBe('APP.USERS.RUOLO_PDND.admin');
+    expect(chiaveRuolo('gestore')).toBe('APP.USERS.ROLES.gestore');
+    expect(chiaveRuolo('utente_organizzazione')).toBe('APP.USERS.ROLES.utente_organizzazione');
+    expect(chiaveRuolo(null)).toBe('');
+    expect(chiaveRuoloOrganizzazione('operatore_api')).toBe('APP.ROLE.operatore_api');
+    expect(chiaveRuoloPdnd('admin')).toBe('APP.USERS.RUOLO_PDND.admin');
   });
 
   it('should label the operation: translation, monitoring family or operationId', () => {

@@ -14,8 +14,8 @@ describe('RegistroOperazioneDialogComponent', () => {
 
   const base = {
     id_operazione: 'o1', data: '2026-12-02T10:00:00Z', origine: 'utente', ambito: 'catalogo', tipo_operazione: 'scrittura',
-    operazione: 'updateStatoAdesione', esito: 'ok', stato_http: 200, principal: 'mario', ruolo: 'AMMINISTRATORE',
-    ruolo_organizzazione: 'OPERATORE_API', nome_organizzazione: 'Ente', ruoli_risorsa: ['gestore', 'richiedente'],
+    operazione: 'updateStatoAdesione', esito: 'ok', stato_http: 200, principal: 'mario', ruolo: 'gestore',
+    ruolo_organizzazione: 'operatore_api', nome_organizzazione: 'Ente', ruoli_risorsa: ['gestore', 'richiedente'],
     descrizione_risorsa: 'Servizio v1', tipo_risorsa: 'adesioni', id_risorsa: 'a1', id_servizio: 's1', id_adesione: 'a1',
     modalita_autenticazione: 'HEADER'
   };
@@ -102,7 +102,7 @@ describe('RegistroOperazioneDialogComponent', () => {
 
   it('should show the initials of the user and the gear for the batch', () => {
     expect(crea({ ...base, principal: 'lorenzo.gestore' }).component._iniziali).toBe('LG');
-    expect(crea({ ...base, ruolo_pdnd: 'NESSUNO' }).component._ruoloPdnd).toBe('');
+    expect(crea({ ...base, ruolo_pdnd: 'nessuno' }).component._ruoloPdnd).toBe('');
     const batch = crea({ ...base, origine: 'batch', principal: 'mario' }).el;
     expect(batch.querySelector('.ro-avatar-batch')).not.toBeNull();
   });
@@ -240,6 +240,24 @@ describe('RegistroOperazioneDialogComponent', () => {
     expect(crea(riga).component._linkOggetto).toBeNull();
     auth.verificacanPermessiMenuAmministrazione.mockReturnValue({ canRead: true });
     expect(crea(riga).component._linkOggetto).not.toBeNull();
+  });
+
+  it('should link the other objects with a detail page, not the one the log was opened from', () => {
+    const riga = { ...base, tipo_risorsa: 'tassonomie', id_risorsa: 't1', id_servizio: undefined, id_adesione: undefined };
+    let r = crea(riga);
+    expect(r.component._linkOggetto?.etichetta).toBe('APP.AUDIT_OPS.BUTTON.ApriTassonomia');
+    expect(rotte(r.el, r.component)).toEqual(['/tassonomie/t1']);
+    expect(crea({ ...riga, tipo_risorsa: 'gruppi' }).component._linkOggetto).toBeNull();
+    r = crea({ ...riga, tipo_risorsa: 'organizzazioni', id_risorsa: 'o1' }, { id_organizzazione: 'o1' });
+    expect(r.component._linkOggetto).toBeNull();
+  });
+
+  it('should link the API of the service', () => {
+    let r = crea({ ...base, id_api: 'api1' });
+    expect(rotte(r.el, r.component)).toEqual(['/servizi/s1/api/api1', '/servizi/s1', '/adesioni/a1']);
+    r = crea({ ...base, id_api: 'api1' }, { id_servizio: 's1' });
+    expect(rotte(r.el, r.component)).toEqual(['/servizi/s1/api/api1', '/adesioni/a1']);
+    expect(crea({ ...base, id_api: 'api1', id_servizio: undefined }).component._linkApi).toBeNull();
   });
 
   it('should close the panel', () => {

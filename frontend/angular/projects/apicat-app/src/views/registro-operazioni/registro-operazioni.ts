@@ -17,6 +17,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import { RuoloOrganizzazioneEnum } from '../../model/ruoloOrganizzazioneEnum';
+import { RuoloUtenteEnum } from '../../model/ruoloUtenteEnum';
+
 /** Riga del registro delle operazioni (`GET /audit`). */
 export interface ItemAudit {
   id_operazione: string;
@@ -34,15 +37,16 @@ export interface ItemAudit {
   descrizione_risorsa?: string;
   id_servizio?: string;
   id_adesione?: string;
+  id_api?: string;
   id_organizzazione_erogatrice?: string;
   id_organizzazione_aderente?: string;
   id_utente?: string;
   principal?: string;
-  ruolo?: string;
-  ruolo_pdnd?: string;
+  ruolo?: RuoloUtenteEnum;
+  ruolo_pdnd?: 'admin' | 'nessuno';
   id_organizzazione?: string;
   nome_organizzazione?: string;
-  ruolo_organizzazione?: string;
+  ruolo_organizzazione?: RuoloOrganizzazioneEnum;
   ruoli_risorsa?: string[];
   modalita_autenticazione?: string;
   token_issuer?: string;
@@ -82,6 +86,19 @@ export const RISORSE_REGISTRO: Record<ContestoRisorsa, { tipo: string; titolo: s
   utente: { tipo: 'utenti', titolo: 'APP.TITLE.Users', apri: 'APP.AUDIT_OPS.BUTTON.ApriUtente' }
 };
 
+/** Altri oggetti della configurazione con una pagina di dettaglio, aperti dal dettaglio dell'operazione. */
+const ALTRE_RISORSE: Record<string, string> = {
+  organizzazioni: 'APP.AUDIT_OPS.BUTTON.ApriOrganizzazione',
+  'classi-utente': 'APP.AUDIT_OPS.BUTTON.ApriClasseUtente',
+  tassonomie: 'APP.AUDIT_OPS.BUTTON.ApriTassonomia'
+};
+
+/** Etichetta del link al dettaglio dell'oggetto di un `tipo_risorsa` (vuota se l'oggetto non ha una pagina). */
+export function etichettaApriRisorsa(tipo: string | null | undefined): string {
+  const _contesto = contestoRisorsa(tipo);
+  return _contesto ? RISORSE_REGISTRO[_contesto].apri : (ALTRE_RISORSE[tipo || ''] || '');
+}
+
 /** Oggetto della configurazione corrispondente a un `tipo_risorsa` (null per gli altri tipi). */
 export function contestoRisorsa(tipo: string | null | undefined): ContestoRisorsa | null {
   return (Object.keys(RISORSE_REGISTRO) as ContestoRisorsa[]).find((c) => RISORSE_REGISTRO[c].tipo === tipo) || null;
@@ -99,7 +116,12 @@ export function filtroContesto(contesto: ContestoRegistro | null | undefined, id
 
 /** La sezione dell'oggetto si apre: sempre per il gestore, per gli altri con il permesso sulla voce di menu. */
 export function puoAprireRisorsa(auth: RuoliRegistro, contesto: ContestoRisorsa): boolean {
-  return auth.isGestore() || auth.verificacanPermessiMenuAmministrazione(RISORSE_REGISTRO[contesto].tipo).canRead;
+  return puoAprireSezione(auth, RISORSE_REGISTRO[contesto].tipo);
+}
+
+/** Come `puoAprireRisorsa`, per il `tipo_risorsa` (rotta e voce di menu della sezione). */
+export function puoAprireSezione(auth: RuoliRegistro, tipo: string): boolean {
+  return auth.isGestore() || auth.verificacanPermessiMenuAmministrazione(tipo).canRead;
 }
 
 /** Link al registro dell'oggetto: per chi vede le operazioni altrui e può aprire la sezione dell'oggetto. */
@@ -212,29 +234,17 @@ export function descrizioneRisorsa(item: Partial<ItemAudit>): string {
   return [item.tipo_risorsa, item.id_risorsa].filter(Boolean).join(' ');
 }
 
-/**
- * Ruoli registrati con i nomi interni (es. `AMMINISTRATORE`, `OPERATORE_API`): ricondotti ai valori
- * dell'API, gli stessi delle etichette esistenti.
- */
-const RUOLI_GLOBALI: Record<string, string> = {
-  amministratore: 'gestore',
-  gestore: 'gestore',
-  coordinatore: 'coordinatore',
-  ruolo_organizzazione: 'utente_organizzazione',
-  utente_organizzazione: 'utente_organizzazione'
-};
-
+/** Ruoli registrati con i valori degli enum dell'API: etichette esistenti. */
 export function chiaveRuolo(ruolo: string | null | undefined): string {
-  const _ruolo = RUOLI_GLOBALI[(ruolo || '').toLowerCase()];
-  return _ruolo ? `APP.USERS.ROLES.${_ruolo}` : '';
+  return ruolo ? `APP.USERS.ROLES.${ruolo}` : '';
 }
 
 export function chiaveRuoloOrganizzazione(ruolo: string | null | undefined): string {
-  return ruolo ? `APP.ROLE.${ruolo.toLowerCase()}` : '';
+  return ruolo ? `APP.ROLE.${ruolo}` : '';
 }
 
 export function chiaveRuoloPdnd(ruolo: string | null | undefined): string {
-  return ruolo ? `APP.USERS.RUOLO_PDND.${ruolo.toLowerCase()}` : '';
+  return ruolo ? `APP.USERS.RUOLO_PDND.${ruolo}` : '';
 }
 
 export function chiaveRuoloRisorsa(ruolo: string): string {

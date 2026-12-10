@@ -1,3 +1,10 @@
+2026-12-10  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: registro operazioni adeguato al nuovo contratto di GET /audit: ruoli con i valori
+	  degli enum dell'API; nel dettaglio link all'API coinvolta e a organizzazione, classe utente
+	  e tassonomia.
+
 2026-12-10  Giovanni De Luca <giovanni.deluca@link.it>
 
 	* [GovwayAPICatalogo]
