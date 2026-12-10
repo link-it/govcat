@@ -319,6 +319,11 @@ export class ClientDetailsComponent implements OnInit, OnChanges, AfterContentCh
     });
   }
 
+  /** Catalogo in sola lettura per l'utente corrente. */
+  get _solaLettura(): boolean {
+    return this.authenticationService.isSolaLettura();
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.id) {
       this.id = changes.id.currentValue;

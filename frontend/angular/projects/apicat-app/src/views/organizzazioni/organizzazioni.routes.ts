@@ -20,6 +20,7 @@ import { Routes } from '@angular/router';
 
 import { OrganizzazioniComponent } from './organizzazioni.component';
 import { OrganizzazioneDetailsComponent } from './organizzazione-details/organizzazione-details.component';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const ORGANIZZAZIONI_ROUTES: Routes = [
   {
@@ -32,7 +33,8 @@ export const ORGANIZZAZIONI_ROUTES: Routes = [
       },
       {
         path: ':id',
-        data: { breadcrumb: ':id' },
+        canActivate: [solaLetturaGuard],
+        data: { breadcrumb: ':id', solaLetturaNuovo: 'id', solaLetturaRedirect: ['/organizzazioni'] },
         component: OrganizzazioneDetailsComponent
       }
     ]

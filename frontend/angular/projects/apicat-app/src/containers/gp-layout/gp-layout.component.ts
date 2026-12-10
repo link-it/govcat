@@ -368,6 +368,15 @@ export class GpLayoutComponent implements OnInit, AfterContentChecked, OnDestroy
         }
     }
 
+    /** Avviso del catalogo in sola lettura, per gli utenti autenticati. */
+    get _solaLettura(): boolean {
+        return !this._isAnonymous && this.authenticationService.isCatalogoSolaLettura();
+    }
+
+    get _isGestore(): boolean {
+        return this.authenticationService.isGestore();
+    }
+
     /**
      * Issue 270 — flag dev-tools (`AppConfig.Layout.Dev.organizationContextReset`).
      * Quando true, il layout mostra un bottone flottante e abilita

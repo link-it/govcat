@@ -20,6 +20,7 @@ import { Routes } from '@angular/router';
 
 import { ClassiUtenteComponent } from './classi-utente.component';
 import { ClasseUtenteDetailsComponent } from './classe-utente-details/classe-utente-details.component';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const CLASSI_UTENTE_ROUTES: Routes = [
   {
@@ -32,7 +33,8 @@ export const CLASSI_UTENTE_ROUTES: Routes = [
       },
       {
         path: ':id',
-        data: { breadcrumb: ':id' },
+        canActivate: [solaLetturaGuard],
+        data: { breadcrumb: ':id', solaLetturaNuovo: 'id', solaLetturaRedirect: ['/classi-utente'] },
         component: ClasseUtenteDetailsComponent
       }
     ]

@@ -1860,6 +1860,8 @@
 		},
 		"MESSAGE": {
 			"ApiModificabiliSoloDescrizioneNote": "Il servizio non è più in bozza: sono modificabili solo la descrizione e le note.",
+			"SolaLettura": "Catalogo in sola lettura: non è possibile creare o modificare servizi, adesioni e altri dati.",
+			"SolaLetturaGestore": "Catalogo in sola lettura per gli altri utenti: come gestore puoi continuare a fare modifiche.",
 			"NoElements": "Nessun elemento",
 			"AdesioneDisabilitata": "L'adesione è disabilitata per questo servizio",
 			"AdesioneGiaEsistente": "La tua organizzazione ha già un'adesione attiva. Questo servizio non consente adesioni multiple",

@@ -36,14 +36,14 @@
           </button>
         </div>
       }
-      @if (!_isEdit && !_spin) {
+      @if (!_isEdit && !_spin && !_solaLettura) {
         <div class="position-relative">
           <button aria-label="Modifica" aria-expanded="false" type="button" class="btn btn-default btn-md gl-button btn-icon" [tooltip]="'APP.TOOLTIP.EditUser' | translate" (click)="_editTaxonomy()">
             <i class="bi bi-pencil"></i>
           </button>
         </div>
       }
-      @if (!_isEdit && !_spin) {
+      @if (!_isEdit && !_spin && !_solaLettura) {
         <div role="group" class="btn-group- ms-1">
           <div class="dropdown b-dropdown gl-new-dropdown btn-group">
             <button aria-label="Altre azioni" aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle btn-default-tertiary dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" id="other_actions">

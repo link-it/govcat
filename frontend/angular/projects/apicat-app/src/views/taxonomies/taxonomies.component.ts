@@ -18,10 +18,10 @@
  */
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
-import { UntypedFormControl, UntypedFormGroup, ReactiveFormsModule } from '@angular/forms';
+import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { HttpParams } from '@angular/common/http';
 
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 
 import { ConfigService, Tools, SearchBarFormComponent, COMPONENTS_IMPORTS } from '@linkit/components';
 import { OpenAPIService } from '@app/services/openAPI.service';
@@ -31,6 +31,7 @@ import { NavigationService } from '@app/services/navigation.service';
 import { Page } from '../../models/page';
 
 import { CommonModule } from '@angular/common';
+import { AuthenticationService } from '@app/services/authentication.service';
 
 @Component({
   selector: 'app-taxonomies',
@@ -98,11 +99,17 @@ export class TaxonomiesComponent implements OnInit, OnDestroy {
     public tools: Tools,
     public apiService: OpenAPIService,
     private utils: UtilService,
-    private navigationService: NavigationService
+    private navigationService: NavigationService,
+    private readonly authenticationService: AuthenticationService
   ) {
     this.config = this.configService.getConfiguration();
 
     this._initSearchForm();
+  }
+
+  /** Catalogo in sola lettura per l'utente corrente. */
+  get _solaLettura(): boolean {
+    return this.authenticationService.isSolaLettura();
   }
 
   ngOnInit() {

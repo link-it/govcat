@@ -103,6 +103,7 @@ export class AdesioneRateLimitingComponent implements OnChanges {
     /** Modificabile dall'aderente con i dati dell'ambiente modificabili, da chi gestisce il servizio tranne in archiviato. */
     get _canEdit(): boolean {
         if (!this.adesione || this.adesione.stato === 'archiviato') { return false; }
+        if (this.authenticationService.isSolaLettura()) { return false; }
         const _ruoli = this.grant?.ruoli || [];
         if (this.authenticationService.isGestore(_ruoli) || _ruoli.some((r: string) => RUOLI_GESTIONE_SERVIZIO.includes(r))) { return true; }
         return (this.environment === 'produzione' ? this.grant?.produzione : this.grant?.collaudo) === RightsEnum.Scrittura;

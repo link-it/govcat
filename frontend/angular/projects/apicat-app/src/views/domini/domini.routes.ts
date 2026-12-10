@@ -20,6 +20,7 @@ import { Routes } from '@angular/router';
 
 import { DominiComponent } from './domini.component';
 import { DominioDetailsComponent } from './dominio-details/dominio-details.component';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const DOMINI_ROUTES: Routes = [
   {
@@ -32,7 +33,8 @@ export const DOMINI_ROUTES: Routes = [
       },
       {
         path: ':id',
-        data: { breadcrumb: ':id' },
+        canActivate: [solaLetturaGuard],
+        data: { breadcrumb: ':id', solaLetturaNuovo: 'id', solaLetturaRedirect: ['/domini'] },
         component: DominioDetailsComponent
       },
       {

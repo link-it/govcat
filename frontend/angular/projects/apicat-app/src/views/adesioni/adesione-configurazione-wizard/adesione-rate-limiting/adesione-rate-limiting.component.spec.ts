@@ -22,7 +22,7 @@ describe('AdesioneRateLimitingComponent', () => {
       }),
       putElementRelated: vi.fn((_m: string, _id: string, _p: string, body: any) => of(body))
     };
-    mockAuth = { isGestore: vi.fn().mockReturnValue(false) };
+    mockAuth = { isGestore: vi.fn().mockReturnValue(false), isSolaLettura: vi.fn().mockReturnValue(false) };
     component = new AdesioneRateLimitingComponent(mockApi, { _queryToHttpParams: (q: any) => q, GetErrorMsg: () => 'Errore' } as any, mockAuth);
     component.adesione = { id_adesione: 'ad1', stato: 'bozza', servizio: { id_servizio: 's1' } };
     component.environment = 'collaudo';

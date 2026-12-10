@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import { AfterContentChecked, Component, HostListener, OnDestroy, OnInit, ViewChild, TemplateRef } from '@angular/core';
+import { AfterContentChecked, Component, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { COMPONENTS_IMPORTS, ConfigService, Tools, EventsManagerService, SearchBarFormComponent, FieldClass, YesnoDialogBsComponent } from '@linkit/components';
@@ -531,6 +531,7 @@ export class ServizioComponentiComponent implements OnInit, AfterContentChecked,
   }
 
   _canAddMapper = (): boolean => {
+    if (this.authenticationService.isSolaLettura()) { return false; }
     const _cnm = this.authenticationService._getClassesNotModifiable('servizio', 'servizio', this.service?.stato);
     const _lstPerm = [];
     if (_.indexOf(_cnm, 'referente') === -1) {

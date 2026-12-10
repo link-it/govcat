@@ -64,6 +64,7 @@ describe('ClientDetailsComponent', () => {
       download: vi.fn().mockReturnValue(of({ body: new Blob() }))
     };
     mockAuthenticationService = {
+      isSolaLettura: vi.fn().mockReturnValue(false),
       _getConfigModule: vi.fn((module: string) => {
         if (module === 'servizio') return { api: { auth_type: [{ type: 'https' }], abilitato: true }, generico: { abilitato: false } };
         if (module === 'monitoraggio') return { abilitato: false, verifiche_abilitate: false };
@@ -1520,7 +1521,7 @@ describe('ClientDetailsComponent', () => {
     });
 
     it('should update client from user change', () => {
-      const spy = vi.spyOn(component, '_loadAll' as any).mockImplementation(() => {});
+      vi.spyOn(component, '_loadAll' as any).mockImplementation(() => {});
       const userSource = { id: 99, nome: 'UserClient' };
       component.ngOnChanges({
         user: { currentValue: { source: userSource }, previousValue: null, firstChange: true, isFirstChange: () => true }
@@ -1910,7 +1911,7 @@ describe('ClientDetailsComponent', () => {
       component.debugMandatoryFields = true;
       const groupSpy = vi.spyOn(console, 'group').mockImplementation(() => {});
       const groupEndSpy = vi.spyOn(console, 'groupEnd').mockImplementation(() => {});
-      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+      vi.spyOn(console, 'log').mockImplementation(() => {});
       component._showMandatoryFields(component._formGroup.controls);
       expect(groupSpy).toHaveBeenCalledWith('Mandatory fields');
       expect(groupEndSpy).toHaveBeenCalled();

@@ -1,10 +1,9 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { of, throwError, Subject, EMPTY } from 'rxjs';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { of, throwError } from 'rxjs';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Tools } from '@linkit/components';
 import { ServizioDetailsComponent } from './servizio-details.component';
 import { Servizio } from './servizio';
-import { forkJoin } from 'rxjs';
 
 describe('ServizioDetailsComponent', () => {
   let component: ServizioDetailsComponent;
@@ -65,6 +64,7 @@ describe('ServizioDetailsComponent', () => {
   } as any;
 
   const mockAuthenticationService = {
+    isSolaLettura: vi.fn().mockReturnValue(false),
     _getWorkflowCambiStato: vi.fn().mockReturnValue(null),
     getUser: vi.fn().mockReturnValue({ id_utente: 'u1' }),
     canEditField: vi.fn().mockReturnValue(true),

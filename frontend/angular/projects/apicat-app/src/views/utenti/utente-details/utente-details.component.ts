@@ -224,7 +224,7 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
    *  `_fromOrgManage` → la rotta e` gia` gated dal contesto
    *  org-manage). */
   get _canEditUser(): boolean {
-    if (this._fromOrgManage) { return true; }
+    if (this._fromOrgManage) { return !this.authenticationService.isSolaLettura(); }
     return this.authenticationService.hasPermission('utenti', 'edit');
   }
 
@@ -286,6 +286,7 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
    *  cambiare il ruolo solo nella propria org). Combinato con
    *  `_isEdit` nel template per nascondere la matita in view. */
   _canEditOrgRuolo(uo: any): boolean {
+    if (this.authenticationService.isSolaLettura()) { return false; }
     const rowOrgId = uo?.organizzazione?.id_organizzazione;
     if (rowOrgId == null) { return false; }
     // Determina l'org gestita: prefer state interno gia` popolato

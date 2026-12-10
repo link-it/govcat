@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { EMPTY, of, Subject, throwError } from 'rxjs';
 import { ServizioCategorieComponent } from './servizio-categorie.component';
 import { Tools } from '@linkit/components';
@@ -64,6 +64,7 @@ describe('ServizioCategorieComponent', () => {
   } as any;
 
   const mockAuthenticationService = {
+    isSolaLettura: vi.fn().mockReturnValue(false),
     isAnonymous: vi.fn().mockReturnValue(false),
     hasPermission: vi.fn().mockReturnValue(true),
     _getConfigModule: vi.fn().mockReturnValue({}),

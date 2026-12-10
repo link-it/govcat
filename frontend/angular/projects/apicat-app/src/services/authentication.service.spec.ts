@@ -1872,6 +1872,24 @@ describe('AuthenticationService', () => {
         setUser('u', orgSoloAderente, null, 'coordinatore');
         expect(service.canRemoveReferenteDominio(dominio, [], rigaReferente)).toBe(true);
       });
+
+      it('should allow no change in read-only mode, except to the gestore', () => {
+        const _configurazione = Tools.Configurazione;
+        Tools.Configurazione = { generale: { sola_lettura: true } };
+        try {
+          setUser('ref', orgSoloReferente, RuoloOrganizzazioneEnum.OperatoreApi);
+          expect(service.canEditDominioReferente(dominio, referenti)).toBe(false);
+          expect(service.canRemoveReferenteDominio(dominio, referenti, rigaTecnico)).toBe(false);
+          setUser('ref', orgSoloReferente, RuoloOrganizzazioneEnum.AmministratoreOrganizzazione);
+          expect(service.canRemoveReferenteDominio(dominio, referenti, rigaReferente)).toBe(false);
+          setUser('u', orgSoloAderente, null, 'coordinatore');
+          expect(service.canRemoveReferenteDominio(dominio, [], rigaReferente)).toBe(false);
+          setUser('u', orgSoloAderente, null, 'gestore');
+          expect(service.canRemoveReferenteDominio(dominio, [], rigaReferente)).toBe(true);
+        } finally {
+          Tools.Configurazione = _configurazione;
+        }
+      });
     });
 
     describe('ruoli del profilo e "I miei domini"', () => {
@@ -1903,6 +1921,92 @@ describe('AuthenticationService', () => {
         service.logout();
         expect(service.isReferenteDominio()).toBe(false);
       });
+    });
+  });
+
+  // --- Catalogo in sola lettura ---
+
+  describe('sola lettura', () => {
+    const cambiStato = {
+      workflow: {
+        cambi_stato: [{
+          stato_attuale: 'bozza',
+          dati_non_modificabili: [],
+          stato_successivo: { nome: 'richiesto_collaudo', ruoli_abilitati: ['referente'] },
+          ruoli_abilitati_stato_archiviato: ['referente']
+        }]
+      },
+      dati_sempre_modificabili: [{ classe_dato: 'generico', ruoli: ['referente'] }]
+    };
+    const setRuolo = (ruolo: string) => {
+      service.setCurrentSession({ principal: 'u', roles: [], utente: { id_utente: 'u', nome: 'A', cognome: 'B', ruolo } });
+    };
+    const attiva = (valore: boolean | undefined) => {
+      Tools.Configurazione = { generale: { sola_lettura: valore }, servizio: cambiStato, adesione: cambiStato };
+    };
+
+    beforeEach(() => {
+      TestBed.inject(OrganizationContextService).clear();
+    });
+
+    it('should read the remote option', () => {
+      attiva(undefined);
+      expect(service.isCatalogoSolaLettura()).toBe(false);
+      attiva(false);
+      expect(service.isCatalogoSolaLettura()).toBe(false);
+      attiva(true);
+      expect(service.isCatalogoSolaLettura()).toBe(true);
+      expect(service.isCatalogoSolaLettura({ generale: { sola_lettura: false } })).toBe(false);
+    });
+
+    it('should not apply to the gestore', () => {
+      attiva(true);
+      setRuolo('gestore');
+      expect(service.isSolaLettura()).toBe(false);
+      expect(service.canEdit('servizio', 'servizio', 'bozza', ['gestore'])).toBe(true);
+      expect(service.canCreateServizio()).toBe(true);
+      expect(service.canCreateAdesione()).toBe(true);
+    });
+
+    it('should block every write helper for the other users, coordinatore included', () => {
+      attiva(true);
+      permessiService.verificaPermessi.mockReturnValue({ canRead: true, canWrite: true });
+      for (const ruolo of ['coordinatore', 'utente_organizzazione']) {
+        setRuolo(ruolo);
+        const grant = ['referente'];
+        expect(service.isSolaLettura()).toBe(true);
+        expect(service.canAdd('servizio', 'bozza', grant)).toBe(false);
+        expect(service.canEdit('servizio', 'servizio', 'bozza', grant)).toBe(false);
+        expect(service.canEditField('servizio', 'servizio', 'bozza', 'nome', grant)).toBe(false);
+        expect(service.canChangeStatus('servizio', 'bozza', 'stato_successivo', grant)).toBe(false);
+        expect(service.canArchiviare('servizio', 'bozza', grant)).toBe(false);
+        expect(service.canTypeAttachment('servizio', 'bozza', 'generico', grant)).toBe(false);
+        expect(service._isDatoSempreModificabile('servizio', 'generico', grant)).toBe(false);
+        expect(service.canSendComunicazioni({ ruoli: grant, comunicazioni: 'scrittura' } as any, true)).toBe(false);
+        expect(service.canManageApi({ ruoli: grant, api: 'scrittura' } as any)).toBe(false);
+        expect(service.tipologieAllegatoScrivibili({ ruoli: grant, generico: 'scrittura' } as any)).toEqual([]);
+        expect(service.canCreateServizio()).toBe(false);
+        expect(service.canCreateAdesione()).toBe(false);
+        expect(service.canManageReferentiDominio({}, [])).toBe(false);
+        expect(service.hasPermission('organizzazioni', 'edit')).toBe(false);
+        expect(service.hasPermission('organizzazioni', 'view')).toBe(true);
+        expect(service.verificacanPermessiMenuAmministrazione('organizzazioni')).toEqual({ canRead: true, canWrite: false });
+      }
+    });
+
+    it('should leave reading and the management area unchanged', () => {
+      attiva(true);
+      setRuolo('utente_organizzazione');
+      expect(service.canManagement('servizio', 'servizio', 'bozza', ['referente'])).toBe(true);
+      expect(service.canManagementComunicazioni('servizio', 'servizio', 'bozza', ['referente'])).toBe(true);
+    });
+
+    it('should leave the helpers unchanged when the option is off', () => {
+      attiva(false);
+      setRuolo('coordinatore');
+      expect(service.isSolaLettura()).toBe(false);
+      expect(service.canEdit('servizio', 'servizio', 'bozza', ['referente'])).toBe(true);
+      expect(service.canCreateServizio()).toBe(true);
     });
   });
 });

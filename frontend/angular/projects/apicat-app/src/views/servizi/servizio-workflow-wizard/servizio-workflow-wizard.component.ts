@@ -832,6 +832,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
 
     /** Permesso di aggiungere/rimuovere referenti (analogo servizio-referenti). */
     canAddReferente(): boolean {
+        if (this._solaLettura) { return false; }
         const _ruoli: any = this._grant?.ruoli || [];
         if (this.authenticationService._isDatoSempreModificabile('servizio', 'referenti', _ruoli)) { return true; }
         const _cnm = this.authenticationService._getClassesNotModifiable('servizio', 'servizio', this.data?.stato) || [];
@@ -1054,6 +1055,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
 
     /** Permesso di gestione gruppi (analogo servizio-gruppi). */
     canManageGruppi(): boolean {
+        if (this._solaLettura) { return false; }
         const _cnm = this.authenticationService._getClassesNotModifiable('servizio', 'servizio', this.data?.stato) || [];
         return _cnm.indexOf('referente') === -1 && _cnm.indexOf('referente_superiore') === -1;
     }
@@ -1090,6 +1092,11 @@ export class ServizioWorkflowWizardComponent implements OnInit {
     // Elimina servizio (parità con la vista classica): visibile solo se
     // `data.eliminabile`. Conferma -> DELETE /servizi/:id -> torna alla lista.
     // -------------------------------------------------------------------------
+
+    /** Catalogo in sola lettura per l'utente corrente. */
+    get _solaLettura(): boolean {
+        return this.authenticationService.isSolaLettura();
+    }
 
     /** Motivo mostrato sul pulsante di eliminazione disabilitato. */
     _motivoNonEliminabile(): string {
@@ -1458,6 +1465,8 @@ export class ServizioWorkflowWizardComponent implements OnInit {
             let _enabled = true;
             switch (item.action) {
                 case 'join_service':
+                    _enabled = _canJoin && !this._solaLettura;
+                    break;
                 case 'download_service':
                     _enabled = _canJoin;
                     break;

@@ -21,6 +21,7 @@ import { Routes } from '@angular/router';
 import { ClientsComponent } from './clients.component';
 import { ClientDetailsComponent } from './client-details/client-details.component';
 import { funzioneMonitoraggioGuard } from '../../guard/funzione-monitoraggio.guard';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const CLIENTS_ROUTES: Routes = [
   {
@@ -33,7 +34,8 @@ export const CLIENTS_ROUTES: Routes = [
       },
       {
         path: ':id',
-        data: { breadcrumb: ':id' },
+        canActivate: [solaLetturaGuard],
+        data: { breadcrumb: ':id', solaLetturaNuovo: 'id', solaLetturaRedirect: ['/client'] },
         component: ClientDetailsComponent
       },
       {

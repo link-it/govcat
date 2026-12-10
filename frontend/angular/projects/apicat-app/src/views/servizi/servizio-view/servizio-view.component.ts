@@ -1273,7 +1273,8 @@ export class ServizioViewComponent implements OnInit, OnChanges, AfterContentChe
                 ambiente: this._environmentId,
                 collaudoDisabled: this._collaudoSaltato,
                 ruoli: this._grant?.ruoli || null,
-                mock: rateLimitingMockAttivo(this.appConfig)
+                mock: rateLimitingMockAttivo(this.appConfig),
+                modificabile: !this.authenticationService.isSolaLettura()
             }
         });
         // alla chiusura il fuoco torna sul pulsante che ha aperto il dialog

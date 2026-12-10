@@ -221,6 +221,11 @@ export class OrganizzazioneManageComponent implements OnInit, AfterContentChecke
             || this.authenticationService.isAmministratoreOrganizzazione(this.id);
     }
 
+    /** Aggiunta, modifica e rimozione di utenti e domini: escluse con il catalogo in sola lettura. */
+    canModify(): boolean {
+        return this.canManage() && !this.authenticationService.isSolaLettura();
+    }
+
     // --- Caricamento dati -------------------------------------------------
 
     private _initSearchForm(): void {
@@ -521,7 +526,7 @@ export class OrganizzazioneManageComponent implements OnInit, AfterContentChecke
     // --- Azioni CRUD utenti -----------------------------------------------
 
     openAdd(): void {
-        if (!this.canManage()) { return; }
+        if (!this.canModify()) { return; }
         if (this._activeTab === 'domini') {
             this.openAddDominio();
             return;
@@ -530,12 +535,12 @@ export class OrganizzazioneManageComponent implements OnInit, AfterContentChecke
     }
 
     openEdit(uo: any): void {
-        if (!this.canManage() || !uo) { return; }
+        if (!this.canModify() || !uo) { return; }
         this._openDialog('edit', uo);
     }
 
     confirmRemove(uo: any): void {
-        if (!this.canManage() || !uo?.id_utente) { return; }
+        if (!this.canModify() || !uo?.id_utente) { return; }
         const initialState = {
             title: this.translate.instant('APP.TITLE.Attention'),
             messages: [
@@ -631,7 +636,7 @@ export class OrganizzazioneManageComponent implements OnInit, AfterContentChecke
      * `dominio-details.component.ts::getSoggetti`).
      */
     openAddDominio(): void {
-        if (!this.canManage() || !this.id) { return; }
+        if (!this.canModify() || !this.id) { return; }
         this.router.navigate(['organizzazione-manage', this.id, 'domini', 'new']);
     }
 
@@ -662,7 +667,7 @@ export class OrganizzazioneManageComponent implements OnInit, AfterContentChecke
      *  `AUT.403.AMM.ORG.DOMINIO.FUORI.ORG`) sono gestiti via
      *  `Tools.OnError` -> `GetErrorMsg` con traduzione i18n. */
     confirmRemoveDominio(dominio: any): void {
-        if (!this.canManage() || !dominio?.id_dominio) { return; }
+        if (!this.canModify() || !dominio?.id_dominio) { return; }
         const initialState = {
             title: this.translate.instant('APP.TITLE.Attention'),
             messages: [

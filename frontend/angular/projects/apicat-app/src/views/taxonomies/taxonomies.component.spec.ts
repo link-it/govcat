@@ -37,7 +37,7 @@ describe('TaxonomiesComponent', () => {
     Tools.OnError = vi.fn() as any;
     component = new TaxonomiesComponent(
       mockRoute, mockRouter, mockTranslate, mockConfigService,
-      mockTools, mockApiService, mockUtils, mockNavigationService
+      mockTools, mockApiService, mockUtils, mockNavigationService, { isSolaLettura: () => false } as any
     );
   });
 

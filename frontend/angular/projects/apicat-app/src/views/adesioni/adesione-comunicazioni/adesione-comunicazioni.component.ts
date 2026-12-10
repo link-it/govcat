@@ -281,7 +281,7 @@ export class AdesioneComunicazioniComponent implements OnInit, AfterContentCheck
       },
       error: () => {
         this._grant = null;
-        this.showSender = true;
+        this.showSender = !this.authenticationService.isSolaLettura();
       }
     });
   }

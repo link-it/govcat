@@ -471,6 +471,7 @@ export class ServizioApiSubscribersComponent implements OnInit, AfterContentChec
   _canApprove(source: any): boolean {
     return this.authenticationService.isPdndAdmin()
       && this._pdndApprovalAvailable
+      && !this.authenticationService.isSolaLettura()
       && source?.state === 'PENDING'
       && !!source?.agreementId;
   }
@@ -511,7 +512,7 @@ export class ServizioApiSubscribersComponent implements OnInit, AfterContentChec
   }
 
   private get _azioniAbilitate(): boolean {
-    return this.authenticationService.isPdndAdmin() && this._pdndApprovalAvailable;
+    return this.authenticationService.isPdndAdmin() && this._pdndApprovalAvailable && !this.authenticationService.isSolaLettura();
   }
 
   /**
@@ -701,6 +702,7 @@ export class ServizioApiSubscribersComponent implements OnInit, AfterContentChec
   _canApprovePurpose(purpose: Purpose): boolean {
     return this.authenticationService.isPdndAdmin()
       && this._pdndApprovalAvailable
+      && !this.authenticationService.isSolaLettura()
       && !!purpose?.waitingForApproval;
   }
 
