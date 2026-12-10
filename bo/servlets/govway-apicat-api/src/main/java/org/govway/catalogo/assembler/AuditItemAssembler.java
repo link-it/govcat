@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.govway.catalogo.controllers.AuditController;
@@ -33,6 +34,8 @@ import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity.AMBITO;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity.ESITO;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity.TIPO_OPERAZIONE;
 import org.govway.catalogo.core.orm.entity.OrigineOperazione;
+import org.govway.catalogo.core.orm.entity.RuoloOrganizzazione;
+import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.govway.catalogo.servlets.model.AmbitoAuditEnum;
 import org.govway.catalogo.servlets.model.EsitoAuditEnum;
 import org.govway.catalogo.servlets.model.ItemAudit;
@@ -41,6 +44,7 @@ import org.govway.catalogo.servlets.model.Ruolo;
 import org.govway.catalogo.servlets.model.TipoOperazioneAuditEnum;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.server.mvc.RepresentationModelAssemblerSupport;
 import org.springframework.stereotype.Component;
 
@@ -56,6 +60,12 @@ public class AuditItemAssembler extends RepresentationModelAssemblerSupport<Audi
 	private static final Logger logger = LoggerFactory.getLogger(AuditItemAssembler.class);
 
 	private static final ObjectMapper JSON = new ObjectMapper();
+
+	@Autowired
+	private UtenteEngineAssembler utenteEngineAssembler;
+
+	@Autowired
+	private UtenteDettaglioAssembler utenteDettaglioAssembler;
 
 	public AuditItemAssembler() {
 		super(AuditController.class, ItemAudit.class);
@@ -79,15 +89,17 @@ public class AuditItemAssembler extends RepresentationModelAssemblerSupport<Audi
 		item.setDescrizioneRisorsa(e.getDescrizioneRisorsa());
 		item.setIdServizio(toUUID(e.getIdServizio()));
 		item.setIdAdesione(toUUID(e.getIdAdesione()));
+		item.setIdApi(toUUID(e.getIdApi()));
 		item.setIdOrganizzazioneErogatrice(toUUID(e.getIdOrganizzazioneErogatrice()));
 		item.setIdOrganizzazioneAderente(toUUID(e.getIdOrganizzazioneAderente()));
 		item.setIdUtente(toUUID(e.getIdUtente()));
 		item.setPrincipal(e.getPrincipal());
-		item.setRuolo(e.getRuolo());
-		item.setRuoloPdnd(e.getRuoloPdnd());
+		item.setRuolo(toEnum(UtenteEntity.Ruolo.class, e.getRuolo()).map(this.utenteEngineAssembler::toRuolo).orElse(null));
+		item.setRuoloPdnd(toEnum(UtenteEntity.RuoloPdnd.class, e.getRuoloPdnd()).map(this.utenteEngineAssembler::toRuoloPdnd).orElse(null));
 		item.setIdOrganizzazione(toUUID(e.getIdOrganizzazione()));
 		item.setNomeOrganizzazione(e.getNomeOrganizzazione());
-		item.setRuoloOrganizzazione(e.getRuoloOrganizzazione());
+		item.setRuoloOrganizzazione(toEnum(RuoloOrganizzazione.class, e.getRuoloOrganizzazione())
+				.map(this.utenteDettaglioAssembler::toRuoloOrganizzazioneEnum).orElse(null));
 		item.setRuoliRisorsa(toRuoli(e.getRuoliRisorsa()));
 		item.setModalitaAutenticazione(e.getModalitaAutenticazione());
 		item.setTokenIssuer(e.getTokenIssuer());
@@ -131,6 +143,22 @@ public class AuditItemAssembler extends RepresentationModelAssemblerSupport<Audi
 
 	public static ESITO toEsito(EsitoAuditEnum esito) {
 		return esito != null ? ESITO.valueOf(esito.name()) : null;
+	}
+
+	/**
+	 * I ruoli sono registrati con i nomi interni e restituiti con i valori dell'API: un valore non piu`
+	 * previsto non deve impedire la lettura del registro.
+	 */
+	private static <E extends Enum<E>> Optional<E> toEnum(Class<E> tipo, String valore) {
+		if(valore == null) {
+			return Optional.empty();
+		}
+		try {
+			return Optional.of(Enum.valueOf(tipo, valore));
+		} catch(IllegalArgumentException ex) {
+			logger.debug("Ruolo [{}] non piu` previsto, ignorato", valore);
+			return Optional.empty();
+		}
 	}
 
 	/** Gli identificativi registrati sono UUID; un valore non valido non deve impedire la lettura del registro. */

@@ -27,12 +27,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.govway.catalogo.ControllerAdvisor;
 import org.govway.catalogo.InfoProfilo;
 import org.govway.catalogo.OrganizationContext;
 import org.govway.catalogo.RequestUtils;
 import org.govway.catalogo.audit.AuditContesto.Raccolta;
+import org.govway.catalogo.authorization.AdesioneAuthorization;
+import org.govway.catalogo.authorization.ServizioAuthorization;
+import org.govway.catalogo.core.orm.entity.AdesioneEntity;
+import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity.AMBITO;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity.ESITO;
@@ -44,7 +50,10 @@ import org.govway.catalogo.core.orm.entity.RuoloOrganizzazione;
 import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.govway.catalogo.core.orm.entity.SoggettoEntity;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
+import org.govway.catalogo.core.services.AdesioneService;
+import org.govway.catalogo.core.services.ApiService;
 import org.govway.catalogo.core.services.OrganizzazioneService;
+import org.govway.catalogo.core.services.ServizioService;
 import org.govway.catalogo.exception.BadRequestException;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.NotFoundException;
@@ -89,7 +98,17 @@ class AuditOperazioneFactoryTest {
 		public void updateStatoAdesione() {}
 		public void token() {}
 		public void listaRisorseApi() {}
+		public void createDominio() {}
+		public void updateApi() {}
+		public void createAllegatoServizio() {}
+		public void deleteServizio() {}
+		public void getEService() {}
+		public void approvePurpose() {}
 	}
+
+	private static final String ID_SERVIZIO = "2f7c3a52-55a1-4a4e-9a0b-0c1d2e3f4a5b";
+	private static final String ID_API = "7d1e2f3a-4b5c-4d6e-8f90-a1b2c3d4e5f6";
+	private static final String ESERVICE = "0b9c8d7e-6f5a-4b3c-9d2e-1f0a9b8c7d6e";
 
 	private AuditOperazioneFactory factory;
 	private AuditContesto contesto;
@@ -99,6 +118,9 @@ class AuditOperazioneFactoryTest {
 	private OidcClaimsExtractor claims;
 	private MockHttpServletRequest request;
 	private MockHttpServletResponse response;
+	private ServizioService servizioService;
+	private ApiService apiService;
+	private ServizioAuthorization servizioAuthorization;
 
 	@SuppressWarnings("unchecked")
 	@BeforeEach
@@ -118,6 +140,17 @@ class AuditOperazioneFactoryTest {
 		ReflectionTestUtils.setField(this.factory, "authenticationMode", "OIDC_JWT");
 
 		this.contesto = new AuditContesto();
+		this.servizioService = mock(ServizioService.class);
+		when(this.servizioService.runTransactionSenzaModifiche(any(Supplier.class)))
+				.thenAnswer(inv -> ((Supplier<?>) inv.getArgument(0)).get());
+		this.apiService = mock(ApiService.class);
+		this.servizioAuthorization = mock(ServizioAuthorization.class);
+		ReflectionTestUtils.setField(this.factory, "auditContesto", this.contesto);
+		ReflectionTestUtils.setField(this.factory, "servizioService", this.servizioService);
+		ReflectionTestUtils.setField(this.factory, "adesioneService", mock(AdesioneService.class));
+		ReflectionTestUtils.setField(this.factory, "apiService", this.apiService);
+		ReflectionTestUtils.setField(this.factory, "servizioAuthorization", this.servizioAuthorization);
+		ReflectionTestUtils.setField(this.factory, "adesioneAuthorization", mock(AdesioneAuthorization.class));
 		this.response = new MockHttpServletResponse();
 	}
 
@@ -289,6 +322,135 @@ class AuditOperazioneFactoryTest {
 
 		assertNull(o.getIdServizio());
 		assertTrue(o.getDettaglio().contains("\"id\":\"srv-1\"") && o.getDettaglio().contains("\"id\":\"srv-2\""), o.getDettaglio());
+	}
+
+	@Test
+	void nomeEIdentificativoDellaRisorsaCreata() {
+		richiesta("POST", "/api/v1/domini", "/api/v1/domini", Map.of());
+		this.contesto.registraRisorsa("dom-1", "Anagrafi");
+		this.contesto.registraRisorsa("dom-2", "registrazione successiva ignorata");
+
+		AuditOperazioneEntity o = crea("createDominio");
+
+		assertEquals("domini", o.getTipoRisorsa());
+		assertEquals("dom-1", o.getIdRisorsa());
+		assertEquals("Anagrafi", o.getDescrizioneRisorsa());
+		assertNull(o.getIdServizio());
+	}
+
+	@Test
+	void apiModificataConIlSuoNomeEIlServizio() {
+		richiesta("PUT", "/api/v1/api/" + ID_API, "/api/v1/api/{id_api}", Map.of("id_api", ID_API));
+		ApiEntity api = api();
+		this.contesto.registraApi(api);
+		this.contesto.registraServizio(api.getServizio(), () -> List.of(Ruolo.REFERENTE));
+
+		AuditOperazioneEntity o = crea("updateApi");
+
+		assertEquals(ID_API, o.getIdRisorsa());
+		assertEquals(ID_API, o.getIdApi());
+		assertEquals("Anagrafe API v2", o.getDescrizioneRisorsa());
+		assertEquals("srv-1", o.getIdServizio());
+		assertEquals("referente", o.getRuoliRisorsa());
+		verifyNoInteractions(this.apiService);
+	}
+
+	@Test
+	void scritturaSuUnElementoDelServizioRegistraIlServizioDelPath() {
+		richiesta("POST", "/api/v1/servizi/" + ID_SERVIZIO + "/allegati", "/api/v1/servizi/{id_servizio}/allegati",
+				Map.of("id_servizio", ID_SERVIZIO));
+		ServizioEntity servizio = servizio();
+		when(this.servizioService.find(UUID.fromString(ID_SERVIZIO))).thenReturn(Optional.of(servizio));
+		when(this.servizioAuthorization.getRuoliUtenteSessione(servizio)).thenReturn(List.of(Ruolo.REFERENTE_TECNICO));
+
+		AuditOperazioneEntity o = crea("createAllegatoServizio");
+
+		assertEquals(ID_SERVIZIO, o.getIdRisorsa());
+		assertEquals("srv-1", o.getIdServizio());
+		assertEquals("Anagrafe v1", o.getDescrizioneRisorsa());
+		assertEquals("org-erogatrice", o.getIdOrganizzazioneErogatrice());
+		assertEquals("referente_tecnico", o.getRuoliRisorsa());
+	}
+
+	@Test
+	void cancellazioneConLaRisorsaRegistrataPrimaNonRileggeIlServizio() {
+		richiesta("DELETE", "/api/v1/servizi/" + ID_SERVIZIO, "/api/v1/servizi/{id_servizio}", Map.of("id_servizio", ID_SERVIZIO));
+		this.contesto.registraServizio(servizio(), () -> List.of(Ruolo.GESTORE));
+
+		AuditOperazioneEntity o = crea("deleteServizio");
+
+		assertEquals("Anagrafe v1", o.getDescrizioneRisorsa());
+		assertEquals("gestore", o.getRuoliRisorsa());
+		verify(this.servizioService, never()).find(any(UUID.class));
+	}
+
+	@Test
+	void operazionePdndCollegataAllApiDellEservice() {
+		richiesta("GET", "/pdnd/v1/collaudo/eservices/" + ESERVICE, "/pdnd/v1/{ambiente}/eservices/{eserviceId}",
+				Map.of("ambiente", "collaudo", "eserviceId", ESERVICE));
+		ApiEntity api = api();
+		when(this.apiService.findByEstensione("identificativo_eservice_pdnd", ESERVICE, 2)).thenReturn(List.of(api));
+		when(this.servizioAuthorization.getRuoliUtenteSessione(api.getServizio())).thenReturn(List.of(Ruolo.GESTORE));
+
+		AuditOperazioneEntity o = crea("getEService");
+
+		assertEquals(AMBITO.PDND, o.getAmbito());
+		assertEquals("eservices", o.getTipoRisorsa());
+		assertEquals(ESERVICE, o.getIdRisorsa());
+		assertEquals(ID_API, o.getIdApi());
+		assertEquals("Anagrafe API v2", o.getDescrizioneRisorsa());
+		assertEquals("srv-1", o.getIdServizio());
+		assertEquals("org-erogatrice", o.getIdOrganizzazioneErogatrice());
+		assertEquals("gestore", o.getRuoliRisorsa());
+	}
+
+	@Test
+	void eserviceDellaRispostaPdndCollegatoAllApi() {
+		richiesta("POST", "/pdnd/v1/collaudo/purposes/p-1/approve", "/pdnd/v1/{ambiente}/purposes/{purposeId}/approve",
+				Map.of("ambiente", "collaudo", "purposeId", "p-1"));
+		this.contesto.registraEservicePdnd(ESERVICE);
+		when(this.apiService.findByEstensione("identificativo_eservice_pdnd", ESERVICE, 2)).thenReturn(List.of(api()));
+
+		AuditOperazioneEntity o = crea("approvePurpose");
+
+		assertEquals("purposes", o.getTipoRisorsa());
+		assertEquals("p-1", o.getIdRisorsa());
+		assertEquals(ID_API, o.getIdApi());
+		assertEquals("srv-1", o.getIdServizio());
+	}
+
+	@Test
+	void eserviceCollegatoAPiuApiNonAttribuito() {
+		richiesta("GET", "/pdnd/v1/collaudo/eservices/" + ESERVICE, "/pdnd/v1/{ambiente}/eservices/{eserviceId}",
+				Map.of("ambiente", "collaudo", "eserviceId", ESERVICE));
+		when(this.apiService.findByEstensione("identificativo_eservice_pdnd", ESERVICE, 2)).thenReturn(List.of(api(), api()));
+
+		AuditOperazioneEntity o = crea("getEService");
+
+		assertNull(o.getIdApi());
+		assertNull(o.getIdServizio());
+		assertNull(o.getDescrizioneRisorsa());
+	}
+
+	@Test
+	void monitoraggioConApiEAdesioneDeiFiltri() {
+		richiesta("POST", "/monitor/v1/collaudo/erogazioni/Ente/diagnostica/lista-transazioni",
+				"/monitor/v1/{ambiente}/erogazioni/{soggetto}/diagnostica/lista-transazioni",
+				Map.of("ambiente", "collaudo", "soggetto", "Ente"));
+		ApiEntity api = api();
+		this.contesto.registraServizio(api.getServizio(), () -> List.of(Ruolo.REFERENTE));
+		this.contesto.registraApi(api);
+		this.contesto.registraAdesioneConsultata(adesione(api.getServizio()));
+
+		AuditOperazioneEntity o = crea("listTransazioniErogazione");
+
+		assertEquals("srv-1", o.getIdServizio());
+		assertEquals(ID_API, o.getIdApi());
+		assertEquals("Anagrafe API v2", o.getDescrizioneRisorsa());
+		assertEquals("ade-1", o.getIdAdesione());
+		assertEquals("org-aderente", o.getIdOrganizzazioneAderente());
+		assertEquals("Ente", o.getIdRisorsa());
+		verifyNoInteractions(this.apiService);
 	}
 
 	@Test
@@ -494,6 +656,28 @@ class AuditOperazioneFactoryTest {
 		u.setRuolo(ruolo);
 		u.setRuoloPdnd(ruoloPdnd);
 		when(this.requestUtils.getPrincipal(false)).thenReturn(new InfoProfilo(principal, u, List.of()));
+	}
+
+	private static ApiEntity api() {
+		ApiEntity api = new ApiEntity();
+		api.setIdApi(ID_API);
+		api.setNome("Anagrafe API");
+		api.setVersione(2);
+		api.getServizi().add(servizio());
+		return api;
+	}
+
+	private static AdesioneEntity adesione(ServizioEntity servizio) {
+		OrganizzazioneEntity org = new OrganizzazioneEntity();
+		org.setIdOrganizzazione("org-aderente");
+		SoggettoEntity soggetto = new SoggettoEntity();
+		soggetto.setOrganizzazione(org);
+		soggetto.setNome("Comune");
+		AdesioneEntity adesione = new AdesioneEntity();
+		adesione.setIdAdesione("ade-1");
+		adesione.setServizio(servizio);
+		adesione.setSoggetto(soggetto);
+		return adesione;
 	}
 
 	private static ServizioEntity servizio() {

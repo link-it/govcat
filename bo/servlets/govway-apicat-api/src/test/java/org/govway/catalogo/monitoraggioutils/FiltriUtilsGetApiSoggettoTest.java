@@ -93,6 +93,8 @@ class FiltriUtilsGetApiSoggettoTest {
 
         inject(filtriUtils, "servizioService", servizioService);
         inject(filtriUtils, "soggettoService", soggettoService);
+        // fuori da una richiesta HTTP il registro di audit non raccoglie nulla
+        inject(filtriUtils, "auditContesto", new org.govway.catalogo.audit.AuditContesto());
         return filtriUtils;
     }
 

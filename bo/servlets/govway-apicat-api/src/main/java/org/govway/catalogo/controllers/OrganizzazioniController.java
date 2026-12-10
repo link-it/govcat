@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.core.dao.specifications.UtenteOrganizzazioneSpecification;
 import java.util.UUID;
 import java.util.function.Function;
@@ -123,6 +124,9 @@ public class OrganizzazioniController implements OrganizzazioniApi {
     @Autowired
     private Configurazione configurazione;
 
+	@Autowired
+	private AuditContesto auditContesto;
+
 	private Logger logger = LoggerFactory.getLogger(OrganizzazioniController.class);
 
 	/** Numero massimo di servizi, domini e adesioni elencati per tipo nell'errore ORG.409.UTENTE.REFERENTE */
@@ -137,6 +141,7 @@ public class OrganizzazioniController implements OrganizzazioniApi {
 				this.logger.debug("Autorizzazione completata con successo");     
 
 				OrganizzazioneEntity entity = this.dettaglioAssembler.toEntity(organizzazioneCreate);
+				this.auditContesto.registraRisorsa(entity.getIdOrganizzazione(), entity.getNome());
 
 				if(this.service.existsByNome(entity)) {
 					throw new ConflictException(ErrorCode.ORG_409, Map.of("nome", organizzazioneCreate.getNome()));
@@ -175,6 +180,7 @@ public class OrganizzazioniController implements OrganizzazioniApi {
 				this.logger.info("Invocazione in corso ...");     
 				OrganizzazioneEntity entity = this.service.find(idOrganizzazione)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.ORG_404, Map.of("idOrganizzazione", idOrganizzazione.toString())));
+				this.auditContesto.registraRisorsa(entity.getIdOrganizzazione(), entity.getNome());
 	
 				this.authorization.authorizeDelete(entity);
 				
@@ -379,6 +385,7 @@ public class OrganizzazioniController implements OrganizzazioniApi {
 				this.logger.info("Invocazione in corso ...");     
 				OrganizzazioneEntity entity = this.service.find(idOrganizzazione)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.ORG_404, Map.of("idOrganizzazione", idOrganizzazione.toString())));
+				this.auditContesto.registraRisorsa(entity.getIdOrganizzazione(), entity.getNome());
 	
 				this.authorization.authorizeUpdate(organizzazioneUpdate, entity);
 
@@ -445,6 +452,7 @@ public class OrganizzazioniController implements OrganizzazioniApi {
 				OrganizzazioneEntity org = this.service.find(idOrganizzazione)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.ORG_404,
 								Map.of("idOrganizzazione", idOrganizzazione.toString())));
+				this.auditContesto.registraRisorsa(org.getIdOrganizzazione(), org.getNome());
 
 				// Un'organizzazione intermediata non è operativa: non può avere utenti associati
 				if (org.isIntermediata()) {
@@ -501,6 +509,7 @@ public class OrganizzazioniController implements OrganizzazioniApi {
 				OrganizzazioneEntity org = this.service.find(idOrganizzazione)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.ORG_404,
 								Map.of("idOrganizzazione", idOrganizzazione.toString())));
+				this.auditContesto.registraRisorsa(org.getIdOrganizzazione(), org.getNome());
 
 				authorizeGestioneAssociazioni(org);
 				this.logger.debug("Autorizzazione completata con successo");
@@ -550,6 +559,7 @@ public class OrganizzazioniController implements OrganizzazioniApi {
 				OrganizzazioneEntity org = this.service.find(idOrganizzazione)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.ORG_404,
 								Map.of("idOrganizzazione", idOrganizzazione.toString())));
+				this.auditContesto.registraRisorsa(org.getIdOrganizzazione(), org.getNome());
 
 				authorizeGestioneAssociazioni(org);
 				this.logger.debug("Autorizzazione completata con successo");

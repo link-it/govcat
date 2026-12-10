@@ -20,6 +20,7 @@
 package testsuite;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
@@ -57,6 +58,7 @@ import org.govway.catalogo.servlets.model.OrigineOperazioneEnum;
 import org.govway.catalogo.servlets.model.PagedModelItemAudit;
 import org.govway.catalogo.servlets.model.Ruolo;
 import org.govway.catalogo.servlets.model.RuoloOrganizzazioneEnum;
+import org.govway.catalogo.servlets.model.RuoloPdndEnum;
 import org.govway.catalogo.servlets.model.RuoloUtenteEnum;
 import org.govway.catalogo.servlets.model.UtenteCreate;
 import org.govway.catalogo.servlets.model.UtenteOrganizzazioneCreate;
@@ -206,26 +208,54 @@ public class AuditTest {
 		batch.setDettaglio("{\"stato\":\"collaudo_configurato\"}");
 		this.auditService.registra(batch);
 
-		List<ItemAudit> soloKo = this.auditController.listAudit(null, null, null, null, null, null, null, this.operazione,
+		List<ItemAudit> soloKo = this.auditController.listAudit(null, null, null, null, null, null, null, this.operazione, null,
 				null, null, null, null, null, EsitoAuditEnum.KO, null, 0, 20, null).getBody().getContent();
 		assertEquals(1, soloKo.size());
 		assertEquals(ko.getIdOperazione(), soloKo.get(0).getIdOperazione().toString());
 
 		List<ItemAudit> soloBatch = this.auditController.listAudit(null, null, null, null, OrigineOperazioneEnum.BATCH,
-				AmbitoAuditEnum.CONFIGURAZIONE_GOVWAY, null, this.operazione, null, null, null, null, null, null, null, 0, 20, null)
+				AmbitoAuditEnum.CONFIGURAZIONE_GOVWAY, null, this.operazione, null, null, null, null, null, null, null, null, 0, 20, null)
 				.getBody().getContent();
 		assertEquals(1, soloBatch.size());
 		assertEquals(List.of(Ruolo.GESTORE, Ruolo.REFERENTE), soloBatch.get(0).getRuoliRisorsa());
 		assertEquals("collaudo_configurato", soloBatch.get(0).getDettaglio().get("stato"));
 
 		List<ItemAudit> futuro = this.auditController.listAudit(OffsetDateTime.now().plusDays(1), null, null, null, null, null,
-				null, this.operazione, null, null, null, null, null, null, null, 0, 20, null).getBody().getContent();
+				null, this.operazione, null, null, null, null, null, null, null, null, 0, 20, null).getBody().getContent();
 		assertTrue(futuro.isEmpty());
 
 		List<ItemAudit> perUtente = this.auditController.listAudit(null, null, UUID.fromString(idUtente(UTENTE_ORGANIZZAZIONE)),
-				"CESARE", null, null, null, this.operazione, null, null, null, null, null, null, null, 0, 20, null)
+				"CESARE", null, null, null, this.operazione, null, null, null, null, null, null, null, null, 0, 20, null)
 				.getBody().getContent();
 		assertEquals(3, perUtente.size());
+	}
+
+	@Test
+	public void ruoliConIValoriDellApiEFiltroPerApi() {
+		String idApi = UUID.randomUUID().toString();
+		AuditOperazioneEntity conRuoli = nuova(idUtente(UTENTE_GESTORE), ESITO.OK);
+		conRuoli.setIdApi(idApi);
+		conRuoli.setRuolo("AMMINISTRATORE");
+		conRuoli.setRuoloPdnd("ADMIN");
+		conRuoli.setRuoloOrganizzazione("OPERATORE_API");
+		this.auditService.registra(conRuoli);
+		AuditOperazioneEntity nonPrevisto = nuova(idUtente(UTENTE_GESTORE), ESITO.OK);
+		nonPrevisto.setRuolo("RUOLO_NON_PIU_PREVISTO");
+		this.auditService.registra(nonPrevisto);
+
+		List<ItemAudit> perApi = this.auditController.listAudit(null, null, null, null, null, null, null, this.operazione,
+				null, null, null, null, UUID.fromString(idApi), null, null, null, 0, 20, null).getBody().getContent();
+		assertEquals(1, perApi.size());
+		ItemAudit item = perApi.get(0);
+		assertEquals(UUID.fromString(idApi), item.getIdApi());
+		assertEquals(RuoloUtenteEnum.GESTORE, item.getRuolo());
+		assertEquals(RuoloPdndEnum.ADMIN, item.getRuoloPdnd());
+		assertEquals(RuoloOrganizzazioneEnum.OPERATORE_API, item.getRuoloOrganizzazione());
+
+		// un valore non piu` previsto non impedisce la lettura del registro
+		ItemAudit senzaRuolo = cerca().stream()
+				.filter(i -> i.getIdOperazione().toString().equals(nonPrevisto.getIdOperazione())).findFirst().orElseThrow();
+		assertNull(senzaRuolo.getRuolo());
 	}
 
 	@Test
@@ -235,7 +265,7 @@ public class AuditTest {
 		this.auditService.registra(vecchia);
 		AuditOperazioneEntity recente = registra(idUtente(UTENTE_GESTORE), null, ESITO.OK);
 
-		PagedModelItemAudit pagina = this.auditController.listAudit(null, null, null, null, null, null, null, this.operazione,
+		PagedModelItemAudit pagina = this.auditController.listAudit(null, null, null, null, null, null, null, this.operazione, null,
 				null, null, null, null, null, null, null, 0, 1, null).getBody();
 		assertEquals(1, pagina.getContent().size());
 		assertEquals(recente.getIdOperazione(), pagina.getContent().get(0).getIdOperazione().toString());
@@ -249,7 +279,7 @@ public class AuditTest {
 	}
 
 	private List<ItemAudit> cerca() {
-		return this.auditController.listAudit(null, null, null, null, null, null, null, this.operazione, null, null, null,
+		return this.auditController.listAudit(null, null, null, null, null, null, null, this.operazione, null, null, null, null,
 				null, null, null, null, 0, 50, null).getBody().getContent();
 	}
 

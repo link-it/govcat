@@ -632,6 +632,7 @@ paths:
       - $ref: "#/components/parameters/id_risorsa_audit_query_optional"
       - $ref: "#/components/parameters/id_servizio_query_optional"
       - $ref: "#/components/parameters/id_adesione_query_optional"
+      - $ref: "#/components/parameters/id_api_query_optional"
       - $ref: "#/components/parameters/id_organizzazione_query_optional"
       - $ref: "#/components/parameters/esito_audit_query_optional"
       - $ref: "#/components/parameters/ambiente_audit_query_optional"
@@ -6454,17 +6455,20 @@ components:
         ambiente:
           type: "string"
         tipo_risorsa:
-          description: "Tipo della risorsa indicata dalla richiesta (es. servizi, adesioni, agreements, purposes)"
+          description: "Tipo della risorsa indicata dalla richiesta: primo segmento del path dopo il prefisso dell'API e l'eventuale ambiente (es. servizi, adesioni, api, client, domini, soggetti, utenti, organizzazioni, gruppi, classi-utente, tassonomie, profilo; per la PDND agreements, purposes, eservices; per il monitoraggio applicativi, servizi, erogazioni, fruizioni, diagnostica)"
           type: "string"
         id_risorsa:
+          description: "Identificativo della risorsa indicata dal path o, nelle creazioni, della risorsa creata"
           type: "string"
         descrizione_risorsa:
-          description: "Servizio o adesione coinvolti al momento dell'operazione"
+          description: "Nome della risorsa al momento dell'operazione: nome e versione del servizio o dell'API, servizio, aderente e identificativo dell'adesione, nome del dominio, del client, del soggetto, del gruppo, della classe utente, dell'organizzazione, nome e cognome dell'utente, tassonomia ed eventuale categoria. Per PDND e monitoraggio e` il nome dell'API coinvolta o, in mancanza, del servizio."
           type: "string"
         id_servizio:
           $ref: "#/components/schemas/IdServizio"
         id_adesione:
           $ref: "#/components/schemas/IdAdesione"
+        id_api:
+          $ref: "#/components/schemas/IdApi"
         id_organizzazione_erogatrice:
           $ref: "#/components/schemas/IdOrganizzazione"
         id_organizzazione_aderente:
@@ -6476,10 +6480,9 @@ components:
         principal:
           type: "string"
         ruolo:
-          description: "Ruolo globale dell'utente al momento dell'operazione"
-          type: "string"
+          $ref: "#/components/schemas/RuoloUtenteEnum"
         ruolo_pdnd:
-          type: "string"
+          $ref: "#/components/schemas/RuoloPdndEnum"
         id_organizzazione:
           description: "Organizzazione di sessione"
           type: "string"
@@ -6487,7 +6490,7 @@ components:
         nome_organizzazione:
           type: "string"
         ruolo_organizzazione:
-          type: "string"
+          $ref: "#/components/schemas/RuoloOrganizzazioneEnum"
         ruoli_risorsa:
           description: "Ruoli dell'utente sul servizio o sull'adesione coinvolti"
           type: "array"

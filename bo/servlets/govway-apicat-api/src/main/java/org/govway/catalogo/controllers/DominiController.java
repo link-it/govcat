@@ -30,6 +30,7 @@ import org.govway.catalogo.ApiV1Controller;
 import org.govway.catalogo.assembler.DominioDettaglioAssembler;
 import org.govway.catalogo.assembler.DominioItemAssembler;
 import org.govway.catalogo.assembler.ReferenteDominioAssembler;
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.CoreAuthorization;
 import org.govway.catalogo.authorization.DominioAuthorization;
 import org.govway.catalogo.core.dao.specifications.DominioSpecification;
@@ -96,6 +97,9 @@ public class DominiController implements DominiApi {
 	@Autowired
 	private org.govway.catalogo.core.services.UtenteService utenteService;
 
+	@Autowired
+	private AuditContesto auditContesto;
+
 
 	private Logger logger = LoggerFactory.getLogger(DominiController.class);
 
@@ -109,6 +113,7 @@ public class DominiController implements DominiApi {
 			return this.service.runTransaction( () -> {
 
 				DominioEntity entity = this.dettaglioAssembler.toEntity(dominioCreate);
+				this.auditContesto.registraRisorsa(entity.getIdDominio(), entity.getNome());
 
 				if(this.service.existsByNome(entity)) {
 					throw new ConflictException(ErrorCode.DOM_409, Map.of("nome", dominioCreate.getNome()));
@@ -143,6 +148,7 @@ public class DominiController implements DominiApi {
 				this.logger.info("Invocazione in corso ...");     
 				DominioEntity dominio = this.service.find(idDominio)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.DOM_404, Map.of("idDominio", idDominio.toString())));
+				this.auditContesto.registraRisorsa(dominio.getIdDominio(), dominio.getNome());
 	
 				this.authorization.authorizeDelete(dominio);
 				this.logger.debug("Autorizzazione completata con successo");     
@@ -294,6 +300,7 @@ public class DominiController implements DominiApi {
 				this.logger.info("Invocazione in corso ...");     
 				DominioEntity entity = this.service.find(idDominio)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.DOM_404, Map.of("idDominio", idDominio.toString())));
+				this.auditContesto.registraRisorsa(entity.getIdDominio(), entity.getNome());
 	
 				this.authorization.authorizeUpdate(dominioUpdate,entity);
 				this.logger.debug("Autorizzazione completata con successo");
@@ -337,6 +344,7 @@ public class DominiController implements DominiApi {
 				this.logger.info("Invocazione in corso ..."); 
 				DominioEntity entity = this.service.find(idDominio)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.DOM_404, Map.of("idDominio", idDominio.toString())));
+				this.auditContesto.registraRisorsa(entity.getIdDominio(), entity.getNome());
 
 				// Lock esclusivo sul dominio prima di navigare i referenti: serializza le richieste
 				// concorrenti sullo stesso dominio, altrimenti due invocazioni sovrapposte (es. doppio
@@ -396,6 +404,7 @@ public class DominiController implements DominiApi {
 				this.logger.info("Invocazione in corso ...");     
 	
 				List<ReferenteDominioEntity> entityLst = this.service.getReferenteDominio(idDominio, idUtente, this.referenteAssembler.toTipoReferente(tipoReferente));
+				entityLst.stream().findFirst().map(ReferenteDominioEntity::getDominio).ifPresent(d -> this.auditContesto.registraRisorsa(d.getIdDominio(), d.getNome()));
 				
 				this.authorization.authorizeRimozioneReferenti(entityLst.get(0).getDominio(), entityLst);
 	

@@ -20,6 +20,7 @@
 package org.govway.catalogo.core.services;
 
 import org.govway.catalogo.core.orm.entity.AdesioneEntity;
+import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
 import org.govway.catalogo.core.orm.entity.OrganizzazioneEntity;
 import org.govway.catalogo.core.orm.entity.ServizioEntity;
@@ -56,6 +57,22 @@ public final class AuditOperazioneUtils {
 		operazione.setIdAdesione(adesione.getIdAdesione());
 		operazione.setDescrizioneRisorsa(getDescrizione(adesione));
 		operazione.setIdOrganizzazioneAderente(getIdOrganizzazione(adesione.getSoggetto()));
+	}
+
+	/**
+	 * Riporta nella riga l'API coinvolta, con nome e versione come descrizione, e il servizio a cui
+	 * appartiene.
+	 */
+	public static void setApi(AuditOperazioneEntity operazione, ApiEntity api) {
+		if(api.getServizi() != null && !api.getServizi().isEmpty()) {
+			setServizio(operazione, api.getServizio());
+		}
+		operazione.setIdApi(api.getIdApi());
+		operazione.setDescrizioneRisorsa(getDescrizione(api));
+	}
+
+	public static String getDescrizione(ApiEntity api) {
+		return api.getNome() + " v" + api.getVersione();
 	}
 
 	public static String getDescrizione(ServizioEntity servizio) {
@@ -97,6 +114,7 @@ public final class AuditOperazioneUtils {
 		o.setTipoRisorsa(tronca(o.getTipoRisorsa(), LUNGHEZZA_DEFAULT));
 		o.setIdRisorsa(tronca(o.getIdRisorsa(), LUNGHEZZA_DEFAULT));
 		o.setDescrizioneRisorsa(tronca(o.getDescrizioneRisorsa(), LUNGHEZZA_LUNGA));
+		o.setIdApi(tronca(o.getIdApi(), LUNGHEZZA_DEFAULT));
 		o.setPrincipal(tronca(o.getPrincipal(), LUNGHEZZA_DEFAULT));
 		o.setNomeOrganizzazione(tronca(o.getNomeOrganizzazione(), LUNGHEZZA_DEFAULT));
 		o.setRuoliRisorsa(tronca(o.getRuoliRisorsa(), LUNGHEZZA_LUNGA));

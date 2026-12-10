@@ -82,7 +82,7 @@ public class AuditController implements AuditApi {
 	@Override
 	public ResponseEntity<PagedModelItemAudit> listAudit(OffsetDateTime dataDa, OffsetDateTime dataA, UUID idUtente,
 			String principal, OrigineOperazioneEnum origine, AmbitoAuditEnum ambito, TipoOperazioneAuditEnum tipoOperazione,
-			String operazione, String tipoRisorsa, String idRisorsa, UUID idServizio, UUID idAdesione,
+			String operazione, String tipoRisorsa, String idRisorsa, UUID idServizio, UUID idAdesione, UUID idApi,
 			UUID idOrganizzazione, EsitoAuditEnum esito, AmbienteEnum ambiente, Integer page, Integer size,
 			List<String> sort) {
 		try {
@@ -104,6 +104,7 @@ public class AuditController implements AuditApi {
 				spec.setIdRisorsa(Optional.ofNullable(idRisorsa));
 				spec.setIdServizio(Optional.ofNullable(idServizio).map(UUID::toString));
 				spec.setIdAdesione(Optional.ofNullable(idAdesione).map(UUID::toString));
+				spec.setIdApi(Optional.ofNullable(idApi).map(UUID::toString));
 				spec.setIdOrganizzazione(Optional.ofNullable(idOrganizzazione).map(UUID::toString));
 				spec.setEsito(Optional.ofNullable(AuditItemAssembler.toEsito(esito)));
 				spec.setAmbiente(Optional.ofNullable(ambiente).map(AmbienteEnum::getValue));

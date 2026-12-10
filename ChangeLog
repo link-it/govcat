@@ -97,15 +97,22 @@
 	  verifiche check_only. Ogni riga riporta utente, ruolo globale e PDND, organizzazione di sessione
 	  con il ruolo, ruoli dell'utente sul servizio o sull'adesione coinvolti, modalità di autenticazione
 	  e riferimenti del token OIDC (issuer, subject, jti, client; il token non viene salvato),
-	  operazione, risorsa, ambiente, esito con codice d'errore e un dettaglio sintetico (stato
-	  precedente e nuovo nei cambi di stato, quote di rate limiting prima e dopo, operazioni PDND
-	  invocate; per gli errori i dati della risposta che alimentano i placeholder del messaggio
-	  tradotto, i campi non validi e l'identificativo degli errori interni scritto nel log). Le righe non hanno chiavi esterne e restano dopo la cancellazione delle entità; un
-	  errore del registro finisce nel log e non fa fallire l'operazione.
+	  operazione, risorsa con il suo nome al momento dell'operazione (letto prima delle
+	  cancellazioni; nelle creazioni anche l'identificativo della risorsa creata), servizio, adesione
+	  e API coinvolti, ambiente, esito con codice d'errore e un dettaglio sintetico (stato precedente
+	  e nuovo nei cambi di stato, quote di rate limiting prima e dopo, operazioni PDND invocate; per
+	  gli errori i dati della risposta che alimentano i placeholder del messaggio tradotto, i campi
+	  non validi e l'identificativo degli errori interni scritto nel log). Le operazioni sugli
+	  elementi di servizi, adesioni e API (allegati, messaggi, gruppi, ...) riportano la risorsa del
+	  path; quelle PDND l'API del catalogo collegata all'e-service (proprietà
+	  identificativo_eservice_pdnd), quelle di monitoraggio l'API e l'adesione dei filtri. Le righe non
+	  hanno chiavi esterne e restano dopo la cancellazione delle entità; un errore del registro
+	  finisce nel log e non fa fallire l'operazione.
 	Issue 411: nuova API GET /audit con filtri (date, utente, origine, ambito, tipo di operazione,
-	  operazione, risorsa, servizio, adesione, organizzazione, esito, ambiente) e visibilità per ruolo:
-	  gestore e coordinatore vedono tutto, l'amministratore di organizzazione le operazioni nel
-	  contesto della sua organizzazione o sui suoi servizi e adesioni, gli altri utenti le proprie.
+	  operazione, risorsa, servizio, adesione, API, organizzazione, esito, ambiente) e visibilità per
+	  ruolo: gestore e coordinatore vedono tutto, l'amministratore di organizzazione le operazioni nel
+	  contesto della sua organizzazione o sui suoi servizi e adesioni, gli altri utenti le proprie. I
+	  ruoli sono restituiti con i valori degli enum dell'API (gestore, admin, operatore_api, ...).
 	Issue 411: il batch registra ogni tentativo di configurazione con origine batch e l'utente per
 	  conto del quale opera; lo storico stati e le comunicazioni delle adesioni espongono il nuovo
 	  campo origine (utente/batch) dei cambi di stato. Pulizia del registro configurabile

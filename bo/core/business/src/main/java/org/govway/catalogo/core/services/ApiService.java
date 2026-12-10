@@ -30,6 +30,7 @@ import org.govway.catalogo.core.orm.entity.AllegatoApiEntity;
 import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -54,6 +55,15 @@ public class ApiService extends AbstractService {
 
 	public Optional<ApiEntity> find(UUID key) {
 		return this.apiRepo.findOne(filterByKey(key));
+	}
+
+	/**
+	 * API con la proprieta` custom indicata valorizzata con il valore indicato, in qualsiasi gruppo.
+	 *
+	 * @param max numero massimo di API restituite
+	 */
+	public List<ApiEntity> findByEstensione(String nome, String valore, int max) {
+		return this.apiRepo.findByEstensione(nome, valore, PageRequest.of(0, max));
 	}
 
 	public void save(ApiEntity entity) {

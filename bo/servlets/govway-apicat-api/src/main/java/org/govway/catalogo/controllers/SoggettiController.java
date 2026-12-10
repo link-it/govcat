@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 import org.govway.catalogo.ApiV1Controller;
 import org.govway.catalogo.assembler.SoggettoDettaglioAssembler;
 import org.govway.catalogo.assembler.SoggettoItemAssembler;
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.SoggettoAuthorization;
 import org.govway.catalogo.core.dao.specifications.SoggettoSpecification;
 import org.govway.catalogo.core.orm.entity.SoggettoEntity;
@@ -74,6 +75,9 @@ public class SoggettiController implements SoggettiApi {
     @Autowired
     private SoggettoAuthorization authorization;   
 
+	@Autowired
+	private AuditContesto auditContesto;
+
 	private Logger logger = LoggerFactory.getLogger(SoggettiController.class);
 
 	@Override
@@ -86,6 +90,7 @@ public class SoggettiController implements SoggettiApi {
 			return this.service.runTransaction( () -> {
 
 				SoggettoEntity entity = this.dettaglioAssembler.toEntity(soggettoCreate);
+				this.auditContesto.registraRisorsa(entity.getIdSoggetto(), entity.getNome());
 
 				if(this.service.existsByNome(entity)) {
 					throw new ConflictException(ErrorCode.SOG_409, Map.of("nome", soggettoCreate.getNome()));
@@ -120,6 +125,7 @@ public class SoggettiController implements SoggettiApi {
 				this.logger.info("Invocazione in corso ...");     
 				SoggettoEntity entity = this.service.find(idSoggetto)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.SOG_404, Map.of("idSoggetto", idSoggetto.toString())));
+				this.auditContesto.registraRisorsa(entity.getIdSoggetto(), entity.getNome());
 				this.authorization.authorizeDelete(entity);
 				this.logger.debug("Autorizzazione completata con successo");     
 	
@@ -230,6 +236,7 @@ public class SoggettiController implements SoggettiApi {
 				
 				SoggettoEntity entity = this.service.find(idSoggetto)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.SOG_404, Map.of("idSoggetto", idSoggetto.toString())));
+				this.auditContesto.registraRisorsa(entity.getIdSoggetto(), entity.getNome());
 
 				this.authorization.authorizeUpdate(soggettoUpdate, entity);
 

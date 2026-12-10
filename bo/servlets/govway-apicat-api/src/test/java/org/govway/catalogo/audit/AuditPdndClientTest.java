@@ -62,6 +62,22 @@ class AuditPdndClientTest {
 	}
 
 	@Test
+	void eserviceDellAccordoRestituitoSegnalato() {
+		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+		AuditContesto contesto = new AuditContesto();
+		contesto.inizia();
+		IPDNDClient client = mock(IPDNDClient.class);
+		UUID eservice = UUID.randomUUID();
+		Agreement accordo = new Agreement();
+		accordo.setEserviceId(eservice);
+		when(client.approveAgreement(ID)).thenReturn(ResponseEntity.ok(accordo));
+
+		AuditPdndClient.traccia(client, contesto, "collaudo").approveAgreement(ID);
+
+		assertEquals(java.util.Set.of(eservice.toString()), contesto.getRaccolta().orElseThrow().getEservicePdnd());
+	}
+
+	@Test
 	void eccezioneDelClientPropagataInvariata() {
 		IPDNDClient client = mock(IPDNDClient.class);
 		IllegalStateException errore = new IllegalStateException("PDND non raggiungibile");

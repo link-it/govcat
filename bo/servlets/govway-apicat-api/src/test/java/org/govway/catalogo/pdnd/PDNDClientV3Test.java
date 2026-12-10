@@ -383,6 +383,19 @@ class PDNDClientV3Test {
 	}
 
 	@Test
+	void lEserviceDellaFinalitaEDatoAllOsservatore() throws Exception {
+		GatewayApi api = mock(GatewayApi.class);
+		when(api.approvePurpose(PURPOSE_ID)).thenReturn(purpose(PurposeVersionState.ACTIVE, 1000));
+		java.util.List<UUID> eservice = new java.util.ArrayList<>();
+		PDNDClientV3 client = new PDNDClientV3(api);
+		client.setOsservatoreEservice(eservice::add);
+
+		client.approvePurpose(PURPOSE_ID);
+
+		assertEquals(java.util.List.of(ESERVICE_ID), eservice);
+	}
+
+	@Test
 	void ilRifiutoDellAccordoInoltraLaMotivazione() throws Exception {
 		GatewayApi api = mock(GatewayApi.class);
 

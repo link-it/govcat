@@ -32,6 +32,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 import org.govway.catalogo.exception.ClientApiException;
 import org.govway.catalogo.exception.ErrorCode;
@@ -112,10 +113,20 @@ public class PDNDClientV3 implements IPDNDClient {
 	/** Download dei file di un descrittore, restituiti dalla PDND in un multipart. */
 	private PDNDDocumentiV3 documenti;
 
+	/**
+	 * Riceve l'e-service delle finalita` lette o modificate, che il modello esposto non riporta
+	 * (registro di audit, Issue 411).
+	 */
+	private Consumer<UUID> osservatoreEservice = eservice -> {};
+
 	public PDNDClientV3(GatewayApi gatewayApiClient) {
 		this.gatewayApiClient = gatewayApiClient;
 		this.eventi = new PDNDEventiV3(gatewayApiClient);
 		this.documenti = new PDNDDocumentiV3(gatewayApiClient);
+	}
+
+	public void setOsservatoreEservice(Consumer<UUID> osservatoreEservice) {
+		this.osservatoreEservice = osservatoreEservice;
 	}
 
 	@Override
@@ -323,6 +334,9 @@ public class PDNDClientV3 implements IPDNDClient {
 	 * un'eccezione dedicata, che resta un INT.500.PDND.
 	 */
 	private Purpose toPurposeEsposta(UUID purposeId, org.govway.catalogo.servlets.pdnd.v3.model.Purpose purpose) {
+		if(purpose.getEserviceId() != null) {
+			this.osservatoreEservice.accept(purpose.getEserviceId());
+		}
 		org.govway.catalogo.servlets.pdnd.v3.model.PurposeVersion version = getVersione(purpose);
 		if(version != null && org.govway.catalogo.servlets.pdnd.v3.model.PurposeVersionState.REJECTED.equals(version.getState())) {
 			throw new FinalitaRifiutataException(purposeId, purpose.getTitle(), version.getState().getValue());
