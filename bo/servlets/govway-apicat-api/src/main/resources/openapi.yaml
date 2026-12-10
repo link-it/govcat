@@ -8562,7 +8562,7 @@ components:
         sola_lettura:
           type: "boolean"
           default: false
-          description: "Modalità sola lettura del catalogo. Se true servizi, adesioni e le altre entità restano consultabili con le regole di visibilità di sempre, ma ogni operazione di scrittura (creazione, modifica, cancellazione, cambio di stato, comprese le operazioni sul proprio profilo, la registrazione e le scritture verso la PDND) è rifiutata con 403 AUT.403.SOLA.LETTURA, salvo che per il gestore. Restano disponibili le operazioni di sola consultazione esposte in POST (monitoraggio, analisi delle specifiche, token OIDC)."
+          description: "Modalità sola lettura del catalogo. Se true servizi, adesioni e le altre entità restano consultabili con le regole di visibilità di sempre, ma ogni operazione di scrittura (creazione, modifica, cancellazione, cambio di stato, comprese le scritture verso la PDND) è rifiutata con 403 AUT.403.SOLA.LETTURA, salvo che per il gestore. Restano disponibili le operazioni di sola consultazione esposte in POST (monitoraggio, analisi delle specifiche, token OIDC) e le operazioni personali: profilo, cambio email, richiesta e annullamento dell'associazione a un'organizzazione, notifiche segnate come lette, registrazione e le proprie impostazioni."
     PdndVersionEnum:
       type: "string"
       description: "Versione delle API PDND utilizzate dall'integrazione. Se non indicata vale v3."

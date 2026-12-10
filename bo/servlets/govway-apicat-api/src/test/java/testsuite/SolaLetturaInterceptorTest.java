@@ -66,8 +66,9 @@ import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 
 /**
  * Modalita` sola lettura (Issue 477): con generale.sola_lettura=true le scritture sono rifiutate
- * con 403 AUT.403.SOLA.LETTURA per tutti tranne il gestore; le letture, comprese quelle esposte in
- * POST, restano disponibili.
+ * con 403 AUT.403.SOLA.LETTURA per tutti tranne il gestore; restano disponibili le letture, comprese
+ * quelle esposte in POST, e le operazioni personali (profilo, notifiche, registrazione, proprie
+ * impostazioni).
  */
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = OpenAPI2SpringBoot.class)
@@ -149,14 +150,46 @@ public class SolaLetturaInterceptorTest {
 	}
 
 	@Test
-	public void testSolaLetturaOperazioniPersonaliBloccate() {
+	public void testSolaLetturaOperazioniPersonaliConsentite() {
 		solaLettura();
-		assertBloccata("PUT", "/api/v1/profilo");
-		assertBloccata("PUT", "/api/v1/notifiche/123");
-		assertBloccata("PUT", "/api/v1/utenti/123/settings");
-		assertBloccata("POST", "/api/v1/profilo/email/invia-codice");
-		assertBloccata("PUT", "/api/v1/profilo/organizzazione");
-		assertBloccata("POST", "/api/v1/registrazione/completa");
+		assertTrue(consentita("PUT", "/api/v1/profilo"));
+		assertTrue(consentita("PUT", "/api/v1/profilo/organizzazione"));
+		assertTrue(consentita("DELETE", "/api/v1/profilo/organizzazione"));
+		assertTrue(consentita("POST", "/api/v1/profilo/email/invia-codice"));
+		assertTrue(consentita("POST", "/api/v1/profilo/email/verifica-codice"));
+		assertTrue(consentita("PUT", "/api/v1/notifiche/123"));
+		assertTrue(consentita("POST", "/api/v1/registrazione/completa"));
+		assertTrue(consentita("DELETE", "/api/v1/registrazione/organizzazione"));
+	}
+
+	@Test
+	public void testSolaLetturaOperazioniPersonaliNonAllargabili() {
+		solaLettura();
+		assertBloccata("DELETE", "/api/v1/profilo");
+		assertBloccata("DELETE", "/api/v1/notifiche/123");
+		assertBloccata("PUT", "/api/v1/notifiche/123/altro");
+		assertBloccata("PUT", "/api/v1/registrazione/completa");
+		assertBloccata("PUT", "/api/v1/utenti/" + idUtente(UTENTE_ORGANIZZAZIONE));
+		assertBloccata("DELETE", "/api/v1/utenti/" + idUtente(UTENTE_ORGANIZZAZIONE) + "/settings");
+	}
+
+	@Test
+	public void testSolaLetturaImpostazioniSoloProprie() {
+		solaLettura();
+		String proprio = idUtente(UTENTE_ORGANIZZAZIONE);
+		assertTrue(consentita("PUT", "/api/v1/utenti/" + proprio + "/settings"));
+		assertTrue(consentita("PUT", "/api/v1/utenti/" + proprio.toUpperCase() + "/settings/notifiche"));
+
+		String altrui = idUtente(UTENTE_GESTORE);
+		assertBloccata("PUT", "/api/v1/utenti/" + altrui + "/settings");
+		assertBloccata("PUT", "/api/v1/utenti/" + altrui + "/settings/notifiche");
+	}
+
+	@Test
+	public void testSolaLetturaImpostazioniUtenteNonRegistratoBloccate() {
+		solaLettura();
+		when(this.authentication.getPrincipal()).thenReturn(new InfoProfilo("nuovo.utente"));
+		assertBloccata("PUT", "/api/v1/utenti/nuovo.utente/settings");
 	}
 
 	@Test
@@ -233,13 +266,15 @@ public class SolaLetturaInterceptorTest {
 	}
 
 	@Test
-	public void testSolaLetturaAnonimoEUtenteNonRegistratoBloccati() {
+	public void testSolaLetturaAnonimoEUtenteNonRegistrato() {
 		solaLettura();
 		when(this.authentication.getPrincipal()).thenReturn(null);
 		assertBloccata("POST", "/api/v1/adesioni");
 
+		// l'utente JWT non ancora registrato puo` completare la registrazione, non scrivere altro
 		when(this.authentication.getPrincipal()).thenReturn(new InfoProfilo("nuovo.utente"));
-		assertBloccata("POST", "/api/v1/registrazione/completa");
+		assertTrue(consentita("POST", "/api/v1/registrazione/completa"));
+		assertBloccata("POST", "/api/v1/adesioni");
 	}
 
 	// ==================== flag attivo: gestore ====================
@@ -268,6 +303,10 @@ public class SolaLetturaInterceptorTest {
 	}
 
 	// ==================== utilita` ====================
+
+	private String idUtente(String principal) {
+		return this.utenteService.findByPrincipal(principal).get().getIdUtente();
+	}
 
 	private void solaLettura() {
 		this.configurazione.getGenerale().setSolaLettura(true);

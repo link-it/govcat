@@ -4,10 +4,11 @@
 	Issue 477: nuova modalità sola lettura, attivabile con il flag generale.sola_lettura di
 	  configurazione.json (default false). Con il flag a true gli utenti diversi dal gestore
 	  consultano servizi e adesioni con le regole di visibilità di sempre, ma ogni operazione di
-	  scrittura (creazione, modifica, cancellazione, cambio di stato, profilo e notifiche,
-	  registrazione, scritture verso la PDND) è rifiutata con 403 AUT.403.SOLA.LETTURA. Restano
-	  disponibili le operazioni di consultazione esposte in POST (monitoraggio, analisi delle
-	  specifiche, token OIDC).
+	  scrittura (creazione, modifica, cancellazione, cambio di stato, scritture verso la PDND) è
+	  rifiutata con 403 AUT.403.SOLA.LETTURA. Restano disponibili le operazioni di consultazione
+	  esposte in POST (monitoraggio, analisi delle specifiche, token OIDC) e le operazioni
+	  personali: profilo, cambio email, richiesta di associazione a un'organizzazione, notifiche
+	  segnate come lette, registrazione dei nuovi utenti e le proprie impostazioni.
 	Issue 504: l'analisi delle risorse di una specifica OpenAPI 3 (POST /tools/lista-risorse-api)
 	  falliva con DOC.500 se un'operazione definiva il requestBody come riferimento ai components
 	  ($ref a #/components/requestBodies/...). I riferimenti interni vengono ora risolti, anche in

@@ -41,11 +41,16 @@ import org.springframework.web.servlet.HandlerInterceptor;
  *
  * Con il flag attivo le operazioni di lettura restano invariate, con le regole di visibilita` di
  * sempre, mentre ogni operazione di scrittura (creazione, modifica, cancellazione, cambio di stato,
- * comprese le operazioni sul proprio profilo, la registrazione e le scritture verso la PDND) e`
- * rifiutata con 403 {@link ErrorCode#AUT_403_SOLA_LETTURA}, salvo che per il gestore.
+ * comprese le scritture verso la PDND) e` rifiutata con 403 {@link ErrorCode#AUT_403_SOLA_LETTURA},
+ * salvo che per il gestore.
  *
  * Sono scritture tutte le richieste con un metodo diverso da GET, HEAD e OPTIONS, eccetto:
  * - le operazioni in {@link #OPERAZIONI_LETTURA}: esposte in POST ma di sola consultazione;
+ * - le operazioni personali in {@link #OPERAZIONI_PERSONALI} (profilo, notifiche, registrazione),
+ *   necessarie anche per entrare in consultazione;
+ * - le impostazioni in {@link #OPERAZIONI_IMPOSTAZIONI_UTENTE}, solo sulle proprie: chi oggi puo`
+ *   modificare quelle di altri utenti non lo puo` fare in sola lettura.
+ * Sulle operazioni consentite restano valide le autorizzazioni dei controller.
  * - le richieste ai mock della PDND ({@link #PREFISSO_MOCK_PDND}), che simulano il sistema esterno
  *   e sono invocate dal client PDND del catalogo, anche per conto del gestore.
  */
@@ -79,6 +84,35 @@ public class SolaLetturaInterceptor implements HandlerInterceptor {
 			"POST /pdnd/v1/*/organizations/origin/*/externalId/*/eservices"
 	);
 
+	/**
+	 * Operazioni dell'utente su se stesso, consentite in sola lettura: senza la registrazione un
+	 * nuovo utente non potrebbe entrare nemmeno in consultazione.
+	 */
+	static final List<String> OPERAZIONI_PERSONALI = List.of(
+			"PUT /api/v1/profilo",
+			// richiesta e annullamento dell'associazione a un'organizzazione
+			"PUT /api/v1/profilo/organizzazione",
+			"DELETE /api/v1/profilo/organizzazione",
+			"POST /api/v1/profilo/email/invia-codice",
+			"POST /api/v1/profilo/email/verifica-codice",
+			// notifica segnata come letta
+			"PUT /api/v1/notifiche/*",
+			"POST /api/v1/registrazione/**",
+			"DELETE /api/v1/registrazione/**"
+	);
+
+	/**
+	 * Impostazioni di un utente, consentite in sola lettura solo se {id_utente} e` l'utente della
+	 * richiesta.
+	 */
+	static final List<String> OPERAZIONI_IMPOSTAZIONI_UTENTE = List.of(
+			"PUT /api/v1/utenti/*/settings",
+			"PUT /api/v1/utenti/*/settings/notifiche"
+	);
+
+	/** Posizione di {id_utente} nei path di {@link #OPERAZIONI_IMPOSTAZIONI_UTENTE}, divisi per "/". */
+	private static final int SEGMENTO_ID_UTENTE = 4;
+
 	@Autowired
 	private Configurazione configurazione;
 
@@ -100,12 +134,18 @@ public class SolaLetturaInterceptor implements HandlerInterceptor {
 		}
 
 		String path = getPathSenzaContext(request);
-		if(path.startsWith(PREFISSO_MOCK_PDND) || isOperazioneLettura(method, path)) {
+		if(path.startsWith(PREFISSO_MOCK_PDND)
+				|| corrisponde(OPERAZIONI_LETTURA, method, path)
+				|| corrisponde(OPERAZIONI_PERSONALI, method, path)) {
 			return true;
 		}
 
 		InfoProfilo infoProfilo = this.requestUtils.getPrincipal(false);
 		if(infoProfilo != null && this.coreAuthorization.isAdmin(infoProfilo.utente)) {
+			return true;
+		}
+
+		if(corrisponde(OPERAZIONI_IMPOSTAZIONI_UTENTE, method, path) && isUtenteRichiesta(infoProfilo, path)) {
 			return true;
 		}
 
@@ -118,9 +158,18 @@ public class SolaLetturaInterceptor implements HandlerInterceptor {
 				&& Boolean.TRUE.equals(this.configurazione.getGenerale().isSolaLettura());
 	}
 
-	private static boolean isOperazioneLettura(String method, String path) {
-		return OPERAZIONI_LETTURA.stream()
+	private static boolean corrisponde(List<String> operazioni, String method, String path) {
+		return operazioni.stream()
 				.anyMatch(operazione -> OperazionePatternMatcher.matchesOperationPattern(method, path, operazione));
+	}
+
+	private static boolean isUtenteRichiesta(InfoProfilo infoProfilo, String path) {
+		if(infoProfilo == null || infoProfilo.utente == null || infoProfilo.utente.getIdUtente() == null) {
+			return false;
+		}
+		String[] segmenti = path.split("/");
+		return segmenti.length > SEGMENTO_ID_UTENTE
+				&& infoProfilo.utente.getIdUtente().equalsIgnoreCase(segmenti[SEGMENTO_ID_UTENTE]);
 	}
 
 	private static String getPathSenzaContext(HttpServletRequest request) {
