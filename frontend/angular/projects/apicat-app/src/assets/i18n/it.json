@@ -1931,6 +1931,9 @@
 						"RUOLO": {
 							"PDND": "Non hai il ruolo di amministratore PDND richiesto per questa operazione"
 						},
+						"SOLA": {
+							"LETTURA": "Il catalogo è in modalità sola lettura: l'operazione è consentita al solo gestore"
+						},
 						"AMM": {
 							"ORG": {
 								"INVALID": {

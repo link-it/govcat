@@ -1931,6 +1931,9 @@
 						"RUOLO": {
 							"PDND": "You do not have the required PDND administrator role for this operation"
 						},
+						"SOLA": {
+							"LETTURA": "The catalogue is in read-only mode: the operation is allowed to the manager only"
+						},
 						"AMM": {
 							"ORG": {
 								"INVALID": {

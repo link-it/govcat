@@ -20,7 +20,6 @@
 package org.govway.catalogo;
 
 import java.util.List;
-import java.util.regex.Pattern;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -121,7 +120,7 @@ public class ReadOnlyModeInterceptor implements HandlerInterceptor {
 			if (operazioniConsentite != null && !operazioniConsentite.isEmpty()) {
 				boolean isAllowed = false;
 				for (String whitelistEntry : operazioniConsentite) {
-					if (matchesOperationPattern(method, pathSenzaContext, whitelistEntry)) {
+					if (OperazionePatternMatcher.matchesOperationPattern(method, pathSenzaContext, whitelistEntry)) {
 						isAllowed = true;
 						log.debug("Operazione {} {} consentita dalla whitelist: {}  (accesso anonimo)", method, pathSenzaContext, whitelistEntry);
 						break;
@@ -153,79 +152,5 @@ public class ReadOnlyModeInterceptor implements HandlerInterceptor {
 
 		// In modalità full, tutte le operazioni sono permesse
 		return true;
-	}
-
-	/**
-	 * Verifica se un'operazione (METHOD + PATH) corrisponde a una entry della whitelist.
-	 * Il formato della whitelist entry è "METHOD PATH" (es. "GET /servizi", "POST /adesioni").
-	 *
-	 * @param method Metodo HTTP della richiesta (es. GET, POST)
-	 * @param path Path della richiesta (es. /servizi/123)
-	 * @param whitelistEntry Entry della whitelist nel formato "METHOD PATH" (es. "GET /servizi/**")
-	 * @return true se l'operazione corrisponde alla entry
-	 */
-	private boolean matchesOperationPattern(String method, String path, String whitelistEntry) {
-		if (whitelistEntry == null || whitelistEntry.trim().isEmpty()) {
-			return false;
-		}
-
-		// Split dell'entry in METHOD e PATH pattern
-		String[] parts = whitelistEntry.trim().split("\\s+", 2);
-		if (parts.length != 2) {
-			log.warn("Entry whitelist malformata (deve essere 'METHOD PATH'): {}", whitelistEntry);
-			return false;
-		}
-
-		String allowedMethod = parts[0];
-		String pathPattern = parts[1];
-
-		// Verifica che il metodo corrisponda (case insensitive)
-		if (!method.equalsIgnoreCase(allowedMethod)) {
-			return false;
-		}
-
-		// Verifica che il path corrisponda al pattern
-		return matchesPattern(path, pathPattern);
-	}
-
-	/**
-	 * Verifica se un path corrisponde a un pattern con wildcard.
-	 * Supporta:
-	 * - * : corrisponde a un singolo segmento di path (non attraversa /)
-	 * - ** : corrisponde a qualsiasi numero di segmenti (attraversa /)
-	 *
-	 * @param path Path da verificare (es. /servizi/123/grant)
-	 * @param pattern Pattern con wildcard (es. /servizi/*&#47;grant o /servizi/**)
-	 * @return true se il path corrisponde al pattern
-	 */
-	private boolean matchesPattern(String path, String pattern) {
-		// Escape dei caratteri speciali regex nel pattern (tranne * che gestiamo noi)
-		String regex = pattern
-				.replace(".", "\\.")
-				.replace("+", "\\+")
-				.replace("?", "\\?")
-				.replace("(", "\\(")
-				.replace(")", "\\)")
-				.replace("[", "\\[")
-				.replace("]", "\\]")
-				.replace("{", "\\{")
-				.replace("}", "\\}")
-				.replace("^", "\\^")
-				.replace("$", "\\$")
-				.replace("|", "\\|");
-
-		// Sostituisci ** con un placeholder temporaneo per evitare conflitti con *
-		regex = regex.replace("**", "___DOUBLE_STAR___");
-
-		// Sostituisci * con [^/]+ (uno o più caratteri che non sono /)
-		regex = regex.replace("*", "[^/]+");
-
-		// Sostituisci il placeholder ** con .* (qualsiasi carattere incluso /)
-		regex = regex.replace("___DOUBLE_STAR___", ".*");
-
-		// Aggiungi anchor per match esatto
-		regex = "^" + regex + "$";
-
-		return Pattern.matches(regex, path);
 	}
 }

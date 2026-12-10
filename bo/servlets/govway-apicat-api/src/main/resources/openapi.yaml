@@ -8559,6 +8559,10 @@ components:
           description: "Operazioni consentite quando istanza_vetrina=true nel formato 'METHOD PATH' (es. 'GET /servizi', 'POST /adesioni'). Supporta wildcards nei path: * (singolo segmento), ** (tutti i sotto-path)"
         pdnd_version:
           $ref: "#/components/schemas/PdndVersionEnum"
+        sola_lettura:
+          type: "boolean"
+          default: false
+          description: "Modalità sola lettura del catalogo. Se true servizi, adesioni e le altre entità restano consultabili con le regole di visibilità di sempre, ma ogni operazione di scrittura (creazione, modifica, cancellazione, cambio di stato, comprese le operazioni sul proprio profilo, la registrazione e le scritture verso la PDND) è rifiutata con 403 AUT.403.SOLA.LETTURA, salvo che per il gestore. Restano disponibili le operazioni di sola consultazione esposte in POST (monitoraggio, analisi delle specifiche, token OIDC)."
     PdndVersionEnum:
       type: "string"
       description: "Versione delle API PDND utilizzate dall'integrazione. Se non indicata vale v3."
