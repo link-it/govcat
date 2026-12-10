@@ -221,6 +221,36 @@ public class ToolsTest {
     }
 
     @Test
+    public void testListaRisorseApi_REST_RequestBodyRef_Success() {
+        // Issue 504: requestBody definito come riferimento ai components
+        String openapi = "openapi: 3.0.3\n" +
+            "info:\n" +
+            "  title: t\n" +
+            "  version: '1'\n" +
+            "paths:\n" +
+            "  /notifica:\n" +
+            "    post:\n" +
+            "      requestBody:\n" +
+            "        $ref: '#/components/requestBodies/Notifica'\n" +
+            "      responses:\n" +
+            "        '200':\n" +
+            "          $ref: '#/components/responses/Ricevuta'\n" +
+            "components:\n" +
+            "  requestBodies:\n" +
+            "    Notifica:\n" +
+            "      content:\n" +
+            "        application/json: {}\n" +
+            "  responses:\n" +
+            "    Ricevuta:\n" +
+            "      description: ok\n";
+
+        ResponseEntity<List<String>> response = toolsController.listaRisorseApi(getRichiestaRestInline(openapi));
+
+        assertEquals(200, response.getStatusCode().value());
+        assertEquals(List.of("POST /notifica"), response.getBody());
+    }
+
+    @Test
     public void testListaRisorseApiBadRequest() {
         DocumentoApiInline documento = new DocumentoApiInline();
         documento.setDocument(Base64.getEncoder().encodeToString("test-document".getBytes()));

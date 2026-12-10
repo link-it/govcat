@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,12 +34,18 @@ import org.slf4j.LoggerFactory;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
 
 public class OpenapiUtils {
 
 	private static final Logger logger = LoggerFactory.getLogger(OpenapiUtils.class);
+
+	private static final String REQUEST_BODIES_REF_PREFIX = "#/components/requestBodies/";
+
+	/** Limite alla catena di riferimenti tra requestBody, a protezione da riferimenti circolari. */
+	private static final int MAX_REF_DEPTH = 10;
 
 	public static boolean isOpenapi(byte[] openapiBytes) {
 		try {
@@ -71,7 +78,13 @@ public class OpenapiUtils {
 			Set<ResourceInfo> resources = new HashSet<>();
 
 			OpenAPI openapi = getOpenAPI(openapiBytes);
-			
+
+			// Il parser non risolve i $ref: i requestBody definiti come riferimento ai components
+			// vanno risolti qui, altrimenti hanno solo il $ref e nessun content
+			Map<String, RequestBody> requestBodies = openapi.getComponents() != null && openapi.getComponents().getRequestBodies() != null
+					? openapi.getComponents().getRequestBodies()
+					: Map.of();
+
 			if(openapi.getPaths()!= null) {
 				for(Entry<String, PathItem> entry: openapi.getPaths().entrySet()) {
 
@@ -80,45 +93,70 @@ public class OpenapiUtils {
 					PathItem pathV = entry.getValue();
 
 					if(pathV.getGet()!=null) {
-						List<String> lst = getContentTypes(pathV.getGet());
+						List<String> lst = getContentTypes(pathV.getGet(), requestBodies);
 						resources.add(newResourceInfo("GET", path, lst));
 					}
 					if(pathV.getPost()!=null) {
-						List<String> lst = getContentTypes(pathV.getPost());
+						List<String> lst = getContentTypes(pathV.getPost(), requestBodies);
 						resources.add(newResourceInfo("POST", path, lst));
 					}
 					if(pathV.getPut()!=null) {
-						List<String> lst = getContentTypes(pathV.getPut());
+						List<String> lst = getContentTypes(pathV.getPut(), requestBodies);
 						resources.add(newResourceInfo("PUT", path, lst));
 					}
 					if(pathV.getHead()!=null) {
-						List<String> lst = getContentTypes(pathV.getHead());
+						List<String> lst = getContentTypes(pathV.getHead(), requestBodies);
 						resources.add(newResourceInfo("HEAD", path, lst));
 					}
 					if(pathV.getDelete()!=null) {
-						List<String> lst = getContentTypes(pathV.getDelete());
+						List<String> lst = getContentTypes(pathV.getDelete(), requestBodies);
 						resources.add(newResourceInfo("DELETE", path, lst));
 					}
 					if(pathV.getPatch()!=null) {
-						List<String> lst = getContentTypes(pathV.getPatch());
+						List<String> lst = getContentTypes(pathV.getPatch(), requestBodies);
 						resources.add(newResourceInfo("PATCH", path, lst));
 					}
 				}
 			}
 			
 			return resources.stream().collect(Collectors.toList());
-		} catch(RuntimeException e) {
-			throw new Exception("Impossibile recuperare le informazioni sulle azioni/risorse dal descrittore fornito");
 		} catch(Throwable e) {
-			throw new Exception("Impossibile recuperare le informazioni sulle azioni/risorse dal descrittore fornito");
+			logger.error("Errore durante l'analisi delle risorse del descrittore OpenAPI: {}", e.getMessage(), e);
+			throw new Exception("Impossibile recuperare le informazioni sulle azioni/risorse dal descrittore fornito", e);
 		}
 
 	}
 
-	private static List<String> getContentTypes(Operation oper) {
-		return oper.getRequestBody() != null ? oper.getRequestBody().getContent().entrySet().stream().map(c -> {
-			return c.getKey();
-		}).collect(Collectors.toList()) : Arrays.asList();
+	private static List<String> getContentTypes(Operation oper, Map<String, RequestBody> requestBodies) {
+		RequestBody requestBody = resolveRequestBody(oper.getRequestBody(), requestBodies);
+		if(requestBody == null || requestBody.getContent() == null) {
+			return Arrays.asList();
+		}
+		return requestBody.getContent().keySet().stream().collect(Collectors.toList());
+	}
+
+	/**
+	 * Risolve un requestBody definito come riferimento interno ai components
+	 * ({@code #/components/requestBodies/<nome>}), seguendo eventuali catene di riferimenti.
+	 * I riferimenti esterni (URL o file) non vengono risolti: nessun accesso alla rete o al file system.
+	 *
+	 * @return il requestBody risolto, oppure null se il riferimento non e` risolvibile
+	 */
+	private static RequestBody resolveRequestBody(RequestBody requestBody, Map<String, RequestBody> requestBodies) {
+		RequestBody current = requestBody;
+		for(int depth = 0; current != null && current.get$ref() != null; depth++) {
+			String ref = current.get$ref();
+			if(depth >= MAX_REF_DEPTH || !ref.startsWith(REQUEST_BODIES_REF_PREFIX)) {
+				logger.warn("Riferimento al requestBody non risolvibile: {}", ref);
+				return null;
+			}
+			String nome = ref.substring(REQUEST_BODIES_REF_PREFIX.length()).replace("~1", "/").replace("~0", "~");
+			current = requestBodies.get(nome);
+			if(current == null) {
+				logger.warn("Riferimento al requestBody non trovato tra i components: {}", ref);
+			}
+		}
+		return current;
 	}
 
 	private static ResourceInfo newResourceInfo(String op, String path, List<String> contentTypes) {

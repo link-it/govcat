@@ -1,3 +1,13 @@
+2026-12-10  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 504: l'analisi delle risorse di una specifica OpenAPI 3 (POST /tools/lista-risorse-api)
+	  falliva con DOC.500 se un'operazione definiva il requestBody come riferimento ai components
+	  ($ref a #/components/requestBodies/...). I riferimenti interni vengono ora risolti, anche in
+	  catena; un riferimento non risolvibile o esterno (URL o file, mai scaricato dal server) non
+	  blocca più l'analisi: l'operazione è elencata senza content type. In caso di errore il log
+	  riporta la causa originale.
+
 2026-12-04  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]
