@@ -37,6 +37,7 @@ import org.govway.catalogo.assembler.ProfiloAssembler;
 import org.govway.catalogo.assembler.UtenteDettaglioAssembler;
 import org.govway.catalogo.assembler.UtenteEngineAssembler;
 import org.govway.catalogo.assembler.UtenteItemAssembler;
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.CoreAuthorization;
 import org.govway.catalogo.authorization.UtenteAuthorization;
 import org.govway.catalogo.pdnd.controllers.PDNDClientFactory;
@@ -129,6 +130,9 @@ public class UtentiController implements UtentiApi {
 	@Autowired
 	private EmailVerificationService emailVerificationService;
 
+	@Autowired
+	private AuditContesto auditContesto;
+
 	@Value("${profilo.email.verification.max.attempts:3}")
 	private int maxVerificationAttempts;
 
@@ -166,6 +170,7 @@ public class UtentiController implements UtentiApi {
 				}
 
 				UtenteEntity entity = this.dettaglioAssembler.toEntity(utenteCreate);
+				registraUtenteAudit(entity);
 
 				this.service.save(entity);
 				Utente model = this.dettaglioAssembler.toModel(entity);
@@ -200,6 +205,7 @@ public class UtentiController implements UtentiApi {
 				this.logger.info("Invocazione in corso ...");     
 				UtenteEntity utente = this.service.find(idUtente)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.UT_404, Map.of("idUtente", idUtente.toString())));
+				registraUtenteAudit(utente);
 	
 				this.authorization.authorizeDelete(utente);
 				this.logger.debug("Autorizzazione completata con successo");     
@@ -380,6 +386,7 @@ public class UtentiController implements UtentiApi {
 				this.logger.info("Invocazione in corso ...");
 				UtenteEntity entity = this.service.find(idUtente)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.UT_404, Map.of("idUtente", idUtente.toString())));
+				registraUtenteAudit(entity);
 
 				// Approvazione richiesta cambio organizzazione: l'utente viene associato all'organizzazione
 				// pending, quindi non può restare senza ruolo globale (es. utente appena registrato).
@@ -480,6 +487,7 @@ public class UtentiController implements UtentiApi {
 				}
 
 				UtenteEntity entity = current.utente;
+				registraUtenteAudit(entity);
 
 				// Se la verifica email è abilitata, blocca modifiche dirette a email/email_aziendale
 				if (isProfiloEmailVerificaAbilitata()) {
@@ -522,6 +530,7 @@ public class UtentiController implements UtentiApi {
 				}
 
 				UtenteEntity entity = current.utente;
+				registraUtenteAudit(entity);
 
 				// Recupera la nuova organizzazione
 				OrganizzazioneEntity nuovaOrg = this.organizzazioneService.find(profiloOrganizationUpdate.getIdOrganizzazione())
@@ -601,6 +610,7 @@ public class UtentiController implements UtentiApi {
 				}
 
 				UtenteEntity entity = current.utente;
+				registraUtenteAudit(entity);
 				annullaRichiestaPending(entity);
 
 				Utente model = this.dettaglioAssembler.toModel(entity);
@@ -626,6 +636,7 @@ public class UtentiController implements UtentiApi {
 
 				UtenteEntity entity = this.service.find(idUtente)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.UT_404, Map.of("idUtente", idUtente.toString())));
+				registraUtenteAudit(entity);
 
 				this.authorization.authorizeRifiutaPending(entity);
 
@@ -644,6 +655,11 @@ public class UtentiController implements UtentiApi {
 			this.logger.error("Invocazione terminata con errore: " +e.getMessage(),e);
 			throw new InternalException(ErrorCode.SYS_500);
 		}
+	}
+
+	/** Registro di audit (Issue 411): utente su cui si opera, con nome e cognome. */
+	private void registraUtenteAudit(UtenteEntity utente) {
+		this.auditContesto.registraRisorsa(utente.getIdUtente(), utente.getNome() + " " + utente.getCognome());
 	}
 
 	/**
@@ -849,6 +865,7 @@ public class UtentiController implements UtentiApi {
 				this.logger.info("Invocazione in corso ...");     
 				UtenteEntity entity = this.service.find(idUtente)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.UT_404, Map.of("idUtente", idUtente.toString())));
+				registraUtenteAudit(entity);
 
 				this.authorization.authorizeUpdate(entity);
 				this.logger.debug("Autorizzazione completata con successo");     
@@ -913,6 +930,7 @@ public class UtentiController implements UtentiApi {
 				this.logger.info("Invocazione in corso ...");     
 				UtenteEntity entity = this.service.find(idUtente)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.UT_404, Map.of("idUtente", idUtente.toString())));
+				registraUtenteAudit(entity);
 
 				this.authorization.authorizeUpdate(configurazioneNotifiche, entity);
 				this.logger.debug("Autorizzazione completata con successo");     
@@ -952,6 +970,7 @@ public class UtentiController implements UtentiApi {
 			}
 
 			UtenteEntity utente = current.utente;
+			registraUtenteAudit(utente);
 			String email = cambioEmailRequest.getEmail();
 			String emailAziendale = cambioEmailRequest.getEmailAziendale();
 
@@ -1022,6 +1041,7 @@ public class UtentiController implements UtentiApi {
 			}
 
 			UtenteEntity utente = current.utente;
+			registraUtenteAudit(utente);
 			String codiceInserito = verificaCodiceRequest.getCodice();
 
 			return this.service.runTransaction(() -> {

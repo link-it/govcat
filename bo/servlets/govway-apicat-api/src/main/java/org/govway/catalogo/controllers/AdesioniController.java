@@ -508,6 +508,8 @@ public class AdesioniController implements AdesioniApi {
 				this.logger.info("Invocazione in corso ...");     
 				
 				AdesioneEntity entity = findOne(idAdesione);
+				// registro di audit: a cancellazione avvenuta l'adesione non e` piu` leggibile
+				this.auditContesto.registraAdesione(entity, () -> this.authorization.getRuoliUtenteSessione(entity));
 				
 				this.authorization.authorizeDelete(entity);
 				this.logger.debug("Autorizzazione completata con successo");     

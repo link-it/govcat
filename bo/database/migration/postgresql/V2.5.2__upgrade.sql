@@ -111,6 +111,7 @@ CREATE TABLE IF NOT EXISTS audit_operazioni (
     descrizione_risorsa VARCHAR(1024),
     id_servizio VARCHAR(255),
     id_adesione VARCHAR(255),
+    id_api VARCHAR(255),
     id_organizzazione_erogatrice VARCHAR(255),
     id_organizzazione_aderente VARCHAR(255),
     id_utente VARCHAR(255),
@@ -139,6 +140,7 @@ CREATE INDEX IF NOT EXISTS idx_audit_operazioni_utente ON audit_operazioni (id_u
 CREATE INDEX IF NOT EXISTS idx_audit_operazioni_risorsa ON audit_operazioni (tipo_risorsa, id_risorsa);
 CREATE INDEX IF NOT EXISTS idx_audit_operazioni_servizio ON audit_operazioni (id_servizio);
 CREATE INDEX IF NOT EXISTS idx_audit_operazioni_adesione ON audit_operazioni (id_adesione);
+CREATE INDEX IF NOT EXISTS idx_audit_operazioni_api ON audit_operazioni (id_api);
 CREATE INDEX IF NOT EXISTS idx_audit_operazioni_org ON audit_operazioni (id_organizzazione);
 CREATE INDEX IF NOT EXISTS idx_audit_operazioni_org_erog ON audit_operazioni (id_organizzazione_erogatrice);
 CREATE INDEX IF NOT EXISTS idx_audit_operazioni_org_ader ON audit_operazioni (id_organizzazione_aderente);

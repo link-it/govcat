@@ -66,6 +66,7 @@ import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.EServices;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Key;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Problem;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Purpose;
+import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Purposes;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Tenant;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Tenants;
@@ -120,6 +121,11 @@ public class PDNDControllerMockV3Produzione implements GatewayApi {
 	@Override
 	public ResponseEntity<Purpose> approvePurpose(UUID purposeId) {
 		return this.server.approvePurpose(purposeId);
+	}
+
+	@Override
+	public ResponseEntity<Purpose> rejectPurpose(UUID purposeId, PurposeRejection purposeRejection) {
+		return this.server.rejectPurpose(purposeId, purposeRejection);
 	}
 
 	@Override

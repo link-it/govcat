@@ -45,4 +45,8 @@ public interface ApiRepository extends JpaRepositoryImplementation<ApiEntity, Lo
     // dall'id indicato (escluso): la paginazione per chiave resta corretta anche se le api lette vengono modificate
     @Query(value = "SELECT DISTINCT a FROM ApiEntity a JOIN a.servizi s WHERE s.dominio = ?1 AND a.soggetto NOT IN ?2 AND a.id > ?3 ORDER BY a.id")
     public List<ApiEntity> findByDominioAndSoggettoNotIn(DominioEntity dominio, Collection<SoggettoEntity> soggetti, Long idDa, Pageable pageable);
+
+    // Api con la proprieta` custom indicata valorizzata con il valore indicato (es. identificativo dell'e-service PDND)
+    @Query(value = "SELECT DISTINCT e.api FROM EstensioneApiEntity e WHERE e.nome = ?1 AND e.valore = ?2")
+    public List<ApiEntity> findByEstensione(String nome, String valore, Pageable pageable);
 }

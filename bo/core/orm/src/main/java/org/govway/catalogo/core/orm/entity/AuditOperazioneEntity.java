@@ -132,7 +132,10 @@ public class AuditOperazioneEntity {
 	@Column(name = "id_risorsa")
 	private String idRisorsa;
 
-	/** Descrizione leggibile della risorsa al momento dell'operazione (es. nome e versione del servizio). */
+	/**
+	 * Nome della risorsa al momento dell'operazione: della risorsa indicata da tipo e id (es. nome e
+	 * versione del servizio, dell'API, nome del dominio) o, per PDND e monitoraggio, dell'API coinvolta.
+	 */
 	@Column(name = "descrizione_risorsa", length = 1024)
 	private String descrizioneRisorsa;
 
@@ -142,6 +145,10 @@ public class AuditOperazioneEntity {
 
 	@Column(name = "id_adesione")
 	private String idAdesione;
+
+	/** API coinvolta: API modificata, API dell'e-service PDND o API indicata nei filtri del monitoraggio. */
+	@Column(name = "id_api")
+	private String idApi;
 
 	/** Organizzazione erogatrice del servizio coinvolto. */
 	@Column(name = "id_organizzazione_erogatrice")

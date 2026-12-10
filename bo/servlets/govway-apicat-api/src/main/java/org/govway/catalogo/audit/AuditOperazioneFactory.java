@@ -20,7 +20,10 @@
 package org.govway.catalogo.audit;
 
 import java.util.Date;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -31,13 +34,19 @@ import org.govway.catalogo.InfoProfilo;
 import org.govway.catalogo.OrganizationContext;
 import org.govway.catalogo.RequestUtils;
 import org.govway.catalogo.audit.AuditContesto.Raccolta;
+import org.govway.catalogo.authorization.AdesioneAuthorization;
+import org.govway.catalogo.authorization.ServizioAuthorization;
+import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity.AMBITO;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity.ESITO;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity.TIPO_OPERAZIONE;
 import org.govway.catalogo.core.orm.entity.OrigineOperazione;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
+import org.govway.catalogo.core.services.AdesioneService;
+import org.govway.catalogo.core.services.ApiService;
 import org.govway.catalogo.core.services.OrganizzazioneService;
+import org.govway.catalogo.core.services.ServizioService;
 import org.govway.catalogo.exception.AbstractGovCatException;
 import org.govway.catalogo.security.OidcClaimsExtractor;
 import org.slf4j.Logger;
@@ -86,6 +95,11 @@ public class AuditOperazioneFactory {
 	private static final String PARAMETRO_CHECK_ONLY = "check_only";
 	private static final String VARIABILE_AMBIENTE = "ambiente";
 
+	/** Parametro (del path o della query) delle API PDND con l'identificativo dell'e-service. */
+	static final String PARAMETRO_ESERVICE = "eserviceId";
+	/** Proprieta` custom dell'API con l'identificativo dell'e-service PDND. */
+	static final String PROPRIETA_ESERVICE = "identificativo_eservice_pdnd";
+
 	private static final ObjectMapper JSON = new ObjectMapper()
 			.registerModule(new JavaTimeModule())
 			.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
@@ -101,6 +115,24 @@ public class AuditOperazioneFactory {
 
 	@Autowired
 	private ObjectProvider<OidcClaimsExtractor> oidcClaimsExtractor;
+
+	@Autowired
+	private AuditContesto auditContesto;
+
+	@Autowired
+	private ServizioService servizioService;
+
+	@Autowired
+	private AdesioneService adesioneService;
+
+	@Autowired
+	private ApiService apiService;
+
+	@Autowired
+	private ServizioAuthorization servizioAuthorization;
+
+	@Autowired
+	private AdesioneAuthorization adesioneAuthorization;
 
 	@Value("${authentication.mode:HEADER}")
 	private String authenticationMode;
@@ -144,6 +176,7 @@ public class AuditOperazioneFactory {
 		o.setPath(path);
 
 		setRisorsa(o, request);
+		completaRisorsa(o, request, raccolta);
 		raccolta.applicaRisorsa(o);
 		setUtente(o);
 		setOrganizzazione(o);
@@ -222,6 +255,81 @@ public class AuditOperazioneFactory {
 
 	private static boolean isVariabile(String segmento) {
 		return segmento.startsWith("{") && segmento.endsWith("}");
+	}
+
+	/**
+	 * Registra la risorsa che l'operazione non ha segnalato: il servizio, l'adesione o l'API indicati
+	 * dal path (es. le scritture sugli allegati di un servizio), con i ruoli dell'utente, e per le
+	 * operazioni PDND l'API del catalogo collegata all'e-service. Le informazioni sono lette a
+	 * operazione conclusa: una risorsa cancellata dalla richiesta va registrata prima della cancellazione.
+	 */
+	private void completaRisorsa(AuditOperazioneEntity o, HttpServletRequest request, Raccolta raccolta) {
+		String tipo = o.getTipoRisorsa();
+		Optional<UUID> id = toUuid(o.getIdRisorsa());
+		boolean registrati = raccolta.isServizioOAdesioneRegistrati();
+		boolean api = id.isPresent() && AuditContesto.TIPO_API.equals(tipo) && !raccolta.isApiRegistrata();
+		boolean servizio = id.isPresent() && AuditContesto.TIPO_SERVIZI.equals(tipo) && !registrati;
+		boolean adesione = id.isPresent() && AuditContesto.TIPO_ADESIONI.equals(tipo) && !registrati;
+		Set<String> eservice = o.getAmbito() == AMBITO.PDND && !registrati && !raccolta.isApiRegistrata()
+				? getEservicePdnd(request, raccolta) : Set.of();
+		if(!api && !servizio && !adesione && eservice.size() != 1) {
+			return;
+		}
+		try {
+			this.servizioService.runTransactionSenzaModifiche(() -> {
+				if(api) {
+					this.apiService.find(id.get()).ifPresent(a -> registraApi(raccolta, a));
+				} else if(servizio) {
+					this.servizioService.find(id.get()).ifPresent(s -> this.auditContesto.registraServizio(raccolta, s,
+							() -> this.servizioAuthorization.getRuoliUtenteSessione(s)));
+				} else if(adesione) {
+					this.adesioneService.findByIdAdesione(id.get().toString()).ifPresent(a -> this.auditContesto.registraAdesione(raccolta,
+							a, () -> this.adesioneAuthorization.getRuoliUtenteSessione(a)));
+				}
+				if(eservice.size() == 1) {
+					// l'e-service va collegato a una sola API: con piu` API la risorsa resta indeterminata
+					List<ApiEntity> collegate = this.apiService.findByEstensione(PROPRIETA_ESERVICE, eservice.iterator().next(), 2);
+					if(collegate.size() == 1) {
+						registraApi(raccolta, collegate.get(0));
+					}
+				}
+				return null;
+			});
+		} catch(RuntimeException e) {
+			logger.warn("Informazioni di audit sulla risorsa [{} {}] incomplete: {}", tipo, o.getIdRisorsa(), e.getMessage());
+			logger.debug(e.getMessage(), e);
+		}
+	}
+
+	/** Registra l'API e, se la richiesta non ne ha gia` registrato uno, il suo servizio. */
+	private void registraApi(Raccolta raccolta, ApiEntity api) {
+		AuditContesto.registraApi(raccolta, api);
+		if(!raccolta.isServizioOAdesioneRegistrati() && api.getServizi() != null && !api.getServizi().isEmpty()) {
+			this.auditContesto.registraServizio(raccolta, api.getServizio(),
+					() -> this.servizioAuthorization.getRuoliUtenteSessione(api.getServizio()));
+		}
+	}
+
+	/** E-service PDND dell'operazione: dal path, dalla query o segnalati dalle risposte della PDND. */
+	@SuppressWarnings("unchecked")
+	private static Set<String> getEservicePdnd(HttpServletRequest request, Raccolta raccolta) {
+		Set<String> eservice = new LinkedHashSet<>(raccolta.getEservicePdnd());
+		Object attr = request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
+		if(attr instanceof Map<?, ?> variabili && variabili.get(PARAMETRO_ESERVICE) != null) {
+			eservice.add(((Map<String, String>) variabili).get(PARAMETRO_ESERVICE));
+		}
+		if(request.getParameter(PARAMETRO_ESERVICE) != null) {
+			eservice.add(request.getParameter(PARAMETRO_ESERVICE));
+		}
+		return eservice;
+	}
+
+	private static Optional<UUID> toUuid(String valore) {
+		try {
+			return valore != null ? Optional.of(UUID.fromString(valore)) : Optional.empty();
+		} catch(IllegalArgumentException e) {
+			return Optional.empty();
+		}
 	}
 
 	private void setUtente(AuditOperazioneEntity o) {

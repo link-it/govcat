@@ -31,6 +31,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.govway.catalogo.core.orm.entity.AdesioneEntity;
+import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
 import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.govway.catalogo.core.services.AuditOperazioneUtils;
@@ -47,7 +48,8 @@ import org.springframework.web.context.request.RequestContextHolder;
 /**
  * Informazioni di audit raccolte durante l'elaborazione di una richiesta (Issue 411) e usate da
  * {@link AuditInterceptor} per completare la riga del registro: servizio o adesione coinvolti con i
- * ruoli dell'utente, cambi di stato, valori prima/dopo, operazioni PDND invocate.
+ * ruoli dell'utente, API e nome della risorsa, cambi di stato, valori prima/dopo, operazioni ed
+ * e-service PDND.
  *
  * Lo stato e` un attributo della richiesta HTTP corrente: fuori da una richiesta tracciata (thread
  * asincroni, test che invocano direttamente i controller) i metodi non fanno nulla. Nessun metodo
@@ -58,6 +60,11 @@ public class AuditContesto {
 
 	static final String ATTRIBUTO = AuditContesto.class.getName() + ".raccolta";
 
+	/** Tipi di risorsa (primo segmento del path) di servizi, adesioni e API. */
+	static final String TIPO_SERVIZI = "servizi";
+	static final String TIPO_ADESIONI = "adesioni";
+	static final String TIPO_API = "api";
+
 	private static final Logger logger = LoggerFactory.getLogger(AuditContesto.class);
 
 	/** Informazioni raccolte per una richiesta. */
@@ -67,6 +74,13 @@ public class AuditContesto {
 		private String chiaveRisorsa;
 		private boolean risorseMultiple;
 		private String ruoliRisorsa;
+		private String idRisorsa;
+		private String descrizione;
+		private String idApi;
+		private String descrizioneApi;
+		private boolean apiMultiple;
+		private AuditOperazioneEntity adesioneConsultata;
+		private final Set<String> eservicePdnd = new LinkedHashSet<>();
 		private final List<Map<String, String>> cambiStato = new ArrayList<>();
 		private final Set<String> operazioniPdnd = new LinkedHashSet<>();
 		private final Map<String, Object> dettaglio = new LinkedHashMap<>();
@@ -78,18 +92,53 @@ public class AuditContesto {
 		String getCodiceErrore() { return this.codiceErrore; }
 		boolean isTracciamentoRichiesto() { return this.tracciamentoRichiesto; }
 		Set<String> getOperazioniPdnd() { return this.operazioniPdnd; }
+		Set<String> getEservicePdnd() { return this.eservicePdnd; }
+		boolean isServizioOAdesioneRegistrati() { return this.chiaveRisorsa != null; }
+		boolean isApiRegistrata() { return this.idApi != null; }
 
-		/** Servizio o adesione coinvolti, nulli se nessuno o se la richiesta ne coinvolge piu` d'uno. */
+		/**
+		 * Risorsa coinvolta: servizio o adesione (nulli se nessuno o se la richiesta ne coinvolge piu`
+		 * d'uno), API, adesione consultata e nome della risorsa. Il nome e` quello registrato per la
+		 * risorsa del path o, in mancanza, quello dell'API, dell'adesione o del servizio. Se il path
+		 * non indica l'identificativo della risorsa (creazione), si usa quello registrato.
+		 */
 		void applicaRisorsa(AuditOperazioneEntity operazione) {
-			if(this.chiaveRisorsa == null || this.risorseMultiple) {
-				return;
+			if(this.chiaveRisorsa != null && !this.risorseMultiple) {
+				operazione.setIdServizio(this.risorsa.getIdServizio());
+				operazione.setIdAdesione(this.risorsa.getIdAdesione());
+				operazione.setDescrizioneRisorsa(this.risorsa.getDescrizioneRisorsa());
+				operazione.setIdOrganizzazioneErogatrice(this.risorsa.getIdOrganizzazioneErogatrice());
+				operazione.setIdOrganizzazioneAderente(this.risorsa.getIdOrganizzazioneAderente());
+				operazione.setRuoliRisorsa(this.ruoliRisorsa);
 			}
-			operazione.setIdServizio(this.risorsa.getIdServizio());
-			operazione.setIdAdesione(this.risorsa.getIdAdesione());
-			operazione.setDescrizioneRisorsa(this.risorsa.getDescrizioneRisorsa());
-			operazione.setIdOrganizzazioneErogatrice(this.risorsa.getIdOrganizzazioneErogatrice());
-			operazione.setIdOrganizzazioneAderente(this.risorsa.getIdOrganizzazioneAderente());
-			operazione.setRuoliRisorsa(this.ruoliRisorsa);
+			if(this.adesioneConsultata != null && operazione.getIdAdesione() == null) {
+				operazione.setIdAdesione(this.adesioneConsultata.getIdAdesione());
+				operazione.setIdOrganizzazioneAderente(this.adesioneConsultata.getIdOrganizzazioneAderente());
+			}
+			if(this.idApi != null && !this.apiMultiple) {
+				operazione.setIdApi(this.idApi);
+				operazione.setDescrizioneRisorsa(this.descrizioneApi);
+			}
+			if(this.descrizione != null) {
+				operazione.setDescrizioneRisorsa(this.descrizione);
+			}
+			if(operazione.getIdRisorsa() == null) {
+				operazione.setIdRisorsa(getIdRisorsa(operazione));
+			}
+		}
+
+		private String getIdRisorsa(AuditOperazioneEntity operazione) {
+			if(this.idRisorsa != null) {
+				return this.idRisorsa;
+			}
+			String tipo = operazione.getTipoRisorsa();
+			if(TIPO_SERVIZI.equals(tipo)) {
+				return operazione.getIdServizio();
+			}
+			if(TIPO_ADESIONI.equals(tipo)) {
+				return operazione.getIdAdesione();
+			}
+			return TIPO_API.equals(tipo) ? operazione.getIdApi() : null;
 		}
 
 		/** Dettaglio sintetico da serializzare in JSON, vuoto se non c'e` nulla da riportare. */
@@ -130,7 +179,11 @@ public class AuditContesto {
 	 * @param ruoli calcolati solo alla prima registrazione del servizio e solo se e` gia` persistito
 	 */
 	public void registraServizio(ServizioEntity servizio, Supplier<List<Ruolo>> ruoli) {
-		registra("servizio:" + servizio.getIdServizio(), servizio.getId() != null, ruoli,
+		getRaccolta().ifPresent(r -> registraServizio(r, servizio, ruoli));
+	}
+
+	void registraServizio(Raccolta raccolta, ServizioEntity servizio, Supplier<List<Ruolo>> ruoli) {
+		registra(raccolta, "servizio:" + servizio.getIdServizio(), servizio.getId() != null, ruoli,
 				r -> AuditOperazioneUtils.setServizio(r, servizio));
 	}
 
@@ -140,29 +193,94 @@ public class AuditContesto {
 	 * @param ruoli calcolati solo alla prima registrazione dell'adesione e solo se e` gia` persistita
 	 */
 	public void registraAdesione(AdesioneEntity adesione, Supplier<List<Ruolo>> ruoli) {
-		registra("adesione:" + adesione.getIdAdesione(), adesione.getId() != null, ruoli,
+		getRaccolta().ifPresent(r -> registraAdesione(r, adesione, ruoli));
+	}
+
+	void registraAdesione(Raccolta raccolta, AdesioneEntity adesione, Supplier<List<Ruolo>> ruoli) {
+		registra(raccolta, "adesione:" + adesione.getIdAdesione(), adesione.getId() != null, ruoli,
 				r -> AuditOperazioneUtils.setAdesione(r, adesione));
 	}
 
-	private void registra(String chiave, boolean persistita, Supplier<List<Ruolo>> ruoli,
+	private static void registra(Raccolta r, String chiave, boolean persistita, Supplier<List<Ruolo>> ruoli,
 			Consumer<AuditOperazioneEntity> valorizza) {
-		getRaccolta().ifPresent(r -> {
-			if(r.chiaveRisorsa != null) {
-				// stessa risorsa registrata piu` volte nella richiesta: niente da aggiungere
-				r.risorseMultiple |= !r.chiaveRisorsa.equals(chiave);
+		if(r.chiaveRisorsa != null) {
+			// stessa risorsa registrata piu` volte nella richiesta: niente da aggiungere
+			r.risorseMultiple |= !r.chiaveRisorsa.equals(chiave);
+			return;
+		}
+		try {
+			r.chiaveRisorsa = chiave;
+			valorizza.accept(r.risorsa);
+			if(persistita) {
+				r.ruoliRisorsa = ruoli.get().stream().map(Ruolo::getValue).distinct().collect(Collectors.joining(","));
+			}
+		} catch(RuntimeException e) {
+			logger.warn("Informazioni di audit sulla risorsa [{}] incomplete: {}", chiave, e.getMessage());
+			logger.debug(e.getMessage(), e);
+		}
+	}
+
+	/**
+	 * API modificata o consultata dalla richiesta: il suo nome e versione diventano il nome della
+	 * risorsa, se non ne e` stato registrato uno con {@link #registraRisorsa(String, String)}. Il
+	 * servizio dell'API va registrato a parte, con i ruoli dell'utente.
+	 */
+	public void registraApi(ApiEntity api) {
+		getRaccolta().ifPresent(r -> registraApi(r, api));
+	}
+
+	static void registraApi(Raccolta r, ApiEntity api) {
+		try {
+			if(r.idApi != null) {
+				r.apiMultiple |= !r.idApi.equals(api.getIdApi());
 				return;
 			}
+			r.idApi = api.getIdApi();
+			r.descrizioneApi = AuditOperazioneUtils.getDescrizione(api);
+		} catch(RuntimeException e) {
+			logger.warn("Informazioni di audit sull'API incomplete: {}", e.getMessage());
+			logger.debug(e.getMessage(), e);
+		}
+	}
+
+	/**
+	 * Risorsa indicata dal path della richiesta (es. il dominio di /domini/{id_dominio}), per le
+	 * risorse diverse da servizi, adesioni e API: conta solo la prima registrazione.
+	 *
+	 * @param idRisorsa identificativo della risorsa, usato quando il path non lo indica (creazione)
+	 * @param descrizione nome della risorsa al momento dell'operazione
+	 */
+	public void registraRisorsa(String idRisorsa, String descrizione) {
+		getRaccolta().ifPresent(r -> {
+			if(r.descrizione == null && r.idRisorsa == null) {
+				r.idRisorsa = idRisorsa;
+				r.descrizione = descrizione;
+			}
+		});
+	}
+
+	/**
+	 * Adesione indicata nei filtri di una consultazione (es. monitoraggio di un servizio limitato a
+	 * un'adesione): ne riporta identificativo e organizzazione aderente senza cambiare la risorsa.
+	 */
+	public void registraAdesioneConsultata(AdesioneEntity adesione) {
+		getRaccolta().ifPresent(r -> {
 			try {
-				r.chiaveRisorsa = chiave;
-				valorizza.accept(r.risorsa);
-				if(persistita) {
-					r.ruoliRisorsa = ruoli.get().stream().map(Ruolo::getValue).distinct().collect(Collectors.joining(","));
-				}
+				AuditOperazioneEntity a = new AuditOperazioneEntity();
+				AuditOperazioneUtils.setAdesione(a, adesione);
+				r.adesioneConsultata = a;
 			} catch(RuntimeException e) {
-				logger.warn("Informazioni di audit sulla risorsa [{}] incomplete: {}", chiave, e.getMessage());
+				logger.warn("Informazioni di audit sull'adesione consultata incomplete: {}", e.getMessage());
 				logger.debug(e.getMessage(), e);
 			}
 		});
+	}
+
+	/** E-service PDND a cui si riferisce l'operazione, per risalire all'API del catalogo. */
+	public void registraEservicePdnd(String eserviceId) {
+		if(eserviceId != null) {
+			getRaccolta().ifPresent(r -> r.eservicePdnd.add(eserviceId));
+		}
 	}
 
 	/** Cambio di stato applicato a un servizio o a un'adesione. */

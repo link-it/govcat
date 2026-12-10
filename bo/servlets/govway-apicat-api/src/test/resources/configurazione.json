@@ -1,6 +1,7 @@
 {
   "generale": {
-    "pdnd_version": "v3"
+    "pdnd_version": "v3",
+    "sola_lettura": false
   },
   "amministrazione": {
     "gruppi": {

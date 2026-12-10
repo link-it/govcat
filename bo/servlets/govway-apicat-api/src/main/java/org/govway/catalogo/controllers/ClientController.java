@@ -133,6 +133,7 @@ public class ClientController implements ClientApi {
 			return this.service.runTransaction( () -> {
 
 				ClientEntity entity = this.dettaglioAssembler.toEntity(clientCreate);
+				this.auditContesto.registraRisorsa(entity.getIdClient(), entity.getNome());
 
 				if(this.service.existsByNomeSoggettoAmbiente(entity)) {
 					throw new ConflictException(ErrorCode.CLT_409, Map.of("nome", clientCreate.getNome(), "soggetto", entity.getSoggetto().getNome(), "ambiente", clientCreate.getAmbiente().toString()));
@@ -167,6 +168,7 @@ public class ClientController implements ClientApi {
 				this.logger.info("Invocazione in corso ...");     
 				ClientEntity entity = this.service.find(idClient)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.CLT_404));
+				this.auditContesto.registraRisorsa(entity.getIdClient(), entity.getNome());
 				this.authorization.authorizeDelete(entity);
 				this.logger.debug("Autorizzazione completata con successo");     
 	
@@ -229,6 +231,7 @@ public class ClientController implements ClientApi {
 
 				ClientEntity entity = this.service.find(idClient)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.CLT_404));
+				this.auditContesto.registraRisorsa(entity.getIdClient(), entity.getNome());
 
 				this.authorization.authorizeGet(entity);
 
@@ -381,6 +384,7 @@ public class ClientController implements ClientApi {
 
 				ClientEntity entity = this.service.find(idClient)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.CLT_404));
+				this.auditContesto.registraRisorsa(entity.getIdClient(), entity.getNome());
 				this.authorization.authorizeUpdate(clientUpdate, entity);
 				
 				this.logger.debug("Autorizzazione completata con successo");     
@@ -475,6 +479,7 @@ public class ClientController implements ClientApi {
 				
 				ClientEntity entity = this.service.find(idClient)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.CLT_404));
+				this.auditContesto.registraRisorsa(entity.getIdClient(), entity.getNome());
 				this.authorization.authorizeUpdate(null, entity);
 				
 				this.logger.debug("Autorizzazione completata con successo");     

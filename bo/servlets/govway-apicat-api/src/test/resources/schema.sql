@@ -500,6 +500,7 @@ create sequence seq_audit_operazioni start with 1 increment by 1;
         descrizione_risorsa varchar(1024),
         id_servizio varchar(255),
         id_adesione varchar(255),
+        id_api varchar(255),
         id_organizzazione_erogatrice varchar(255),
         id_organizzazione_aderente varchar(255),
         id_utente varchar(255),

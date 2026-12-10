@@ -33,7 +33,6 @@ import java.util.UUID;
 import org.govway.catalogo.core.orm.entity.AmbienteEnum;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.InternalException;
-import org.govway.catalogo.pdnd.controllers.FinalitaRifiutataException;
 import org.govway.catalogo.pdnd.controllers.IPDNDClient;
 import org.govway.catalogo.pdnd.controllers.PDNDClientFactory;
 import org.govway.catalogo.services.RateLimitingFinalitaService.FinalitaAdesione;
@@ -88,11 +87,11 @@ class RateLimitingFinalitaServiceTest {
 
 	@Test
 	void laFinalitaRifiutataHaUnMotivoDedicatoEFinisceInCache() {
-		when(this.pdnd.getPurpose(PURPOSE_ID)).thenThrow(new FinalitaRifiutataException(PURPOSE_ID, "Finalita` rifiutata", "REJECTED"));
+		simula(PurposeState.REJECTED, 2000);
 
 		FinalitaPdnd finalita = leggi();
 		assertEquals(RateLimitingFinalitaErroreEnum.RIFIUTATA, finalita.errore());
-		assertEquals("Finalita` rifiutata", finalita.titolo());
+		assertEquals("Finalita`", finalita.titolo());
 		assertEquals("REJECTED", finalita.stato());
 		assertNull(finalita.quota());
 

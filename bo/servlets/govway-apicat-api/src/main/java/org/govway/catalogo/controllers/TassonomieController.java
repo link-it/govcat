@@ -32,6 +32,7 @@ import org.govway.catalogo.assembler.CategoriaServizioItemAssembler;
 import org.govway.catalogo.assembler.ServizioItemAssembler;
 import org.govway.catalogo.assembler.TassonomiaDettaglioAssembler;
 import org.govway.catalogo.assembler.TassonomiaItemAssembler;
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.core.dao.specifications.CategoriaSpecification;
 import org.govway.catalogo.core.dao.specifications.ServizioSpecification;
 import org.govway.catalogo.core.dao.specifications.TassonomiaSpecification;
@@ -106,6 +107,9 @@ public class TassonomieController implements TassonomieApi {
 	@Autowired
 	private CategoriaDettaglioAssembler categoriaDettaglioAssembler;
 
+	@Autowired
+	private AuditContesto auditContesto;
+
 	@Override
 	public ResponseEntity<Tassonomia> createTassonomia(TassonomiaCreate tassonomiaCreate) {
 		try {
@@ -116,6 +120,7 @@ public class TassonomieController implements TassonomieApi {
 			return this.service.runTransaction( () -> {
 
 				TassonomiaEntity entity = this.dettaglioAssembler.toEntity(tassonomiaCreate);
+				this.auditContesto.registraRisorsa(entity.getIdTassonomia(), entity.getNome());
 
 				if(this.service.existsByNome(entity.getNome())) {
 					throw new ConflictException(ErrorCode.TAX_409, Map.of("nome", entity.getNome()));
@@ -154,6 +159,7 @@ public class TassonomieController implements TassonomieApi {
 
 
 				CategoriaEntity entity = this.categoriaDettaglioAssembler.toEntity(categoriaCreate, tassonomia);
+				this.auditContesto.registraRisorsa(tassonomia.getIdTassonomia(), tassonomia.getNome() + " - " + entity.getNome());
 
 				if(this.service.existsCategoriaByNome(idTassonomia, entity.getNome())) {
 					throw new ConflictException(ErrorCode.CAT_409, Map.of("nome", entity.getNome(), "tassonomia", tassonomia.getNome()));
@@ -190,6 +196,7 @@ public class TassonomieController implements TassonomieApi {
 
 				CategoriaEntity entity = this.service.findCategoria(idCategoria)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.CAT_404, Map.of("idCategoria", idCategoria.toString())));
+				this.auditContesto.registraRisorsa(entity.getTassonomia().getIdTassonomia(), entity.getTassonomia().getNome() + " - " + entity.getNome());
 
 				if(!entity.getTassonomia().getIdTassonomia().equals(idTassonomia.toString())) {
 					throw new NotFoundException(ErrorCode.CAT_404, Map.of("idCategoria", idCategoria.toString()));
@@ -234,6 +241,7 @@ public class TassonomieController implements TassonomieApi {
 
 				TassonomiaEntity entity = this.service.find(idTassonomia)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.TAX_404, Map.of("idTassonomia", idTassonomia.toString())));
+				this.auditContesto.registraRisorsa(entity.getIdTassonomia(), entity.getNome());
 
 				if(!entity.getCategorie().isEmpty()) {
 					throw new BadRequestException(ErrorCode.TAX_400_HAS_CATEGORIES, Map.of("nome", entity.getNome()));
@@ -420,6 +428,7 @@ public class TassonomieController implements TassonomieApi {
 
 				CategoriaEntity entity = this.service.findCategoria(idCategoria)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.CAT_404, Map.of("idCategoria", idCategoria.toString())));
+				this.auditContesto.registraRisorsa(entity.getTassonomia().getIdTassonomia(), entity.getTassonomia().getNome() + " - " + entity.getNome());
 
 
 				if(!entity.getTassonomia().getIdTassonomia().equals(idTassonomia.toString())) {
@@ -459,6 +468,7 @@ public class TassonomieController implements TassonomieApi {
 
 				TassonomiaEntity entity = this.service.find(idTassonomia)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.TAX_404, Map.of("idTassonomia", idTassonomia.toString())));
+				this.auditContesto.registraRisorsa(entity.getIdTassonomia(), entity.getNome());
 
 				entity = this.dettaglioAssembler.toEntity(tassonomiaUpdate, entity);
 

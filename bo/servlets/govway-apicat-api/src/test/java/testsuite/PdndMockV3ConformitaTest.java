@@ -38,6 +38,7 @@ import org.govway.catalogo.pdnd.controllers.PDNDClientV3;
 import org.govway.catalogo.pdnd.controllers.PDNDMockServerV3;
 import org.govway.catalogo.servlets.pdnd.v3.client.api.GatewayApi;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.AgreementRejection;
+import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Document;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -117,6 +118,7 @@ public class PdndMockV3ConformitaTest {
         risposte.add(server.approveAgreement(ID));
         risposte.add(server.approvePurpose(ID));
         risposte.add(server.rejectAgreement(ID, rifiuto()));
+        risposte.add(server.rejectPurpose(ID, rifiutoFinalita()));
         risposte.add(server.suspendAgreement(ID));
         risposte.add(server.unsuspendAgreement(ID));
         risposte.add(server.suspendPurpose(ID));
@@ -184,6 +186,12 @@ public class PdndMockV3ConformitaTest {
     }
 
     /** Motivazione del rifiuto conforme al contratto: almeno venti caratteri. */
+    private PurposeRejection rifiutoFinalita() {
+        PurposeRejection rifiuto = new PurposeRejection();
+        rifiuto.setRejectionReason("Il carico richiesto non e' sostenibile");
+        return rifiuto;
+    }
+
     private AgreementRejection rifiuto() {
         AgreementRejection rifiuto = new AgreementRejection();
         rifiuto.setReason("La richiesta non riporta la finalita' del trattamento dei dati");

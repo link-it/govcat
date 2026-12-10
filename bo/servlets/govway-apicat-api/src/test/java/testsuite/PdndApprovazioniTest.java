@@ -48,6 +48,7 @@ import org.govway.catalogo.servlets.pdnd.model.AmbienteEnum;
 import org.govway.catalogo.servlets.pdnd.model.Attribute;
 import org.govway.catalogo.servlets.pdnd.model.AttributeSeed;
 import org.govway.catalogo.servlets.pdnd.model.Purpose;
+import org.govway.catalogo.servlets.pdnd.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.model.PurposeState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -213,6 +214,36 @@ public class PdndApprovazioniTest {
     }
 
     @Test
+    public void rejectPurposeSenzaRuoloPdndNonConsentito() {
+        PurposeRejection rifiuto = rifiutoFinalita();
+
+        NotAuthorizedException ex = assertThrows(NotAuthorizedException.class,
+                () -> this.controller.rejectPurpose(AmbienteEnum.COLLAUDO, PURPOSE_ID, rifiuto));
+
+        assertEquals("AUT.403.RUOLO.PDND", ex.getMessage());
+        verify(this.client, never()).rejectPurpose(PURPOSE_ID, rifiuto);
+    }
+
+    @Test
+    public void rejectPurposeConRuoloPdndAdmin() {
+        autenticaUtenteConRuoloPdndAdmin("pdnd.admin.reject.purpose");
+
+        PurposeRejection rifiuto = rifiutoFinalita();
+
+        Purpose rifiutata = new Purpose();
+        rifiutata.setId(PURPOSE_ID);
+        rifiutata.setState(PurposeState.REJECTED);
+        rifiutata.setRejectionReason(rifiuto.getRejectionReason());
+        when(this.client.rejectPurpose(PURPOSE_ID, rifiuto)).thenReturn(ResponseEntity.ok(rifiutata));
+
+        ResponseEntity<Purpose> response = this.controller.rejectPurpose(AmbienteEnum.PRODUZIONE, PURPOSE_ID, rifiuto);
+
+        assertEquals(PurposeState.REJECTED, response.getBody().getState());
+        assertEquals(rifiuto.getRejectionReason(), response.getBody().getRejectionReason());
+        verify(this.client).rejectPurpose(PURPOSE_ID, rifiuto);
+    }
+
+    @Test
     public void sospensioniSenzaRuoloPdndNonConsentite() {
         assertEquals("AUT.403.RUOLO.PDND", assertThrows(NotAuthorizedException.class,
                 () -> this.controller.suspendAgreement(AmbienteEnum.COLLAUDO, AGREEMENT_ID)).getMessage());
@@ -286,9 +317,12 @@ public class PdndApprovazioniTest {
         when(this.clientFactory.isVersioneV1()).thenReturn(true);
 
         AgreementRejection rifiuto = rifiuto();
+        PurposeRejection rifiutoFinalita = rifiutoFinalita();
 
         assertEquals("SYS.501", assertThrows(NotImplementedException.class,
                 () -> this.controller.rejectAgreement(AmbienteEnum.COLLAUDO, AGREEMENT_ID, rifiuto)).getMessage());
+        assertEquals("SYS.501", assertThrows(NotImplementedException.class,
+                () -> this.controller.rejectPurpose(AmbienteEnum.COLLAUDO, PURPOSE_ID, rifiutoFinalita)).getMessage());
         assertEquals("SYS.501", assertThrows(NotImplementedException.class,
                 () -> this.controller.suspendAgreement(AmbienteEnum.COLLAUDO, AGREEMENT_ID)).getMessage());
         assertEquals("SYS.501", assertThrows(NotImplementedException.class,
@@ -299,10 +333,18 @@ public class PdndApprovazioniTest {
                 () -> this.controller.unsuspendPurpose(AmbienteEnum.COLLAUDO, PURPOSE_ID)).getMessage());
 
         verify(this.client, never()).rejectAgreement(AGREEMENT_ID, rifiuto);
+        verify(this.client, never()).rejectPurpose(PURPOSE_ID, rifiutoFinalita);
         verify(this.client, never()).suspendAgreement(AGREEMENT_ID);
         verify(this.client, never()).unsuspendAgreement(AGREEMENT_ID);
         verify(this.client, never()).suspendPurpose(PURPOSE_ID);
         verify(this.client, never()).unsuspendPurpose(PURPOSE_ID);
+    }
+
+    /** Motivazione del rifiuto della finalita' conforme al contratto: da dieci a 250 caratteri. */
+    private PurposeRejection rifiutoFinalita() {
+        PurposeRejection rifiuto = new PurposeRejection();
+        rifiuto.setRejectionReason("Il carico richiesto non e' sostenibile");
+        return rifiuto;
     }
 
     /** Motivazione del rifiuto conforme al contratto: almeno venti caratteri. */

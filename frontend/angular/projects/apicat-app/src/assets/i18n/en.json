@@ -2043,6 +2043,9 @@
 						"RUOLO": {
 							"PDND": "You do not have the required PDND administrator role for this operation"
 						},
+						"SOLA": {
+							"LETTURA": "The catalogue is in read-only mode: the operation is allowed to the manager only"
+						},
 						"AMM": {
 							"ORG": {
 								"INVALID": {
@@ -3571,6 +3574,16 @@
 						"Title": "Approve purpose",
 						"Description": "The purpose is activated with the expected load requested by the subscriber.",
 						"Confirm": "Approve"
+					},
+					"reject": {
+						"Title": "Reject increase",
+						"Description": "The increase request is rejected: the purpose keeps its current expected load.",
+						"Confirm": "Reject"
+					},
+					"rejectFirst": {
+						"Title": "Reject purpose",
+						"Description": "The purpose is rejected: to use the e-service the subscriber will have to submit a new one.",
+						"Confirm": "Reject"
 					}
 				}
 			},
@@ -3596,7 +3609,9 @@
 					"suspend": "Purpose «{{name}}» suspended.",
 					"unsuspend": "Purpose «{{name}}» reactivated.",
 					"StillSuspended": "The producer suspension was revoked, but the purpose is still suspended (suspended by: {{who}}).",
-					"approveFirst": "Purpose «{{name}}» approved."
+					"approveFirst": "Purpose «{{name}}» approved.",
+					"reject": "Increase of purpose «{{name}}» rejected.",
+					"rejectFirst": "Purpose «{{name}}» rejected."
 				}
 			},
 			"FirstApprovalRequest": "First approval pending"

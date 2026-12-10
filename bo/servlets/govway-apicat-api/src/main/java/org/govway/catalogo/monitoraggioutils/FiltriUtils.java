@@ -32,6 +32,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.core.business.utils.ProfiloGovwayResolver;
 import org.govway.catalogo.core.dao.specifications.ApiSpecification;
 import org.govway.catalogo.core.orm.entity.AdesioneEntity;
@@ -82,6 +83,9 @@ public class FiltriUtils {
 
 	@Autowired
 	private ProfiloGovwayService profiloGovwayService;
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	/**
 	 * Profilo di interoperabilità GovWay con cui interrogare il monitoraggio (transazioni e statistiche).
@@ -272,6 +276,7 @@ public class FiltriUtils {
 				if(getApiConfig(api, ambiente) == null) {
 					throw new BadRequestException(ErrorCode.MON_400_API_AMBIENTE, Map.of("nomeApi", api.getNome(), "versioneApi", String.valueOf(api.getVersione()), "ambiente", ambiente.getValue()));
 				}
+				this.auditContesto.registraApi(api);
 
 			}
 
@@ -279,6 +284,7 @@ public class FiltriUtils {
 			if(idAdesione != null) {
 				adesione = this.adesioneService.findByIdAdesione(idAdesione.toString())
 					.orElseThrow(() -> new NotFoundException(ErrorCode.ADE_404, Map.of("idAdesione", idAdesione.toString())));
+				this.auditContesto.registraAdesioneConsultata(adesione);
 			}
 	
 			List<IdApi> apiLst = getIdApi(servizio, api, adesione, idAdesione, ambiente);

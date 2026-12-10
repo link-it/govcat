@@ -103,4 +103,104 @@ public class OpenapiUtilsTest {
             assertEquals("Impossibile recuperare le informazioni sulle azioni/risorse dal descrittore fornito", ex.getMessage());
         }
     }
+
+    private static String openapiConRequestBody(String requestBody, String components) {
+        return "openapi: 3.0.3\n" +
+            "info:\n" +
+            "  title: t\n" +
+            "  version: '1'\n" +
+            "paths:\n" +
+            "  /notifica:\n" +
+            "    post:\n" +
+            "      requestBody:\n" +
+            requestBody +
+            "      responses:\n" +
+            "        '200':\n" +
+            "          description: ok\n" +
+            components;
+    }
+
+    private static final String REQUEST_BODY_NOTIFICA =
+        "components:\n" +
+        "  requestBodies:\n" +
+        "    Notifica:\n" +
+        "      required: true\n" +
+        "      content:\n" +
+        "        application/json:\n" +
+        "          schema:\n" +
+        "            type: object\n" +
+        "        application/xml: {}\n";
+
+    private static ResourceInfo unicaRisorsa(String openapi) throws Exception {
+        List<ResourceInfo> result = OpenapiUtils.getProtocolInfoFromOpenapi(openapi.getBytes());
+        assertEquals(1, result.size());
+        assertEquals("POST", result.get(0).getOp());
+        assertEquals("/notifica", result.get(0).getPath());
+        return result.get(0);
+    }
+
+    @Test
+    void testGetProtocolInfoFromOpenapi_requestBodyRef_risolto() throws Exception {
+        String openapi = openapiConRequestBody("        $ref: '#/components/requestBodies/Notifica'\n", REQUEST_BODY_NOTIFICA);
+
+        assertEquals(List.of("application/json", "application/xml"), unicaRisorsa(openapi).getContentTypes());
+    }
+
+    @Test
+    void testGetProtocolInfoFromOpenapi_requestBodyRef_catena() throws Exception {
+        String components = REQUEST_BODY_NOTIFICA +
+            "    Alias:\n" +
+            "      $ref: '#/components/requestBodies/Notifica'\n";
+        String openapi = openapiConRequestBody("        $ref: '#/components/requestBodies/Alias'\n", components);
+
+        assertEquals(List.of("application/json", "application/xml"), unicaRisorsa(openapi).getContentTypes());
+    }
+
+    @Test
+    void testGetProtocolInfoFromOpenapi_requestBodyRef_nonTrovato() throws Exception {
+        String openapi = openapiConRequestBody("        $ref: '#/components/requestBodies/Inesistente'\n", REQUEST_BODY_NOTIFICA);
+
+        assertEquals(List.of(), unicaRisorsa(openapi).getContentTypes());
+    }
+
+    @Test
+    void testGetProtocolInfoFromOpenapi_requestBodyRef_senzaComponents() throws Exception {
+        String openapi = openapiConRequestBody("        $ref: '#/components/requestBodies/Notifica'\n", "");
+
+        assertEquals(List.of(), unicaRisorsa(openapi).getContentTypes());
+    }
+
+    @Test
+    void testGetProtocolInfoFromOpenapi_requestBodyRef_esternoNonRisolto() throws Exception {
+        String openapi = openapiConRequestBody("        $ref: 'http://localhost:1/comuni.yaml#/components/requestBodies/Notifica'\n", REQUEST_BODY_NOTIFICA);
+
+        assertEquals(List.of(), unicaRisorsa(openapi).getContentTypes());
+    }
+
+    @Test
+    void testGetProtocolInfoFromOpenapi_requestBodyRef_circolare() throws Exception {
+        String components =
+            "components:\n" +
+            "  requestBodies:\n" +
+            "    A:\n" +
+            "      $ref: '#/components/requestBodies/B'\n" +
+            "    B:\n" +
+            "      $ref: '#/components/requestBodies/A'\n";
+        String openapi = openapiConRequestBody("        $ref: '#/components/requestBodies/A'\n", components);
+
+        assertEquals(List.of(), unicaRisorsa(openapi).getContentTypes());
+    }
+
+    @Test
+    void testGetProtocolInfoFromOpenapi_errore_conservaCausa() {
+        try (MockedStatic<YamltoJsonUtils> mocked = mockStatic(YamltoJsonUtils.class)) {
+            RuntimeException causa = new RuntimeException("Parsing failed");
+            mocked.when(() -> YamltoJsonUtils.convertYamlToJson(any())).thenThrow(causa);
+
+            Exception ex = assertThrows(Exception.class,
+                () -> OpenapiUtils.getProtocolInfoFromOpenapi("bad".getBytes()));
+
+            assertSame(causa, ex.getCause());
+        }
+    }
 }

@@ -1,3 +1,31 @@
+2026-12-10  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 477: nuova modalità sola lettura, attivabile con il flag generale.sola_lettura di
+	  configurazione.json (default false). Con il flag a true gli utenti diversi dal gestore
+	  consultano servizi e adesioni con le regole di visibilità di sempre, ma ogni operazione di
+	  scrittura (creazione, modifica, cancellazione, cambio di stato, scritture verso la PDND) è
+	  rifiutata con 403 AUT.403.SOLA.LETTURA. Restano disponibili le operazioni di consultazione
+	  esposte in POST (monitoraggio, analisi delle specifiche, token OIDC) e le operazioni
+	  personali: profilo, cambio email, richiesta di associazione a un'organizzazione, notifiche
+	  segnate come lette, registrazione dei nuovi utenti e le proprie impostazioni.
+	Issue 504: l'analisi delle risorse di una specifica OpenAPI 3 (POST /tools/lista-risorse-api)
+	  falliva con DOC.500 se un'operazione definiva il requestBody come riferimento ai components
+	  ($ref a #/components/requestBodies/...). I riferimenti interni vengono ora risolti, anche in
+	  catena; un riferimento non risolvibile o esterno (URL o file, mai scaricato dal server) non
+	  blocca più l'analisi: l'operazione è elencata senza content type. In caso di errore il log
+	  riporta la causa originale.
+	Issue 505: nuova operazione POST /pdnd/v1/{ambiente}/purposes/{purposeId}/reject per rifiutare
+	  la versione di una finalità in attesa di approvazione (prima attivazione o aumento delle
+	  chiamate giornaliere), con motivazione obbligatoria da 10 a 250 caratteri notificata al
+	  fruitore. Come le altre operazioni sul ciclo di vita è riservata al ruolo PDND amministratore
+	  (403 AUT.403.RUOLO.PDND) e disponibile solo con l'API PDND v3 (501 SYS.501 con la v1); invoca
+	  l'operazione rejectPurpose esposta da PagoPA sul gateway m2m v3. Il modello Purpose dell'API
+	  PDND esposta prevede ora lo stato REJECTED e il motivo del rifiuto (rejectionReason): la
+	  finalità con la sola versione rifiutata è restituita dalla lettura e dall'elenco delle
+	  finalità dell'accordo, mentre prima la lettura rispondeva 500 INT.500.PDND e l'elenco la
+	  ometteva. Invariato l'esito della verifica delle finalità nel rate limiting (RIFIUTATA).
+
 2026-12-09  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]
@@ -109,15 +137,22 @@
 	  verifiche check_only. Ogni riga riporta utente, ruolo globale e PDND, organizzazione di sessione
 	  con il ruolo, ruoli dell'utente sul servizio o sull'adesione coinvolti, modalità di autenticazione
 	  e riferimenti del token OIDC (issuer, subject, jti, client; il token non viene salvato),
-	  operazione, risorsa, ambiente, esito con codice d'errore e un dettaglio sintetico (stato
-	  precedente e nuovo nei cambi di stato, quote di rate limiting prima e dopo, operazioni PDND
-	  invocate; per gli errori i dati della risposta che alimentano i placeholder del messaggio
-	  tradotto, i campi non validi e l'identificativo degli errori interni scritto nel log). Le righe non hanno chiavi esterne e restano dopo la cancellazione delle entità; un
-	  errore del registro finisce nel log e non fa fallire l'operazione.
+	  operazione, risorsa con il suo nome al momento dell'operazione (letto prima delle
+	  cancellazioni; nelle creazioni anche l'identificativo della risorsa creata), servizio, adesione
+	  e API coinvolti, ambiente, esito con codice d'errore e un dettaglio sintetico (stato precedente
+	  e nuovo nei cambi di stato, quote di rate limiting prima e dopo, operazioni PDND invocate; per
+	  gli errori i dati della risposta che alimentano i placeholder del messaggio tradotto, i campi
+	  non validi e l'identificativo degli errori interni scritto nel log). Le operazioni sugli
+	  elementi di servizi, adesioni e API (allegati, messaggi, gruppi, ...) riportano la risorsa del
+	  path; quelle PDND l'API del catalogo collegata all'e-service (proprietà
+	  identificativo_eservice_pdnd), quelle di monitoraggio l'API e l'adesione dei filtri. Le righe non
+	  hanno chiavi esterne e restano dopo la cancellazione delle entità; un errore del registro
+	  finisce nel log e non fa fallire l'operazione.
 	Issue 411: nuova API GET /audit con filtri (date, utente, origine, ambito, tipo di operazione,
-	  operazione, risorsa, servizio, adesione, organizzazione, esito, ambiente) e visibilità per ruolo:
-	  gestore e coordinatore vedono tutto, l'amministratore di organizzazione le operazioni nel
-	  contesto della sua organizzazione o sui suoi servizi e adesioni, gli altri utenti le proprie.
+	  operazione, risorsa, servizio, adesione, API, organizzazione, esito, ambiente) e visibilità per
+	  ruolo: gestore e coordinatore vedono tutto, l'amministratore di organizzazione le operazioni nel
+	  contesto della sua organizzazione o sui suoi servizi e adesioni, gli altri utenti le proprie. I
+	  ruoli sono restituiti con i valori degli enum dell'API (gestore, admin, operatore_api, ...).
 	Issue 411: il batch registra ogni tentativo di configurazione con origine batch e l'utente per
 	  conto del quale opera; lo storico stati e le comunicazioni delle adesioni espongono il nuovo
 	  campo origine (utente/batch) dei cambi di stato. Pulizia del registro configurabile

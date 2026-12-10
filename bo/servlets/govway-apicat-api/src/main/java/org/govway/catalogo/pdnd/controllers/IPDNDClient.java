@@ -39,6 +39,7 @@ import org.govway.catalogo.servlets.pdnd.model.JWK;
 import org.govway.catalogo.servlets.pdnd.model.Organization;
 import org.govway.catalogo.servlets.pdnd.model.Problem;
 import org.govway.catalogo.servlets.pdnd.model.Purpose;
+import org.govway.catalogo.servlets.pdnd.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.model.Purposes;
 import org.govway.catalogo.servlets.pdnd.model.Subscribers;
 import org.springframework.core.io.Resource;
@@ -90,6 +91,14 @@ public interface IPDNDClient {
 	 * Operazione di scrittura: approva la finalita' in stato WAITING_FOR_APPROVAL.
 	 */
 	ResponseEntity<Purpose> approvePurpose(UUID purposeId);
+
+	/**
+	 * Operazione di scrittura: rifiuta l'ultima versione della finalita' in stato
+	 * WAITING_FOR_APPROVAL (prima attivazione o aumento delle chiamate giornaliere), indicando
+	 * al fruitore la motivazione del rifiuto. Senza altre versioni la finalita' passa in stato
+	 * REJECTED, altrimenti mantiene lo stato della versione corrente.
+	 */
+	ResponseEntity<Purpose> rejectPurpose(UUID purposeId, PurposeRejection purposeRejection);
 
 	/**
 	 * Operazione di scrittura: sospende la finalita'.

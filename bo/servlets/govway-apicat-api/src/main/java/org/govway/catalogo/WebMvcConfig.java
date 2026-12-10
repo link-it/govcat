@@ -56,6 +56,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
     private ReadOnlyModeInterceptor readOnlyModeInterceptor;
 
     @Autowired
+    private SolaLetturaInterceptor solaLetturaInterceptor;
+
+    @Autowired
     private OrganizationContextInterceptor organizationContextInterceptor;
 
     @Value("${email.notifiche.messages.path:/var/govcat/conf}")
@@ -69,6 +72,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .addPathPatterns("/**");
         // Registra l'interceptor per la modalità readonly su tutti i path
         registry.addInterceptor(readOnlyModeInterceptor)
+                .addPathPatterns("/**");
+        // Modalita` sola lettura (Issue 477): dopo l'audit, cosi` le richieste rifiutate sono tracciate
+        registry.addInterceptor(solaLetturaInterceptor)
                 .addPathPatterns("/**");
         // Registra l'interceptor per il contesto organizzazione su tutti i path
         registry.addInterceptor(organizationContextInterceptor)

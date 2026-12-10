@@ -105,7 +105,6 @@ import org.govway.catalogo.servlets.model.RateLimitingAdesioneFinalita;
 import org.govway.catalogo.servlets.model.RateLimitingFinalitaErroreEnum;
 import org.govway.catalogo.servlets.model.RateLimitingFinalitaEsitoEnum;
 import org.govway.catalogo.exception.ClientApiException;
-import org.govway.catalogo.pdnd.controllers.FinalitaRifiutataException;
 import org.govway.catalogo.pdnd.controllers.IPDNDClient;
 import org.govway.catalogo.servlets.pdnd.model.PurposeState;
 import org.govway.catalogo.services.RateLimitingFinalitaService;
@@ -8051,8 +8050,8 @@ public class AdesioniTest {
             assertFalse(finalita.getFinalita().isSuperata());
 
             // Issue 486: rifiutata sulla PDND, distinta dalla PDND non raggiungibile
-            doThrow(new FinalitaRifiutataException(UUID.fromString(FINALITA), "Finalita` rifiutata", "REJECTED"))
-                .when(pdnd).getPurpose(UUID.fromString(FINALITA));
+            // (Issue 505: la finalita` rifiutata e` esposta con lo stato REJECTED)
+            FinalitaPdndTestUtils.simulaFinalita(pdnd, FINALITA, "Finalita` rifiutata", PurposeState.REJECTED, 10, null);
             finalita = verificaFinalita(idAdesione);
             assertEquals(RateLimitingFinalitaEsitoEnum.NON_VERIFICABILE, finalita.getEsito());
             assertEquals(RateLimitingFinalitaErroreEnum.RIFIUTATA, finalita.getFinalita().getErrore());

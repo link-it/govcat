@@ -39,6 +39,7 @@ import org.govway.catalogo.assembler.ApiDettaglioAssembler;
 import org.govway.catalogo.assembler.ApiEngineAssembler;
 import org.govway.catalogo.assembler.ApiItemAssembler;
 import org.govway.catalogo.assembler.ServizioDettaglioAssembler;
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.CoreAuthorization;
 import org.govway.catalogo.authorization.ServizioAuthorization;
 import org.govway.catalogo.core.business.utils.EServiceBuilder;
@@ -135,6 +136,9 @@ public class APIController implements ApiApi {
 
 	@Autowired
 	private ServizioAuthorization servizioAuthorization;   
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	@Autowired
 	private Configurazione configurazione;
@@ -248,6 +252,7 @@ public class APIController implements ApiApi {
 
 				this.logger.info("Invocazione in corso ...");     
 				ApiEntity entity = this.dettaglioAssembler.toEntity(apiCreate);
+				this.auditContesto.registraApi(entity);
 				ServizioEntity servizio = entity.getServizio();
 				this.servizioAuthorization.authorizeModificaProprietaCustomApi(apiCreate.getProprietaCustom(), servizio);
 				this.rateLimitingService.authorizeModifica(entity, QuoteApi.VUOTE);
@@ -286,6 +291,8 @@ public class APIController implements ApiApi {
 			return this.service.runTransaction( () -> {
 
 				ApiEntity entity = findApi(idApi);
+				// registro di audit: a cancellazione avvenuta l'API non e` piu` leggibile
+				this.auditContesto.registraApi(entity);
 
 				if(!entity.getErogazioni().isEmpty()) {
 					throw new BadRequestException(ErrorCode.API_400_HAS_EROGATIONS, java.util.Map.of("nome", entity.getNome(), "versione", entity.getVersione().toString(), "count", String.valueOf(entity.getErogazioni().size())));

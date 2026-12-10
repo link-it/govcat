@@ -53,6 +53,7 @@ import org.govway.catalogo.assembler.ServizioItemAssembler;
 import org.govway.catalogo.assembler.SoggettoItemAssembler;
 import org.govway.catalogo.assembler.StoricoStatiAssembler;
 import org.govway.catalogo.assembler.UtenteItemAssembler;
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.AbstractServizioAuthorization;
 import org.govway.catalogo.authorization.CoreAuthorization;
 import org.govway.catalogo.authorization.PackageAuthorization;
@@ -276,6 +277,9 @@ public class ServiziController implements ServiziApi {
 
 	@Autowired
 	private ServizioAuthorization servizioAuthorization;   
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	@Autowired
 	private PackageAuthorization packageAuthorization;   
@@ -2414,6 +2418,8 @@ public class ServiziController implements ServiziApi {
 				this.logger.info("Invocazione in corso ...");
 				ServizioEntity entity = this.findOne(idServizio);
 
+				// registro di audit: a cancellazione avvenuta il servizio non e` piu` leggibile
+				this.auditContesto.registraServizio(entity, () -> this.getServizioAuthorization(entity).getRuoliUtenteSessione(entity));
 				this.getServizioAuthorization(entity).authorizeDelete(entity);
 				this.logger.debug("Autorizzazione completata con successo");
 				Optional<MotivoNonEliminabile> motivo = service.getMotivoNonEliminabile(entity);

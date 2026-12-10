@@ -54,6 +54,7 @@ import org.govway.catalogo.servlets.pdnd.model.Organization;
 import org.govway.catalogo.servlets.pdnd.model.Problem;
 import org.govway.catalogo.servlets.pdnd.model.ProblemError;
 import org.govway.catalogo.servlets.pdnd.model.Purpose;
+import org.govway.catalogo.servlets.pdnd.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.model.Purposes;
 import org.govway.catalogo.servlets.pdnd.model.Subscribers;
 import org.govway.catalogo.servlets.pdnd.server.api.CatalogApi;
@@ -230,6 +231,19 @@ public class PDNDController implements CatalogApi, ConfigurazioneApi, org.govway
 		this.coreAuthorization.requireRuoloPdndAdmin();
 
 		return this.getClient(ambiente).approvePurpose(purposeId);
+	}
+
+	/**
+	 * Operazione di scrittura verso la PDND: supportata unicamente dall'API PDND v3 e
+	 * consentita ai soli utenti con ruolo PDND amministratore.
+	 */
+	@Override
+	public ResponseEntity<Purpose> rejectPurpose(AmbienteEnum ambiente, UUID purposeId,
+			PurposeRejection purposeRejection) {
+		checkVersionePdnd("rejectPurpose");
+		this.coreAuthorization.requireRuoloPdndAdmin();
+
+		return this.getClient(ambiente).rejectPurpose(purposeId, purposeRejection);
 	}
 
 	/**

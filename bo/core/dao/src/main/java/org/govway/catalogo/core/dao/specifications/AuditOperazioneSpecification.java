@@ -61,6 +61,7 @@ public class AuditOperazioneSpecification implements Specification<AuditOperazio
 	private Optional<String> idRisorsa = Optional.empty();
 	private Optional<String> idServizio = Optional.empty();
 	private Optional<String> idAdesione = Optional.empty();
+	private Optional<String> idApi = Optional.empty();
 	private Optional<String> idOrganizzazione = Optional.empty();
 	private Optional<ESITO> esito = Optional.empty();
 	private Optional<String> ambiente = Optional.empty();
@@ -84,6 +85,7 @@ public class AuditOperazioneSpecification implements Specification<AuditOperazio
 		idRisorsa.ifPresent(v -> predLst.add(cb.equal(root.get(AuditOperazioneEntity_.idRisorsa), v)));
 		idServizio.ifPresent(v -> predLst.add(cb.equal(root.get(AuditOperazioneEntity_.idServizio), v)));
 		idAdesione.ifPresent(v -> predLst.add(cb.equal(root.get(AuditOperazioneEntity_.idAdesione), v)));
+		idApi.ifPresent(v -> predLst.add(cb.equal(root.get(AuditOperazioneEntity_.idApi), v)));
 		idOrganizzazione.ifPresent(v -> predLst.add(perOrganizzazione(root, cb, v)));
 		esito.ifPresent(v -> predLst.add(cb.equal(root.get(AuditOperazioneEntity_.esito), v)));
 		ambiente.ifPresent(v -> predLst.add(cb.equal(root.get(AuditOperazioneEntity_.ambiente), v)));
@@ -203,6 +205,14 @@ public class AuditOperazioneSpecification implements Specification<AuditOperazio
 
 	public void setIdAdesione(Optional<String> idAdesione) {
 		this.idAdesione = idAdesione;
+	}
+
+	public Optional<String> getIdApi() {
+		return idApi;
+	}
+
+	public void setIdApi(Optional<String> idApi) {
+		this.idApi = idApi;
 	}
 
 	public Optional<String> getIdOrganizzazione() {

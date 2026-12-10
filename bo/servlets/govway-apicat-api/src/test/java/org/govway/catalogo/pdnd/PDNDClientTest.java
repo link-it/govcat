@@ -28,6 +28,7 @@ import java.util.UUID;
 import org.govway.catalogo.exception.NotImplementedException;
 import org.govway.catalogo.pdnd.controllers.PDNDClient;
 import org.govway.catalogo.servlets.pdnd.model.AgreementRejection;
+import org.govway.catalogo.servlets.pdnd.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.client.api.GatewayApi;
 import org.govway.catalogo.servlets.pdnd.client.api.HealthApi;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,11 @@ class PDNDClientTest {
 				() -> client.suspendPurpose(ID)).getMessage());
 		assertEquals("SYS.501", assertThrows(NotImplementedException.class,
 				() -> client.unsuspendPurpose(ID)).getMessage());
+
+		PurposeRejection rifiutoFinalita = new PurposeRejection();
+		rifiutoFinalita.setRejectionReason("Il carico richiesto non e' sostenibile");
+		assertEquals("SYS.501", assertThrows(NotImplementedException.class,
+				() -> client.rejectPurpose(ID, rifiutoFinalita)).getMessage());
 	}
 
 	@Test
