@@ -14,6 +14,16 @@
 	  catena; un riferimento non risolvibile o esterno (URL o file, mai scaricato dal server) non
 	  blocca più l'analisi: l'operazione è elencata senza content type. In caso di errore il log
 	  riporta la causa originale.
+	Issue 505: nuova operazione POST /pdnd/v1/{ambiente}/purposes/{purposeId}/reject per rifiutare
+	  la versione di una finalità in attesa di approvazione (prima attivazione o aumento delle
+	  chiamate giornaliere), con motivazione obbligatoria da 10 a 250 caratteri notificata al
+	  fruitore. Come le altre operazioni sul ciclo di vita è riservata al ruolo PDND amministratore
+	  (403 AUT.403.RUOLO.PDND) e disponibile solo con l'API PDND v3 (501 SYS.501 con la v1); invoca
+	  l'operazione rejectPurpose esposta da PagoPA sul gateway m2m v3. Il modello Purpose dell'API
+	  PDND esposta prevede ora lo stato REJECTED e il motivo del rifiuto (rejectionReason): la
+	  finalità con la sola versione rifiutata è restituita dalla lettura e dall'elenco delle
+	  finalità dell'accordo, mentre prima la lettura rispondeva 500 INT.500.PDND e l'elenco la
+	  ometteva. Invariato l'esito della verifica delle finalità nel rate limiting (RIFIUTATA).
 
 2026-12-04  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

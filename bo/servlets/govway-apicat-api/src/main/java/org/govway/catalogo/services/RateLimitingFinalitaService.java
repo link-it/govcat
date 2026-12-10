@@ -41,7 +41,6 @@ import org.govway.catalogo.core.orm.entity.EstensioneAdesioneEntity;
 import org.govway.catalogo.core.orm.entity.RateLimitingPeriodo;
 import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.govway.catalogo.exception.ClientApiException;
-import org.govway.catalogo.pdnd.controllers.FinalitaRifiutataException;
 import org.govway.catalogo.pdnd.controllers.IPDNDClient;
 import org.govway.catalogo.pdnd.controllers.PDNDClientFactory;
 import org.govway.catalogo.servlets.model.ConfigurazioneRiferimentoProprietaCustom;
@@ -261,10 +260,6 @@ public class RateLimitingFinalitaService {
 		try {
 			IPDNDClient client = AmbienteEnum.PRODUZIONE.equals(ambiente) ? this.pdndClientFactory.getClientProduzione() : this.pdndClientFactory.getClientCollaudo();
 			return this.cache.cache(chiave, toFinalitaPdnd(client.getPurpose(id).getBody()));
-		} catch(FinalitaRifiutataException e) {
-			// risposta valida della PDND: la finalita` esiste ma non ha una quota concessa
-			this.logger.debug("Finalita` [{}] rifiutata sulla PDND di {}", id, ambiente);
-			return this.cache.cache(chiave, new FinalitaPdnd(RateLimitingFinalitaErroreEnum.RIFIUTATA, e.getTitolo(), null, e.getStato(), null));
 		} catch(ClientApiException e) {
 			if(e.getE() != null && e.getE().getCode() == 404) {
 				this.logger.warn("Finalita` [{}] non trovata sulla PDND di {}", id, ambiente);
@@ -289,6 +284,10 @@ public class RateLimitingFinalitaService {
 		Integer quotaInAttesa = purpose.getWaitingForApproval() != null ? purpose.getWaitingForApproval().getThroughput() : null;
 		String valoreStato = stato != null ? stato.getValue() : null;
 
+		if(PurposeState.REJECTED.equals(stato)) {
+			// risposta valida della PDND: la finalita` esiste ma non ha una quota concessa
+			return new FinalitaPdnd(RateLimitingFinalitaErroreEnum.RIFIUTATA, purpose.getTitle(), null, valoreStato, null);
+		}
 		if(PurposeState.DRAFT.equals(stato) || PurposeState.WAITING_FOR_APPROVAL.equals(stato)) {
 			if(quotaInAttesa == null && PurposeState.WAITING_FOR_APPROVAL.equals(stato)) {
 				quotaInAttesa = purpose.getThroughput();

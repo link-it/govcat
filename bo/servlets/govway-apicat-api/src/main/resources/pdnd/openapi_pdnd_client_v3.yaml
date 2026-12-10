@@ -520,6 +520,57 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/PurposeId'
+  /purposes/{purposeId}/reject:
+    post:
+      description: Reject the latest version of a Purpose that is in Waiting for Approval state, transitioning
+        it to Rejected state
+      operationId: rejectPurpose
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurposeRejection'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purpose'
+          description: Purpose rejected
+          headers:
+            Agid-JWT-Signature:
+              $ref: '#/components/headers/IntegrityRest02AgidJwtSignatureHeader'
+            Digest:
+              $ref: '#/components/headers/IntegrityRest02DigestHeader'
+            X-Rate-Limit-Interval:
+              $ref: '#/components/headers/RateLimitIntervalHeader'
+            X-Rate-Limit-Limit:
+              $ref: '#/components/headers/RateLimitLimitHeader'
+            X-Rate-Limit-Remaining:
+              $ref: '#/components/headers/RateLimitRemainingHeader'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      summary: Reject a Purpose in Waiting for Approval state
+      tags:
+      - gateway
+      parameters:
+      - description: The ID of the Purpose to reject
+        in: path
+        name: purposeId
+        required: true
+        schema:
+          $ref: '#/components/schemas/PurposeId'
   /purposes/{purposeId}/suspend:
     post:
       description: 'Suspend a Purpose that is in Active or Suspended state, transitioning it to Suspended
@@ -3828,6 +3879,17 @@ components:
       description: The unique identifier of the Purpose
       format: uuid
       type: string
+    PurposeRejection:
+      additionalProperties: false
+      description: contains the information for purpose rejection
+      properties:
+        rejectionReason:
+          maxLength: 250
+          minLength: 10
+          type: string
+      required:
+      - rejectionReason
+      type: object
     PurposeTemplateEvent:
       additionalProperties: false
       properties:

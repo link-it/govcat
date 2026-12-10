@@ -3724,6 +3724,184 @@ paths:
                 type: integer
                 format: int32
               description: Time interval in milliseconds. Allowed requests will be constantly replenished during the interval. At the end of the interval the max allowed requests will be available
+  '/{ambiente}/purposes/{purposeId}/reject':
+    post:
+      tags:
+      - gateway
+      summary: Reject a purpose
+      description: Reject the latest version of a purpose waiting for approval (first activation or daily calls increase). If the purpose has no other version it transitions to rejected state, otherwise it keeps the state of the current version
+      operationId: rejectPurpose
+      parameters:
+      - $ref: '#/components/parameters/Ambiente'
+      - name: purposeId
+        in: path
+        description: the purpose id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        description: the reason of the rejection
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurposeRejection'
+      responses:
+        '200':
+          description: Purpose rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purpose'
+          headers:
+            X-Rate-Limit-Limit:
+              schema:
+                type: integer
+                format: int32
+              description: Max allowed requests within time interval
+            X-Rate-Limit-Remaining:
+              schema:
+                type: integer
+                format: int32
+              description: Remaining requests within time interval
+            X-Rate-Limit-Interval:
+              schema:
+                type: integer
+                format: int32
+              description: Time interval in milliseconds. Allowed requests will be constantly replenished during the interval. At the end of the interval the max allowed requests will be available
+        '400':
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            X-Rate-Limit-Limit:
+              schema:
+                type: integer
+                format: int32
+              description: Max allowed requests within time interval
+            X-Rate-Limit-Remaining:
+              schema:
+                type: integer
+                format: int32
+              description: Remaining requests within time interval
+            X-Rate-Limit-Interval:
+              schema:
+                type: integer
+                format: int32
+              description: Time interval in milliseconds. Allowed requests will be constantly replenished during the interval. At the end of the interval the max allowed requests will be available
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            X-Rate-Limit-Limit:
+              schema:
+                type: integer
+                format: int32
+              description: Max allowed requests within time interval
+            X-Rate-Limit-Remaining:
+              schema:
+                type: integer
+                format: int32
+              description: Remaining requests within time interval
+            X-Rate-Limit-Interval:
+              schema:
+                type: integer
+                format: int32
+              description: Time interval in milliseconds. Allowed requests will be constantly replenished during the interval. At the end of the interval the max allowed requests will be available
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            X-Rate-Limit-Limit:
+              schema:
+                type: integer
+                format: int32
+              description: Max allowed requests within time interval
+            X-Rate-Limit-Remaining:
+              schema:
+                type: integer
+                format: int32
+              description: Remaining requests within time interval
+            X-Rate-Limit-Interval:
+              schema:
+                type: integer
+                format: int32
+              description: Time interval in milliseconds. Allowed requests will be constantly replenished during the interval. At the end of the interval the max allowed requests will be available
+        '404':
+          description: Purpose not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            X-Rate-Limit-Limit:
+              schema:
+                type: integer
+                format: int32
+              description: Max allowed requests within time interval
+            X-Rate-Limit-Remaining:
+              schema:
+                type: integer
+                format: int32
+              description: Remaining requests within time interval
+            X-Rate-Limit-Interval:
+              schema:
+                type: integer
+                format: int32
+              description: Time interval in milliseconds. Allowed requests will be constantly replenished during the interval. At the end of the interval the max allowed requests will be available
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            X-Rate-Limit-Limit:
+              schema:
+                type: integer
+                format: int32
+              description: Max allowed requests within time interval
+            X-Rate-Limit-Remaining:
+              schema:
+                type: integer
+                format: int32
+              description: Remaining requests within time interval
+            X-Rate-Limit-Interval:
+              schema:
+                type: integer
+                format: int32
+              description: Time interval in milliseconds. Allowed requests will be constantly replenished during the interval. At the end of the interval the max allowed requests will be available
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            X-Rate-Limit-Limit:
+              schema:
+                type: integer
+                format: int32
+              description: Max allowed requests within time interval
+            X-Rate-Limit-Remaining:
+              schema:
+                type: integer
+                format: int32
+              description: Remaining requests within time interval
+            X-Rate-Limit-Interval:
+              schema:
+                type: integer
+                format: int32
+              description: Time interval in milliseconds. Allowed requests will be constantly replenished during the interval. At the end of the interval the max allowed requests will be available
   '/{ambiente}/eservices/{eserviceId}/descriptors/{descriptorId}/documents/{documentId}':
     get:
       tags:
@@ -4287,13 +4465,14 @@ components:
       type: string
     PurposeState:
       type: string
-      description: Purpose State
+      description: Purpose State. REJECTED is only valued with the pdnd v3 integration, for a purpose whose only version has been rejected
       enum:
         - ACTIVE
         - DRAFT
         - SUSPENDED
         - WAITING_FOR_APPROVAL
         - ARCHIVED
+        - REJECTED
     Purpose:
       type: object
       additionalProperties: false
@@ -4317,10 +4496,25 @@ components:
         suspendedByConsumer:
           description: true if the purpose has been suspended by the consumer. Only valued with the pdnd v3 integration
           type: boolean
+        rejectionReason:
+          description: the reason of the rejection, valued when the purpose is in rejected state. Only valued with the pdnd v3 integration
+          type: string
       required:
         - id
         - throughput
         - state
+    PurposeRejection:
+      type: object
+      additionalProperties: false
+      properties:
+        rejectionReason:
+          description: the reason of the rejection, notified to the consumer
+          type: string
+          minLength: 10
+          maxLength: 250
+      required:
+        - rejectionReason
+      description: contains the information for purpose rejection
     PurposeWaitingForApproval:
       description: |
         Purpose version waiting for the producer approval, present when the subscriber declared

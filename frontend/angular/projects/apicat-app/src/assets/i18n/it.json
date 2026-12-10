@@ -3462,6 +3462,16 @@
 						"Title": "Approva finalità",
 						"Description": "La finalità viene attivata con la previsione di carico richiesta dal fruitore.",
 						"Confirm": "Approva"
+					},
+					"reject": {
+						"Title": "Rifiuta aumento",
+						"Description": "La richiesta di aumento viene rifiutata: la finalità resta con la previsione di carico attuale.",
+						"Confirm": "Rifiuta"
+					},
+					"rejectFirst": {
+						"Title": "Rifiuta finalità",
+						"Description": "La finalità viene rifiutata: per usare l'e-service il fruitore dovrà presentarne una nuova.",
+						"Confirm": "Rifiuta"
 					}
 				}
 			},
@@ -3487,7 +3497,9 @@
 					"suspend": "Finalità «{{name}}» sospesa.",
 					"unsuspend": "Finalità «{{name}}» riattivata.",
 					"StillSuspended": "La sospensione dell'erogatore è stata revocata, ma la finalità resta sospesa (sospensione di: {{who}}).",
-					"approveFirst": "Finalità «{{name}}» approvata."
+					"approveFirst": "Finalità «{{name}}» approvata.",
+					"reject": "Aumento della finalità «{{name}}» rifiutato.",
+					"rejectFirst": "Finalità «{{name}}» rifiutata."
 				}
 			},
 			"FirstApprovalRequest": "Prima approvazione in attesa"

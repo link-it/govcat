@@ -67,6 +67,7 @@ import org.govway.catalogo.servlets.pdnd.model.OtherPrimeInfo;
 import org.govway.catalogo.servlets.pdnd.model.Problem;
 import org.govway.catalogo.servlets.pdnd.model.ProblemError;
 import org.govway.catalogo.servlets.pdnd.model.Purpose;
+import org.govway.catalogo.servlets.pdnd.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.model.PurposeState;
 import org.govway.catalogo.servlets.pdnd.model.PurposeWaitingForApproval;
 import org.govway.catalogo.servlets.pdnd.model.Purposes;
@@ -296,6 +297,26 @@ public class PDNDClientV3 implements IPDNDClient {
 	}
 
 	@Override
+	public ResponseEntity<Purpose> rejectPurpose(UUID purposeId, PurposeRejection purposeRejection) {
+		try {
+			org.govway.catalogo.servlets.pdnd.v3.model.PurposeRejection rifiuto =
+					new org.govway.catalogo.servlets.pdnd.v3.model.PurposeRejection();
+			rifiuto.setRejectionReason(purposeRejection != null ? purposeRejection.getRejectionReason() : null);
+
+			org.govway.catalogo.servlets.pdnd.v3.model.Purpose purpose =
+					this.gatewayApiClient.rejectPurpose(purposeId, rifiuto);
+
+			return ResponseEntity.ok(toPurposeEsposta(purposeId, purpose));
+		} catch(RuntimeException e) {
+			this.logger.error("Invocazione terminata con errore '4xx': " +e.getMessage(),e);
+			throw e;
+		} catch(ApiException e) {
+			this.logger.error("Invocazione terminata con errore: " +e.getMessage(),e);
+			throw toClientApiException(e);
+		}
+	}
+
+	@Override
 	public ResponseEntity<Purpose> suspendPurpose(UUID purposeId) {
 		try {
 			org.govway.catalogo.servlets.pdnd.v3.model.Purpose purpose =
@@ -330,16 +351,11 @@ public class PDNDClientV3 implements IPDNDClient {
 	/**
 	 * Converte la singola finalita' letta o restituita da un'operazione di scrittura, il cui stato
 	 * deve essere rappresentabile nel modello dati esposto: diversamente dalla lettura di un elenco,
-	 * qui la finalita' non puo' essere semplicemente omessa. La finalita' rifiutata si distingue con
-	 * un'eccezione dedicata, che resta un INT.500.PDND.
+	 * qui la finalita' non puo' essere semplicemente omessa.
 	 */
 	private Purpose toPurposeEsposta(UUID purposeId, org.govway.catalogo.servlets.pdnd.v3.model.Purpose purpose) {
 		if(purpose.getEserviceId() != null) {
 			this.osservatoreEservice.accept(purpose.getEserviceId());
-		}
-		org.govway.catalogo.servlets.pdnd.v3.model.PurposeVersion version = getVersione(purpose);
-		if(version != null && org.govway.catalogo.servlets.pdnd.v3.model.PurposeVersionState.REJECTED.equals(version.getState())) {
-			throw new FinalitaRifiutataException(purposeId, purpose.getTitle(), version.getState().getValue());
 		}
 		return toPurpose(purpose).orElseThrow(() ->
 				new InternalException(ErrorCode.INT_500_PDND, Map.of("dettagli",
@@ -1061,6 +1077,11 @@ public class PDNDClientV3 implements IPDNDClient {
 		response.setWaitingForApproval(toWaitingForApproval(purpose));
 		response.setSuspendedByProducer(purpose.isSuspendedByProducer());
 		response.setSuspendedByConsumer(purpose.isSuspendedByConsumer());
+		if(PurposeState.REJECTED.equals(state.get())) {
+			// il motivo e' riportato solo quando lo stato esposto e' quello della versione rifiutata:
+			// il rifiuto di un aumento di quota non cambia lo stato della finalita' (Issue 505)
+			response.setRejectionReason(version.getRejectionReason());
+		}
 
 		return Optional.of(response);
 	}
@@ -1097,7 +1118,7 @@ public class PDNDClientV3 implements IPDNDClient {
 		case SUSPENDED: return Optional.of(PurposeState.SUSPENDED);
 		case WAITING_FOR_APPROVAL: return Optional.of(PurposeState.WAITING_FOR_APPROVAL);
 		case ARCHIVED: return Optional.of(PurposeState.ARCHIVED);
-		case REJECTED:
+		case REJECTED: return Optional.of(PurposeState.REJECTED);
 		}
 
 		return Optional.empty();
