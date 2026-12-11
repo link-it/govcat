@@ -5,6 +5,18 @@
 	  con motivazione da 10 a 250 caratteri; finalità rifiutate in coda all'elenco con la motivazione
 	  nel tooltip; etichetta dell'operazione nel registro.
 
+2026-12-11  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 497: la URL di invocazione predefinita di un'API può dipendere dai suoi profili, dal
+	  dominio del servizio e dal fatto che il servizio sia intermediato (fruizione) o no. I domini
+	  dei profili (servizio.api.profili[].domini) diventano oggetti con nome del dominio,
+	  intermediato (opzionale), url_invocazione, url_prefix_collaudo e url_prefix_produzione; il
+	  solo nome resta accettato. I valori si inseriscono nella catena di risoluzione dopo API e
+	  servizio e prima di dominio, soggetto e configurazione generale; la voce specifica per il tipo
+	  di servizio prevale su quella generica. Un'API con più profili che portano a URL diverse è
+	  rifiutata con 400 VAL.400.PROFILO.URL.INVOCAZIONE. Le URL aggiuntive (Issue 351) non cambiano.
+
 2026-12-10  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

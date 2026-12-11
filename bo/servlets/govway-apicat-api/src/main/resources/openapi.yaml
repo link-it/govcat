@@ -7668,9 +7668,10 @@ components:
           description: "Limita il profilo ai servizi di erogazione (interno) o di fruizione (esterno). Se assente il profilo è utilizzabile in entrambi i casi."
           $ref: "#/components/schemas/ConfigurazioneTipoDominioEnum"
         domini:
+          description: "Domini a cui il profilo e` limitato. Se assente o vuota il profilo e` utilizzabile in qualsiasi dominio. Per ciascun dominio si puo` indicare la URL di invocazione predefinita delle API con questo profilo, eventualmente distinta fra servizi intermediati (fruizioni) e non intermediati (erogazioni). Per retrocompatibilita` un elemento puo` essere anche il solo nome del dominio, equivalente a un oggetto con il solo campo dominio."
           type: array
           items:
-            type: "string"
+            $ref: "#/components/schemas/ConfigurazioneProfiloDominio"
         soggetti:
           description: "Nomi dei soggetti a cui il profilo e` limitato. L'ordine conta (Issue 479): alle API con il profilo si associa automaticamente il primo soggetto della lista che appartiene al dominio del servizio. Se assente o vuota il profilo non vincola il soggetto e si usa il soggetto di default del dominio."
           type: array
@@ -7687,6 +7688,27 @@ components:
             $ref: "#/components/schemas/ConfigurazioneCustomProprieta"
         rate_limiting:
           $ref: "#/components/schemas/ConfigurazioneProfiloRateLimiting"
+    ConfigurazioneProfiloDominio:
+      description: "Dominio in cui il profilo e` ammesso e URL di invocazione predefinita delle API del dominio con questo profilo. I campi della URL hanno lo stesso significato degli omonimi del dominio e si inseriscono nella catena di risoluzione della URL predefinita dopo API e servizio e prima di dominio, soggetto e configurazione generale: ogni campo non valorizzato si eredita dai livelli successivi. Per lo stesso dominio si possono indicare una voce generica (senza intermediato) e voci specifiche per i servizi intermediati e non intermediati: la voce specifica prevale. Un'API con piu` profili deve ricevere da tutti la stessa URL."
+      type: "object"
+      required:
+        - dominio
+      properties:
+        dominio:
+          description: "Nome del dominio"
+          $ref: "#/components/schemas/String255"
+        intermediato:
+          description: "Se valorizzato la voce vale solo per i servizi intermediati (true: servizi di fruizione) o non intermediati (false: servizi di erogazione). Se assente vale per entrambi."
+          type: boolean
+        url_invocazione:
+          description: "Template della URL di invocazione, con gli stessi placeholder del template generale"
+          $ref: "#/components/schemas/String255"
+        url_prefix_collaudo:
+          description: "Prefisso della URL di invocazione in collaudo"
+          $ref: "#/components/schemas/String255"
+        url_prefix_produzione:
+          description: "Prefisso della URL di invocazione in produzione"
+          $ref: "#/components/schemas/String255"
     ConfigurazioneProfiloRateLimiting:
       description: "Regola del rate limiting delle API con questo profilo. Se assente nel file di configurazione, all'avvio viene impostato il default: per i profili con pdnd_type quota totale e quota fruitore con il solo periodo giorno, per gli altri la sola quota totale con tutti i periodi. Un'API con piu` profili segue la regola piu` restrittiva: periodi in comune a tutti i profili, quote previste da almeno un profilo, required se lo e` in almeno un profilo, ruoli_abilitati comuni a tutti i profili che li indicano."
       type: "object"

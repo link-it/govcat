@@ -2559,6 +2559,9 @@
 							"SOGGETTO": "Nessun soggetto del dominio [{{dominio}}] è ammesso dai profili [{{profilo}}]",
 							"TIPO": {
 								"DOMINIO": "Profilo [{{profilo}}] ammesso solo per il tipo di dominio [{{tipoDominio}}]"
+							},
+							"URL": {
+								"INVOCAZIONE": "I profili [{{profilo}}] e [{{profiloDiscordante}}] prevedono URL di invocazione diverse nel dominio [{{dominio}}]: usare profili con la stessa URL"
 							}
 						},
 						"RANGE": "Valore [{{valore}}] fuori dal range consentito [{{min}} - {{max}}]",

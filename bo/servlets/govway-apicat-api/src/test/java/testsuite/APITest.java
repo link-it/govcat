@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -40,6 +41,8 @@ import org.govway.catalogo.exception.BadRequestException;
 import org.govway.catalogo.exception.ConflictException;
 import org.govway.catalogo.servlets.model.StatoUpdate;
 import java.util.Optional;
+import org.govway.catalogo.core.business.utils.ConfigurazioneEService;
+import org.govway.catalogo.core.business.utils.UrlInvocazioneProfiloDominio;
 import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.services.ApiService;
 import org.govway.catalogo.exception.NotAuthorizedException;
@@ -214,6 +217,9 @@ public class APITest {
 
     @Autowired
     ApiDettaglioAssembler apiDettaglioAssembler;
+
+    @Autowired
+    ConfigurazioneEService configurazioneEService;
 
     @Autowired
     ToolsController toolsController;
@@ -2269,6 +2275,79 @@ public class APITest {
     	assertEquals("MODI_P1", e.getParameters().get("profilo"));
     	assertEquals("Interno", e.getParameters().get("dominio"));
     	assertEquals("gruppi_auth_type.profilo", e.getParameters().get("campo"));
+    }
+
+    /** Esegue il test con le voci dei domini dei profili indicate, ripristinando poi quelle della configurazione. */
+    private void conUrlInvocazioneProfili(Map<String, List<UrlInvocazioneProfiloDominio>> voci, Runnable test) {
+    	Map<String, List<UrlInvocazioneProfiloDominio>> originali = this.configurazioneEService.getUrlInvocazioneProfili();
+    	Map<String, List<UrlInvocazioneProfiloDominio>> modificate = new LinkedHashMap<>(originali);
+    	modificate.putAll(voci);
+    	try {
+    		this.configurazioneEService.setUrlInvocazioneProfili(modificate);
+    		test.run();
+    	} finally {
+    		this.configurazioneEService.setUrlInvocazioneProfili(originali);
+    	}
+    }
+
+    @Test
+    void testGetUrlInvocazioneAPIDaProfiloEDominio() {
+    	Dominio dominio = this.getDominio();
+    	Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    	conUrlInvocazioneProfili(Map.of("INTERNO_HTTPS", List.of(
+    			new UrlInvocazioneProfiloDominio(dominio.getNome(), null, "#prefix#/profilo", "https://gw-profilo-coll", null),
+    			// voce dei servizi intermediati: non si applica a un'erogazione
+    			new UrlInvocazioneProfiloDominio(dominio.getNome(), true, null, "https://gw-fruizioni-coll", null))), () -> {
+
+    		ResponseEntity<API> api = apiController.createApi(getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS"));
+    		assertEquals(HttpStatus.OK, api.getStatusCode());
+
+    		ResponseEntity<UrlInvocazioneAPI> url = apiController.getUrlInvocazioneAPI(api.getBody().getIdApi(), AmbienteEnum.COLLAUDO);
+    		assertEquals("https://gw-profilo-coll/profilo", url.getBody().getUrlInvocazione());
+    	});
+    }
+
+    @Test
+    void testCreateApiProfiliConUrlInvocazioneDiscordantiRifiutata() {
+    	Dominio dominio = this.getDominio();
+    	Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    	// INTERNO_HTTP_BASIC non ha voci per il dominio: la URL predefinita sarebbe ambigua
+    	conUrlInvocazioneProfili(Map.of("INTERNO_HTTPS", List.of(
+    			new UrlInvocazioneProfiloDominio(dominio.getNome(), null, null, "https://gw-profilo-coll", null))), () -> {
+
+    		APICreate apiCreate = getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS");
+    		AuthTypeApiResource basic = new AuthTypeApiResource();
+    		basic.setProfilo("INTERNO_HTTP_BASIC");
+    		basic.setResources(List.of("risorsa2"));
+    		apiCreate.setGruppiAuthType(List.of(apiCreate.getGruppiAuthType().get(0), basic));
+
+    		BadRequestException e = assertThrows(BadRequestException.class, () -> apiController.createApi(apiCreate));
+    		assertEquals(ErrorCode.VAL_400_PROFILO_URL_INVOCAZIONE, e.getErrorCode());
+    		assertEquals("INTERNO_HTTPS", e.getParameters().get("profilo"));
+    		assertEquals("INTERNO_HTTP_BASIC", e.getParameters().get("profiloDiscordante"));
+    		assertEquals(dominio.getNome(), e.getParameters().get("dominio"));
+    		assertEquals("gruppi_auth_type.profilo", e.getParameters().get("campo"));
+    	});
+    }
+
+    @Test
+    void testCreateApiProfiliConStessaUrlInvocazioneAccettata() {
+    	Dominio dominio = this.getDominio();
+    	Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    	UrlInvocazioneProfiloDominio voce = new UrlInvocazioneProfiloDominio(dominio.getNome(), null, null, "https://gw-profilo-coll", null);
+    	conUrlInvocazioneProfili(Map.of("INTERNO_HTTPS", List.of(voce), "INTERNO_HTTP_BASIC", List.of(voce)), () -> {
+
+    		APICreate apiCreate = getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS");
+    		AuthTypeApiResource basic = new AuthTypeApiResource();
+    		basic.setProfilo("INTERNO_HTTP_BASIC");
+    		basic.setResources(List.of("risorsa2"));
+    		apiCreate.setGruppiAuthType(List.of(apiCreate.getGruppiAuthType().get(0), basic));
+
+    		assertEquals(HttpStatus.OK, apiController.createApi(apiCreate).getStatusCode());
+    	});
     }
 
     // Issue 457: profilo SOAP su un'API REST

@@ -669,6 +669,9 @@ public enum ErrorCode {
     /** Nessun soggetto del dominio ammesso dai profili dell'API (Issue 479) */
     VAL_400_PROFILO_SOGGETTO("Profili non ammessi per i soggetti del dominio"),
 
+    /** Profili dell'API con URL di invocazione predefinite diverse nel dominio del servizio */
+    VAL_400_PROFILO_URL_INVOCAZIONE("Profili con URL di invocazione diverse nel dominio"),
+
     /** Profilo non compatibile con il tipo di API (REST/SOAP) */
     VAL_400_PROFILO_COMPATIBILITA("Profilo non compatibile con il tipo di API"),
 

@@ -2559,6 +2559,9 @@
 							"SOGGETTO": "No subject of domain [{{dominio}}] is allowed by profiles [{{profilo}}]",
 							"TIPO": {
 								"DOMINIO": "Profile [{{profilo}}] allowed only for domain type [{{tipoDominio}}]"
+							},
+							"URL": {
+								"INVOCAZIONE": "Profiles [{{profilo}}] and [{{profiloDiscordante}}] define different invocation URLs in domain [{{dominio}}]: use profiles with the same URL"
 							}
 						},
 						"RANGE": "Value [{{valore}}] out of allowed range [{{min}} - {{max}}]",

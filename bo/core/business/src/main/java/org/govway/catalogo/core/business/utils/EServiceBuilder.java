@@ -715,7 +715,7 @@ public class EServiceBuilder {
 
 	/**
 	 * URL di invocazione principale dell'API per l'ambiente indicato, risolta dalla gerarchia
-	 * api -> servizio -> dominio -> soggetto dell'api -> configurazione.
+	 * api -> servizio -> profili dell'api nel dominio -> dominio -> soggetto dell'api -> configurazione.
 	 */
 	public String getUrlInvocazione(ApiEntity api, boolean collaudo) {
 		return risolviUrlInvocazione(api, collaudo, null, null);
@@ -795,7 +795,8 @@ public class EServiceBuilder {
 	 */
 	private String risolviUrlInvocazione(ApiEntity api, boolean collaudo, String templateOverride, String prefixOverride) {
 
-		String prefix = hasValore(prefixOverride) ? prefixOverride : getPrefix(api, collaudo);
+		UrlInvocazioneProfiloResolver.Valori valoriProfili = getValoriProfili(api);
+		String prefix = hasValore(prefixOverride) ? prefixOverride : getPrefix(api, collaudo, valoriProfili);
 		// Swap coerente col nuovo modello: per le fruizioni il "referente" della URL è il provider
 		// (ente erogatore indicato sul servizio) e il "soggetto interno" è il soggetto dell'API (Issue 479).
 		String soggettoReferente;
@@ -810,6 +811,7 @@ public class EServiceBuilder {
 		
 		String urlInvocazione = hasValore(templateOverride) ? templateOverride : Optional.ofNullable(api.getUrlInvocazione())
 		        .or(() -> Optional.ofNullable(api.getServizio().getUrlInvocazione()))
+		        .or(() -> Optional.ofNullable(valoriProfili.urlInvocazione()))
 		        .or(() -> Optional.ofNullable(api.getServizio().getDominio().getUrlInvocazione()))
 		        .or(() -> Optional.ofNullable(api.getSoggetto().getUrlInvocazione()))
 		        .orElse(this.configurazione.getTemplateUrlInvocazione());
@@ -911,12 +913,37 @@ public class EServiceBuilder {
 		return valore != null && !valore.isBlank();
 	}
 
-	private String getPrefix(ApiEntity api, boolean collaudo) {
+	/**
+	 * Valori della URL predefinita forniti dai profili dell'API per il dominio del servizio e il suo
+	 * tipo (intermediato = fruizione). Se i profili non concordano (configurazione cambiata dopo il
+	 * salvataggio dell'API) si usano quelli del primo profilo nell'ordine della configurazione.
+	 */
+	private UrlInvocazioneProfiloResolver.Valori getValoriProfili(ApiEntity api) {
+
+		Set<String> profili = api.getAuthType().stream()
+				.map(AuthTypeEntity::getProfilo)
+				.collect(Collectors.toSet());
+
+		UrlInvocazioneProfiloResolver.Esito esito = UrlInvocazioneProfiloResolver.risolvi(
+				this.configurazione.getUrlInvocazioneProfili(), profili,
+				api.getServizio().getDominio().getNome(), api.getServizio().isFruizione());
+
+		if(esito.isDiscordante()) {
+			this.logger.warn("URL di invocazione dell'API [{} v{}]: i profili [{}] e [{}] indicano valori diversi per il dominio [{}], si usano quelli di [{}]",
+					api.getNome(), api.getVersione(), esito.profilo(), esito.profiloDiscordante(),
+					api.getServizio().getDominio().getNome(), esito.profilo());
+		}
+
+		return esito.valori();
+	}
+
+	private String getPrefix(ApiEntity api, boolean collaudo, UrlInvocazioneProfiloResolver.Valori valoriProfili) {
 		
 		if(collaudo) {
 			return Optional.ofNullable(api.getCollaudo())
 			        .map(a -> a.getUrlPrefix())
 			        .or(() -> Optional.ofNullable(api.getServizio().getUrlPrefixCollaudo()))
+			        .or(() -> Optional.ofNullable(valoriProfili.urlPrefixCollaudo()))
 			        .or(() -> Optional.ofNullable(api.getServizio().getDominio().getUrlPrefixCollaudo()))
 			        .or(() -> Optional.ofNullable(api.getSoggetto().getUrlPrefixCollaudo()))
 			        .orElse(this.configurazione.getDefaultUrlPrefixCollaudo());
@@ -924,6 +951,7 @@ public class EServiceBuilder {
 			return Optional.ofNullable(api.getProduzione())
 			        .map(a -> a.getUrlPrefix())
 			        .or(() -> Optional.ofNullable(api.getServizio().getUrlPrefixProduzione()))
+			        .or(() -> Optional.ofNullable(valoriProfili.urlPrefixProduzione()))
 			        .or(() -> Optional.ofNullable(api.getServizio().getDominio().getUrlPrefixProduzione()))
 			        .or(() -> Optional.ofNullable(api.getSoggetto().getUrlPrefixProduzione()))
 			        .orElse(this.configurazione.getDefaultUrlPrefixProduzione());
