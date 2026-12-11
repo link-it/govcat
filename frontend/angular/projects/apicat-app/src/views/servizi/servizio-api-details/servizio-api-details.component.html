@@ -617,6 +617,9 @@
                   @if (_profiliSenzaSoggetto) {
                     <div class="gl-alert gl-alert-warning mt-3 mb-3" role="alert">{{ _messaggioProfiliSenzaSoggetto() }}</div>
                   }
+                  @if (_profiliUrlDiscordanti; as _discordanti) {
+                    <div class="gl-alert gl-alert-warning mt-3 mb-3" role="alert">{{ _messaggioProfiliUrlDiscordanti(_discordanti) }}</div>
+                  }
                   @if (_isNew && f['ruolo'].value === EROGATO_SOGGETTO_DOMINIO && _rateLimitingCtrl && _rateLimitingPrevisto) {
                     <div class="row mt-5 api-rate-limiting">
                       <div class="col-12">
