@@ -2259,6 +2259,9 @@
 				"NoDeleteGruppi": "Non è possibile eliminare il gruppo.",
 				"NoDeleteReferent": "Non è possibile eliminare il referente.",
 				"NoMessageError": "Non ci sono messaggi di errore.",
+				"AUD": {
+					"404": "Operazione [{{idOperazione}}] non trovata nel registro"
+				},
 				"NTF": {
 					"400": {
 						"RECIPIENT": "Destinatario notifica [{{destinatario}}] non valido"

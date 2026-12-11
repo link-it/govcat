@@ -35,6 +35,7 @@ import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
 import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.govway.catalogo.core.services.AuditOperazioneUtils;
+import org.govway.catalogo.servlets.model.AnalisiContenutiAuditEnum;
 import org.govway.catalogo.servlets.model.Campo;
 import org.govway.catalogo.servlets.model.EntitaComplessaError;
 import org.govway.catalogo.servlets.model.Ruolo;
@@ -45,11 +46,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 
+import com.fasterxml.jackson.databind.JsonNode;
+
 /**
  * Informazioni di audit raccolte durante l'elaborazione di una richiesta (Issue 411) e usate da
  * {@link AuditInterceptor} per completare la riga del registro: servizio o adesione coinvolti con i
  * ruoli dell'utente, API e nome della risorsa, cambi di stato, valori prima/dopo, operazioni ed
- * e-service PDND.
+ * e-service PDND e, secondo la modalita` di analisi dei contenuti, le modifiche applicate al
+ * database o il payload della richiesta.
  *
  * Lo stato e` un attributo della richiesta HTTP corrente: fuori da una richiesta tracciata (thread
  * asincroni, test che invocano direttamente i controller) i metodi non fanno nulla. Nessun metodo
@@ -87,6 +91,19 @@ public class AuditContesto {
 		private boolean tracciamentoRichiesto;
 		private String codiceErrore;
 		private Map<String, Object> errore;
+		private final AnalisiContenutiAuditEnum modalita;
+		private final AuditModifiche modifiche;
+		private JsonNode payload;
+		private String descrizioneRipiego;
+
+		Raccolta() {
+			this(AnalisiContenutiAuditEnum.DISABLED);
+		}
+
+		Raccolta(AnalisiContenutiAuditEnum modalita) {
+			this.modalita = modalita != null ? modalita : AnalisiContenutiAuditEnum.DISABLED;
+			this.modifiche = this.modalita == AnalisiContenutiAuditEnum.DIFF ? new AuditModifiche() : null;
+		}
 
 		long getInizio() { return this.inizio; }
 		String getCodiceErrore() { return this.codiceErrore; }
@@ -95,6 +112,10 @@ public class AuditContesto {
 		Set<String> getEservicePdnd() { return this.eservicePdnd; }
 		boolean isServizioOAdesioneRegistrati() { return this.chiaveRisorsa != null; }
 		boolean isApiRegistrata() { return this.idApi != null; }
+		AnalisiContenutiAuditEnum getModalita() { return this.modalita; }
+		/** Modifiche al database raccolte, presenti solo in modalita` diff. */
+		Optional<AuditModifiche> getModifiche() { return Optional.ofNullable(this.modifiche); }
+		JsonNode getPayload() { return this.payload; }
 
 		/**
 		 * Risorsa coinvolta: servizio o adesione (nulli se nessuno o se la richiesta ne coinvolge piu`
@@ -124,6 +145,9 @@ public class AuditContesto {
 			}
 			if(operazione.getIdRisorsa() == null) {
 				operazione.setIdRisorsa(getIdRisorsa(operazione));
+			}
+			if(operazione.getDescrizioneRisorsa() == null) {
+				operazione.setDescrizioneRisorsa(this.descrizioneRipiego);
 			}
 		}
 
@@ -157,20 +181,54 @@ public class AuditContesto {
 		}
 	}
 
-	/** Avvia la raccolta per la richiesta corrente. */
+	/** Avvia la raccolta per la richiesta corrente, senza analisi dei contenuti. */
 	void inizia() {
+		inizia(AnalisiContenutiAuditEnum.DISABLED);
+	}
+
+	/**
+	 * Avvia la raccolta per la richiesta corrente.
+	 *
+	 * @param modalita modalita` di analisi dei contenuti in vigore (audit.analisi_contenuti)
+	 */
+	void inizia(AnalisiContenutiAuditEnum modalita) {
 		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
 		if(attributes != null) {
-			attributes.setAttribute(ATTRIBUTO, new Raccolta(), RequestAttributes.SCOPE_REQUEST);
+			attributes.setAttribute(ATTRIBUTO, new Raccolta(modalita), RequestAttributes.SCOPE_REQUEST);
 		}
 	}
 
 	Optional<Raccolta> getRaccolta() {
+		return getRaccoltaCorrente();
+	}
+
+	private static Optional<Raccolta> getRaccoltaCorrente() {
 		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
 		if(attributes == null) {
 			return Optional.empty();
 		}
 		return Optional.ofNullable((Raccolta) attributes.getAttribute(ATTRIBUTO, RequestAttributes.SCOPE_REQUEST));
+	}
+
+	/**
+	 * Modifiche al database della richiesta del thread corrente, per {@link AuditModificheInterceptor}:
+	 * vuoto fuori da una richiesta tracciata o se la modalita` di analisi non e` diff.
+	 */
+	static Optional<AuditModifiche> getModificheCorrenti() {
+		return getRaccoltaCorrente().flatMap(Raccolta::getModifiche);
+	}
+
+	/** Payload della richiesta gia` ripulito (modalita` payload), vedi {@link AuditPayloadAdvice}. */
+	void registraPayload(JsonNode payload) {
+		getRaccolta().filter(r -> r.modalita == AnalisiContenutiAuditEnum.PAYLOAD).ifPresent(r -> r.payload = payload);
+	}
+
+	/**
+	 * Nome della risorsa da usare solo se l'operazione non ne indica un altro (es. il nome di un
+	 * attributo o di un ente letto dalla PDND): conta solo la prima registrazione.
+	 */
+	public void registraDescrizioneRipiego(String descrizione) {
+		getRaccolta().filter(r -> r.descrizioneRipiego == null).ifPresent(r -> r.descrizioneRipiego = descrizione);
 	}
 
 	/**

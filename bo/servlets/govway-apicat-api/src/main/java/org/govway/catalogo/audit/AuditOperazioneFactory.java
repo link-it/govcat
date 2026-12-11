@@ -94,6 +94,9 @@ public class AuditOperazioneFactory {
 
 	private static final String PARAMETRO_CHECK_ONLY = "check_only";
 	private static final String VARIABILE_AMBIENTE = "ambiente";
+	private static final String VARIABILE_SOGGETTO = "soggetto";
+	private static final String VARIABILE_NOME = "name";
+	private static final String VARIABILE_VERSIONE = "version";
 
 	/** Parametro (del path o della query) delle API PDND con l'identificativo dell'e-service. */
 	static final String PARAMETRO_ESERVICE = "eserviceId";
@@ -133,6 +136,9 @@ public class AuditOperazioneFactory {
 
 	@Autowired
 	private AdesioneAuthorization adesioneAuthorization;
+
+	@Autowired
+	private AuditContenuti auditContenuti;
 
 	@Value("${authentication.mode:HEADER}")
 	private String authenticationMode;
@@ -178,11 +184,15 @@ public class AuditOperazioneFactory {
 		setRisorsa(o, request);
 		completaRisorsa(o, request, raccolta);
 		raccolta.applicaRisorsa(o);
+		if(o.getDescrizioneRisorsa() == null && ambito == AMBITO.MONITORAGGIO) {
+			o.setDescrizioneRisorsa(getDescrizioneMonitoraggio(request));
+		}
 		setUtente(o);
 		setOrganizzazione(o);
 		setAutenticazione(o);
 		setEsito(o, request, response, ex, raccolta.getCodiceErrore());
 		setDettaglio(o, raccolta);
+		o.setContenuti(this.auditContenuti.crea(raccolta, request, o.getEsito()));
 		return o;
 	}
 
@@ -322,6 +332,24 @@ public class AuditOperazioneFactory {
 			eservice.add(request.getParameter(PARAMETRO_ESERVICE));
 		}
 		return eservice;
+	}
+
+	/**
+	 * Nome della risorsa del monitoraggio senza un'API del catalogo collegata, dalle variabili del
+	 * path: nome e versione dell'erogazione o nome dell'applicativo, con il soggetto GovWay
+	 * (es. "PetStore v1 - Ente"), o il solo soggetto.
+	 */
+	@SuppressWarnings("unchecked")
+	static String getDescrizioneMonitoraggio(HttpServletRequest request) {
+		Object attr = request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
+		Map<String, String> variabili = attr instanceof Map ? (Map<String, String>) attr : Map.of();
+		String soggetto = variabili.get(VARIABILE_SOGGETTO);
+		String nome = variabili.get(VARIABILE_NOME);
+		if(nome == null) {
+			return soggetto;
+		}
+		String versione = variabili.get(VARIABILE_VERSIONE);
+		return nome + (versione != null ? " v" + versione : "") + (soggetto != null ? " - " + soggetto : "");
 	}
 
 	private static Optional<UUID> toUuid(String valore) {

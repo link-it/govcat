@@ -24,6 +24,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
 import org.govway.catalogo.core.services.AuditService;
+import org.govway.catalogo.servlets.model.AnalisiContenutiAuditEnum;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,15 +54,28 @@ public class AuditInterceptor implements HandlerInterceptor {
 	@Autowired
 	private AuditService auditService;
 
+	@Autowired
+	private AuditContenuti auditContenuti;
+
 	@Value("${audit.abilitato:true}")
 	private boolean abilitato;
 
 	@Override
 	public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
 		if(this.abilitato) {
-			this.auditContesto.inizia();
+			this.auditContesto.inizia(getModalita());
 		}
 		return true;
+	}
+
+	/** Modalita` di analisi dei contenuti: un errore la disabilita, senza mai bloccare la richiesta. */
+	private AnalisiContenutiAuditEnum getModalita() {
+		try {
+			return this.auditContenuti.getModalita();
+		} catch(RuntimeException e) {
+			logger.warn("Modalita` di analisi dei contenuti di audit non determinata, analisi disabilitata: {}", e.getMessage());
+			return AnalisiContenutiAuditEnum.DISABLED;
+		}
 	}
 
 	@Override

@@ -21,6 +21,7 @@ package org.govway.catalogo.core.services;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -91,6 +92,10 @@ public class AuditService extends AbstractService {
 
 	public Page<AuditOperazioneEntity> findAll(Specification<AuditOperazioneEntity> spec, Pageable pageable) {
 		return this.auditOperazioneRepo.findAll(spec, pageable);
+	}
+
+	public Optional<AuditOperazioneEntity> findOne(Specification<AuditOperazioneEntity> spec) {
+		return this.auditOperazioneRepo.findOne(spec);
 	}
 
 	/**

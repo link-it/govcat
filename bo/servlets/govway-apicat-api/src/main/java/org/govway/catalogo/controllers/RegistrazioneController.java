@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 
 import org.govway.catalogo.ApiV1Controller;
 import org.govway.catalogo.InfoProfilo;
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.RequestUtils;
 import org.govway.catalogo.assembler.OrganizzazioneItemAssembler;
 import org.govway.catalogo.assembler.ProfiloAssembler;
@@ -75,6 +76,9 @@ public class RegistrazioneController implements RegistrazioneApi {
 
     @Autowired
     private RegistrazioneService registrazioneService;
+
+    @Autowired
+    private AuditContesto auditContesto;
 
     @Autowired
     private UtenteService utenteService;
@@ -177,6 +181,7 @@ public class RegistrazioneController implements RegistrazioneApi {
             this.logger.info("confermaEmailJwt: Invocazione in corso...");
 
             checkFeatureEnabled();
+            registraRegistrazioneAudit();
 
             InfoProfilo current = this.requestUtils.getPrincipal(false);
             if (current == null) {
@@ -215,6 +220,7 @@ public class RegistrazioneController implements RegistrazioneApi {
             this.logger.info("modificaEmail: Invocazione in corso...");
 
             checkFeatureEnabled();
+            registraRegistrazioneAudit();
 
             InfoProfilo current = this.requestUtils.getPrincipal(false);
             if (current == null) {
@@ -250,6 +256,7 @@ public class RegistrazioneController implements RegistrazioneApi {
             this.logger.info("inviaCodiceVerifica: Invocazione in corso...");
 
             checkFeatureEnabled();
+            registraRegistrazioneAudit();
 
             InfoProfilo current = this.requestUtils.getPrincipal(false);
             if (current == null) {
@@ -306,6 +313,7 @@ public class RegistrazioneController implements RegistrazioneApi {
             this.logger.info("verificaCodice: Invocazione in corso...");
 
             checkFeatureEnabled();
+            registraRegistrazioneAudit();
 
             InfoProfilo current = this.requestUtils.getPrincipal(false);
             if (current == null) {
@@ -378,6 +386,7 @@ public class RegistrazioneController implements RegistrazioneApi {
             this.logger.info("completaRegistrazione: Invocazione in corso...");
 
             checkFeatureEnabled();
+            registraRegistrazioneAudit();
 
             InfoProfilo current = this.requestUtils.getPrincipal(false);
             if (current == null) {
@@ -418,6 +427,7 @@ public class RegistrazioneController implements RegistrazioneApi {
             this.logger.info("selezionaOrganizzazioneRegistrazione: Invocazione in corso...");
 
             checkFeatureEnabled();
+            registraRegistrazioneAudit();
 
             InfoProfilo current = this.requestUtils.getPrincipal(false);
             if (current == null) {
@@ -455,6 +465,7 @@ public class RegistrazioneController implements RegistrazioneApi {
             this.logger.info("rimuoviOrganizzazioneRegistrazione: Invocazione in corso...");
 
             checkFeatureEnabled();
+            registraRegistrazioneAudit();
 
             InfoProfilo current = this.requestUtils.getPrincipal(false);
             if (current == null) {
@@ -535,6 +546,18 @@ public class RegistrazioneController implements RegistrazioneApi {
         if (this.configurazione.getUtente() == null ||
             !Boolean.TRUE.equals(this.configurazione.getUtente().isFirstloginVerificaEmailAbilitata())) {
             throw new BadRequestException(ErrorCode.REG_400_NOT_ENABLED);
+        }
+    }
+
+    /**
+     * Registro di audit (Issue 411): la risorsa delle operazioni di registrazione e` l'utente che si
+     * sta registrando, con nome e cognome dai dati di autenticazione.
+     */
+    private void registraRegistrazioneAudit() {
+        Idm idm = this.requestUtils.getIdm();
+        if (idm != null && (idm.getNome() != null || idm.getCognome() != null)) {
+            String nome = ((idm.getNome() != null ? idm.getNome() : "") + " " + (idm.getCognome() != null ? idm.getCognome() : "")).trim();
+            this.auditContesto.registraRisorsa(null, nome);
         }
     }
 

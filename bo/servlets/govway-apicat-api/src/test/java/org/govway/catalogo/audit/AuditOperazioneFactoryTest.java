@@ -104,6 +104,8 @@ class AuditOperazioneFactoryTest {
 		public void deleteServizio() {}
 		public void getEService() {}
 		public void approvePurpose() {}
+		public void getAttribute() {}
+		public void statoBackendErogazione() {}
 	}
 
 	private static final String ID_SERVIZIO = "2f7c3a52-55a1-4a4e-9a0b-0c1d2e3f4a5b";
@@ -151,6 +153,7 @@ class AuditOperazioneFactoryTest {
 		ReflectionTestUtils.setField(this.factory, "apiService", this.apiService);
 		ReflectionTestUtils.setField(this.factory, "servizioAuthorization", this.servizioAuthorization);
 		ReflectionTestUtils.setField(this.factory, "adesioneAuthorization", mock(AdesioneAuthorization.class));
+		ReflectionTestUtils.setField(this.factory, "auditContenuti", new AuditContenuti());
 		this.response = new MockHttpServletResponse();
 	}
 
@@ -203,6 +206,67 @@ class AuditOperazioneFactoryTest {
 		assertEquals(200, o.getStatoHttp());
 		assertNull(o.getCodiceErrore());
 		assertNull(o.getDettaglio());
+	}
+
+	/**
+	 * Monitoraggio senza un'API del catalogo collegata: il nome della risorsa e` quello dell'erogazione
+	 * GovWay del path, con il soggetto.
+	 */
+	@Test
+	void monitoraggioSenzaApiConIlNomeDellErogazioneDelPath() {
+		richiesta("GET", "/monitor/v1/collaudo/erogazioni/Ente/PetStore/1/backend/stato",
+				"/monitor/v1/{ambiente}/erogazioni/{soggetto}/{name}/{version}/backend/stato",
+				Map.of("ambiente", "collaudo", "soggetto", "Ente", "name", "PetStore", "version", "1"));
+
+		AuditOperazioneEntity o = crea("statoBackendErogazione");
+
+		assertEquals("PetStore v1 - Ente", o.getDescrizioneRisorsa());
+		assertEquals("Ente", o.getIdRisorsa());
+	}
+
+	@Test
+	void monitoraggioSenzaApiConIlSoggettoDelPath() {
+		richiesta("POST", "/monitor/v1/collaudo/erogazioni/Ente/diagnostica/lista-transazioni",
+				"/monitor/v1/{ambiente}/erogazioni/{soggetto}/diagnostica/lista-transazioni",
+				Map.of("ambiente", "collaudo", "soggetto", "Ente"));
+
+		assertEquals("Ente", crea("listTransazioniErogazione").getDescrizioneRisorsa());
+	}
+
+	/**
+	 * Operazione PDND senza un'API del catalogo: il nome della risorsa e` quello dell'oggetto letto
+	 * dalla PDND (qui un attributo), che non prevale mai su quello dell'API.
+	 */
+	@Test
+	void operazionePdndSenzaApiConIlNomeDellOggettoPdnd() {
+		richiesta("GET", "/pdnd/v1/collaudo/attributes/att-1", "/pdnd/v1/{ambiente}/attributes/{attributeId}",
+				Map.of("ambiente", "collaudo", "attributeId", "att-1"));
+		this.contesto.registraDescrizioneRipiego("Iscrizione albo");
+
+		AuditOperazioneEntity o = crea("getAttribute");
+
+		assertEquals("Iscrizione albo", o.getDescrizioneRisorsa());
+		assertEquals("att-1", o.getIdRisorsa());
+	}
+
+	@Test
+	void nomeDellOggettoPdndNonPrevaleSullApi() {
+		richiesta("POST", "/pdnd/v1/collaudo/purposes/fin-1/approve", "/pdnd/v1/{ambiente}/purposes/{purposeId}/approve",
+				Map.of("ambiente", "collaudo", "purposeId", "fin-1"));
+		this.contesto.registraDescrizioneRipiego("Finalita` di prova");
+		this.contesto.registraApi(api());
+
+		assertEquals("Anagrafe API v2", crea("approvePurpose").getDescrizioneRisorsa());
+	}
+
+	/** Con l'analisi dei contenuti disabilitata (default) la riga non ha contenuti. */
+	@Test
+	void nessunContenutoConAnalisiDisabilitata() {
+		richiesta("PUT", "/api/v1/domini/dom-1", "/api/v1/domini/{id_dominio}", Map.of("id_dominio", "dom-1"));
+		this.request.setQueryString("a=b");
+		this.request.setParameter("a", "b");
+
+		assertNull(crea("createDominio").getContenuti());
 	}
 
 	@Test

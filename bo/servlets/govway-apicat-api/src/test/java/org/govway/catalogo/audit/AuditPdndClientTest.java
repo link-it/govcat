@@ -87,4 +87,41 @@ class AuditPdndClientTest {
 
 		assertSame(errore, assertThrows(IllegalStateException.class, () -> tracciato.getAgreement(ID)));
 	}
+
+	/** Nome dell'oggetto PDND restituito: usato come nome della risorsa se non c'e` un'API del catalogo. */
+	@Test
+	void nomeDellAttributoRestituitoSegnalato() {
+		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+		AuditContesto contesto = new AuditContesto();
+		contesto.inizia();
+		IPDNDClient client = mock(IPDNDClient.class);
+		org.govway.catalogo.servlets.pdnd.model.Attribute attributo = new org.govway.catalogo.servlets.pdnd.model.Attribute();
+		attributo.setName("Iscrizione albo");
+		when(client.getAttribute(ID)).thenReturn(ResponseEntity.ok(attributo));
+
+		AuditPdndClient.traccia(client, contesto, "collaudo").getAttribute(ID);
+
+		org.govway.catalogo.core.orm.entity.AuditOperazioneEntity o = new org.govway.catalogo.core.orm.entity.AuditOperazioneEntity();
+		contesto.getRaccolta().orElseThrow().applicaRisorsa(o);
+		assertEquals("Iscrizione albo", o.getDescrizioneRisorsa());
+	}
+
+	/** Elenco di accordi: si segnalano gli e-service di tutti, l'API si determina solo se e` uno. */
+	@Test
+	void eserviceDegliAccordiRestituitiSegnalati() {
+		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+		AuditContesto contesto = new AuditContesto();
+		contesto.inizia();
+		UUID eservice = UUID.randomUUID();
+		Agreement a1 = new Agreement();
+		a1.setEserviceId(eservice);
+		Agreement a2 = new Agreement();
+		a2.setEserviceId(eservice);
+		org.govway.catalogo.servlets.pdnd.model.Agreements accordi = new org.govway.catalogo.servlets.pdnd.model.Agreements();
+		accordi.setAgreements(java.util.List.of(a1, a2));
+
+		AuditPdndClient.segnala(accordi, contesto);
+
+		assertEquals(java.util.Set.of(eservice.toString()), contesto.getRaccolta().orElseThrow().getEservicePdnd());
+	}
 }

@@ -37,6 +37,8 @@ import org.govway.catalogo.core.orm.entity.OrigineOperazione;
 import org.govway.catalogo.core.orm.entity.RuoloOrganizzazione;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.govway.catalogo.servlets.model.AmbitoAuditEnum;
+import org.govway.catalogo.servlets.model.Audit;
+import org.govway.catalogo.servlets.model.ContenutiAudit;
 import org.govway.catalogo.servlets.model.EsitoAuditEnum;
 import org.govway.catalogo.servlets.model.ItemAudit;
 import org.govway.catalogo.servlets.model.OrigineOperazioneEnum;
@@ -44,11 +46,13 @@ import org.govway.catalogo.servlets.model.Ruolo;
 import org.govway.catalogo.servlets.model.TipoOperazioneAuditEnum;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.server.mvc.RepresentationModelAssemblerSupport;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
@@ -59,7 +63,8 @@ public class AuditItemAssembler extends RepresentationModelAssemblerSupport<Audi
 
 	private static final Logger logger = LoggerFactory.getLogger(AuditItemAssembler.class);
 
-	private static final ObjectMapper JSON = new ObjectMapper();
+	private static final ObjectMapper JSON = new ObjectMapper()
+			.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
 
 	@Autowired
 	private UtenteEngineAssembler utenteEngineAssembler;
@@ -111,6 +116,32 @@ public class AuditItemAssembler extends RepresentationModelAssemblerSupport<Audi
 		item.setCodiceErrore(e.getCodiceErrore());
 		item.setDettaglio(toDettaglio(e));
 		return item;
+	}
+
+	/**
+	 * Dettaglio dell'operazione esposto da GET /audit/{id_operazione}: i dati della lista e i contenuti.
+	 *
+	 * @param conContenuti false se l'analisi dei contenuti e` ora disabilitata: i contenuti salvati non si mostrano
+	 */
+	public Audit toAudit(AuditOperazioneEntity e, boolean conContenuti) {
+		Audit audit = new Audit();
+		BeanUtils.copyProperties(toModel(e), audit);
+		if(conContenuti) {
+			audit.setContenuti(toContenuti(e));
+		}
+		return audit;
+	}
+
+	private static ContenutiAudit toContenuti(AuditOperazioneEntity e) {
+		if(e.getContenuti() == null) {
+			return null;
+		}
+		try {
+			return JSON.readValue(e.getContenuti(), ContenutiAudit.class);
+		} catch(Exception ex) {
+			logger.warn("Contenuti dell'operazione di audit [{}] non leggibili: {}", e.getIdOperazione(), ex.getMessage());
+			return null;
+		}
 	}
 
 	public static OrigineOperazioneEnum toOrigine(OrigineOperazione origine) {

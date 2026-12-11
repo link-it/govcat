@@ -32,6 +32,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.govway.catalogo.exception.ErrorCode;
+import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.InfoProfilo;
 import org.govway.catalogo.OpenAPI2SpringBoot;
 import org.govway.catalogo.OrganizationContext;
@@ -49,6 +51,11 @@ import org.govway.catalogo.core.services.AuditService;
 import org.govway.catalogo.core.services.OrganizzazioneService;
 import org.govway.catalogo.core.services.UtenteService;
 import org.govway.catalogo.exception.NotAuthorizedException;
+import org.govway.catalogo.servlets.model.AnalisiContenutiAuditEnum;
+import org.govway.catalogo.servlets.model.Audit;
+import org.govway.catalogo.servlets.model.AzioneModificaAuditEnum;
+import org.govway.catalogo.servlets.model.Configurazione;
+import org.govway.catalogo.servlets.model.ModificaAudit;
 import org.govway.catalogo.servlets.model.AmbitoAuditEnum;
 import org.govway.catalogo.servlets.model.EsitoAuditEnum;
 import org.govway.catalogo.servlets.model.ItemAudit;
@@ -113,6 +120,9 @@ public class AuditTest {
 
 	@Autowired
 	private AuditService auditService;
+
+	@Autowired
+	private Configurazione configurazione;
 
 	@Autowired
 	private UtenteService utenteService;
@@ -270,6 +280,62 @@ public class AuditTest {
 		assertEquals(1, pagina.getContent().size());
 		assertEquals(recente.getIdOperazione(), pagina.getContent().get(0).getIdOperazione().toString());
 		assertEquals(2L, pagina.getPage().getTotalElements());
+	}
+
+	/**
+	 * GET /audit/{id_operazione}: dettaglio con i contenuti salvati, mostrati solo se l'analisi dei
+	 * contenuti non e` disabilitata ora.
+	 */
+	@Test
+	public void dettaglioConIContenutiSeLAnalisiEAbilitata() {
+		AuditOperazioneEntity o = nuova(idUtente(UTENTE_GESTORE), ESITO.OK);
+		o.setDescrizioneRisorsa("Anagrafe v1");
+		o.setContenuti("{\"modalita\":\"diff\",\"modifiche\":[{\"entita\":\"servizio\",\"id\":\"srv-1\",\"azione\":\"modifica\","
+				+ "\"campi\":[{\"campo\":\"stato\",\"prima\":\"bozza\",\"dopo\":\"pubblicato\"}]}]}");
+		assertTrue(this.auditService.registra(o));
+		UUID id = UUID.fromString(o.getIdOperazione());
+
+		AnalisiContenutiAuditEnum configurata = this.configurazione.getAudit().getAnalisiContenuti();
+		try {
+			this.configurazione.getAudit().setAnalisiContenuti(AnalisiContenutiAuditEnum.DIFF);
+			Audit audit = this.auditController.getAudit(id).getBody();
+			assertEquals(id, audit.getIdOperazione());
+			assertEquals("Anagrafe v1", audit.getDescrizioneRisorsa());
+			assertEquals(AnalisiContenutiAuditEnum.DIFF, audit.getContenuti().getModalita());
+			ModificaAudit modifica = audit.getContenuti().getModifiche().get(0);
+			assertEquals("servizio", modifica.getEntita());
+			assertEquals(AzioneModificaAuditEnum.MODIFICA, modifica.getAzione());
+			assertEquals("stato", modifica.getCampi().get(0).getCampo());
+			assertEquals("bozza", modifica.getCampi().get(0).getPrima());
+			assertEquals("pubblicato", modifica.getCampi().get(0).getDopo());
+
+			this.configurazione.getAudit().setAnalisiContenuti(AnalisiContenutiAuditEnum.DISABLED);
+			assertNull(this.auditController.getAudit(id).getBody().getContenuti());
+		} finally {
+			this.configurazione.getAudit().setAnalisiContenuti(configurata);
+		}
+	}
+
+	/** Un'operazione che l'utente non vede nella lista risponde 404 come una inesistente. */
+	@Test
+	public void dettaglioNonVisibileNonTrovato() {
+		AuditOperazioneEntity altrui = registra(idUtente(UTENTE_GESTORE), null, ESITO.OK);
+		AuditOperazioneEntity propria = registra(idUtente(UTENTE_ORGANIZZAZIONE), null, ESITO.OK);
+
+		autentica(UTENTE_ORGANIZZAZIONE);
+
+		assertEquals(propria.getIdOperazione(), this.auditController.getAudit(UUID.fromString(propria.getIdOperazione()))
+				.getBody().getIdOperazione().toString());
+		NotFoundException e = assertThrows(NotFoundException.class,
+				() -> this.auditController.getAudit(UUID.fromString(altrui.getIdOperazione())));
+		assertEquals(ErrorCode.AUD_404, e.getErrorCode());
+		assertThrows(NotFoundException.class, () -> this.auditController.getAudit(UUID.randomUUID()));
+	}
+
+	/** Senza audit.analisi_contenuti nel file la configurazione esposta riporta il default effettivo. */
+	@Test
+	public void analisiContenutiDisabilitataPerDefault() {
+		assertEquals(AnalisiContenutiAuditEnum.DISABLED, this.configurazione.getAudit().getAnalisiContenuti());
 	}
 
 	@Test

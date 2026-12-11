@@ -8,6 +8,17 @@
 2026-12-11  Giovanni De Luca <giovanni.deluca@link.it>
 
 	* [GovwayAPICatalogo]
+	Issue 411: nuova analisi dei contenuti del registro di audit, configurata con
+	  audit.analisi_contenuti di configurazione.json: diff salva le sole modifiche effettivamente
+	  applicate al database dalle operazioni riuscite (entità create, modificate ed eliminate con i
+	  campi prima e dopo, elementi aggiunti e rimossi dalle collezioni, senza le ricreazioni
+	  identiche), payload salva parametri e body della richiesta (file in base64 sostituiti dalla
+	  dimensione, valori riservati mascherati), disabled (default) non salva né mostra nulla. Nuova
+	  colonna contenuti di audit_operazioni ed endpoint GET /audit/{id_operazione} con il dettaglio
+	  dell'operazione e i contenuti; la lista resta senza contenuti. Nome della risorsa anche per
+	  registrazione dei nuovi utenti, notifiche, oggetti letti dalla PDND senza API del catalogo
+	  (e-service, finalità, attributi, enti) e monitoraggio senza API (erogazione o soggetto GovWay
+	  del path); l'API delle operazioni PDND si ricava anche dall'elenco degli accordi restituito.
 	Issue 497: la URL di invocazione predefinita di un'API può dipendere dai suoi profili, dal
 	  dominio del servizio e dal fatto che il servizio sia intermediato (fruizione) o no. I domini
 	  dei profili (servizio.api.profili[].domini) diventano oggetti con nome del dominio,

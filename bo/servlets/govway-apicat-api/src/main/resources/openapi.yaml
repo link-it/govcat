@@ -658,6 +658,39 @@ paths:
           $ref: "#/components/responses/503ServiceUnavailable"
         "default":
           $ref: "#/components/responses/default"
+  /audit/{id_operazione}:
+    parameters:
+    - $ref: "#/components/parameters/id_operazione_audit"
+    get:
+      tags:
+      - "Audit"
+      description: |
+        Dettaglio di un'operazione del registro di audit: i dati della lista e i contenuti dell'operazione
+        (contenuti), salvati secondo la modalita` di analisi configurata (audit.analisi_contenuti) al
+        momento dell'operazione.
+        La visibilita` e` quella della lista: un'operazione che l'utente in sessione non vede risponde 404.
+      operationId: "getAudit"
+      responses:
+        "200":
+          description: "Operazione completata con successo"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Audit"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+        "429":
+          $ref: "#/components/responses/429TooManyRequests"
+        "503":
+          $ref: "#/components/responses/503ServiceUnavailable"
+        "default":
+          $ref: "#/components/responses/default"
   /notifiche/{id_notifica}:
     parameters:
     - $ref: "#/components/parameters/id_notifica"
@@ -6519,6 +6552,107 @@ components:
           description: "Dettaglio sintetico: cambi di stato (cambi_stato), quote prima e dopo (rate_limiting, quote_api), operazioni PDND invocate (operazioni_pdnd), esito della configurazione del batch"
           type: object
           additionalProperties: true
+    Audit:
+      description: "Operazione del registro di audit con i suoi contenuti"
+      allOf:
+        - $ref: "#/components/schemas/ItemAudit"
+        - type: object
+          properties:
+            contenuti:
+              $ref: "#/components/schemas/ContenutiAudit"
+    ContenutiAudit:
+      description: |
+        Contenuti dell'operazione, assenti se l'analisi era disabilitata al momento dell'operazione, se non
+        c'e` nulla da riportare o se l'analisi e` disabilitata ora (audit.analisi_contenuti = disabled).
+        La modalita` e` quella in vigore al momento dell'operazione:
+        - diff: modifiche effettivamente applicate al database del catalogo dalla richiesta conclusa con
+          successo (modifiche); niente per le operazioni fallite, le letture e quelle che non modificano
+          il catalogo (es. le scritture verso la PDND).
+        - payload: richiesta cosi` come ricevuta: parametri della query (parametri) e body JSON (payload),
+          anche per le operazioni fallite. I file in base64 (content, document, immagine) sono sostituiti
+          dalla loro dimensione e i valori riservati (password, secret, ...) mascherati.
+      type: object
+      required:
+        - modalita
+      properties:
+        modalita:
+          $ref: "#/components/schemas/AnalisiContenutiAuditEnum"
+        modifiche:
+          description: "Modalita` diff: entita` create, modificate o eliminate, nell'ordine in cui sono state salvate"
+          type: array
+          items:
+            $ref: "#/components/schemas/ModificaAudit"
+        parametri:
+          description: "Modalita` payload: parametri della query string (valori multipli in un array)"
+          type: object
+          additionalProperties: true
+        payload:
+          description: "Modalita` payload: body JSON della richiesta"
+        troncato:
+          description: "true se i contenuti superavano la dimensione massima e sono stati ridotti (modifiche oltre la centesima omesse, payload sostituito dalla sola dimensione)"
+          type: boolean
+    ModificaAudit:
+      description: "Entita` del catalogo creata, modificata o eliminata dall'operazione"
+      type: object
+      required:
+        - entita
+        - azione
+      properties:
+        entita:
+          description: "Tipo dell'entita`: nome dell'entita` di persistenza in snake_case (es. servizio, api, adesione, estensione_api, referente_servizio)"
+          type: string
+        id:
+          description: "Identificativo dell'entita` (uuid se ne ha uno, altrimenti l'identificativo interno)"
+          type: string
+        descrizione:
+          description: "Nome dell'entita` al momento della modifica, se ne ha uno"
+          type: string
+        azione:
+          $ref: "#/components/schemas/AzioneModificaAuditEnum"
+        campi:
+          description: "Campi creati (solo dopo), modificati (prima e dopo) o eliminati (solo prima)"
+          type: array
+          items:
+            $ref: "#/components/schemas/CampoModificaAudit"
+    CampoModificaAudit:
+      type: object
+      required:
+        - campo
+      properties:
+        campo:
+          description: "Nome del campo in snake_case"
+          type: string
+        prima:
+          description: "Valore prima dell'operazione: testo, numero, booleano o, per le collezioni, nulla. I riferimenti ad altre entita` sono riportati con il loro nome o identificativo, i contenuti binari con la dimensione, i valori riservati mascherati"
+        dopo:
+          description: "Valore dopo l'operazione, con le stesse regole di prima"
+        aggiunti:
+          description: "Collezioni: elementi aggiunti"
+          type: array
+          items:
+            type: string
+        rimossi:
+          description: "Collezioni: elementi rimossi"
+          type: array
+          items:
+            type: string
+    AzioneModificaAuditEnum:
+      type: string
+      enum:
+        - creazione
+        - modifica
+        - eliminazione
+    AnalisiContenutiAuditEnum:
+      description: |
+        Modalita` di analisi dei contenuti delle operazioni del registro di audit:
+        - diff: si salvano le sole modifiche effettivamente applicate al database dall'operazione
+        - payload: si salva la richiesta cosi` come ricevuta (parametri e body)
+        - disabled: non si salva ne' si mostra nulla
+      type: string
+      enum:
+        - diff
+        - payload
+        - disabled
     PagedModelItemAudit:
       type: object
       properties:
@@ -7444,6 +7578,8 @@ components:
           $ref: '#/components/schemas/ConfigurazioneAdesione'
         monitoraggio:
           $ref: '#/components/schemas/ConfigurazioneMonitoraggio'
+        audit:
+          $ref: '#/components/schemas/ConfigurazioneAudit'
     WorkflowProduzioneSenzaCollaudoEnum:
       type: "string"
       enum:
@@ -8566,6 +8702,12 @@ components:
         periodo_2:
           type: "integer"
           format: "int64"
+    ConfigurazioneAudit:
+      description: "Registro di audit delle operazioni. La configurazione restituita dall'API riporta sempre i valori effettivi: se nel file la chiave manca, analisi_contenuti vale disabled."
+      type: object
+      properties:
+        analisi_contenuti:
+          $ref: "#/components/schemas/AnalisiContenutiAuditEnum"
     ConfigurazioneGenerale:
       type: "object"
       required:
@@ -12486,6 +12628,14 @@ components:
       required: true
       schema:
         $ref: "#/components/schemas/IdSoggetto"
+    id_operazione_audit:
+      name: "id_operazione"
+      in: "path"
+      description: "Identificativo dell'operazione nel registro di audit"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
     id_notifica:
       name: "id_notifica"
       in: "path"

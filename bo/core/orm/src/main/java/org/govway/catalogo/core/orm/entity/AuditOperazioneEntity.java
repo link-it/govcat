@@ -224,4 +224,14 @@ public class AuditOperazioneEntity {
 	@JdbcTypeCode(SqlTypes.LONG32VARCHAR)
 	@Column(name = "dettaglio")
 	private String dettaglio;
+
+	/**
+	 * Contenuti dell'operazione in JSON, secondo la modalita` di analisi configurata
+	 * (audit.analisi_contenuti): le modifiche applicate al database (diff) o il payload della
+	 * richiesta (payload). La modalita` e` riportata nel JSON stesso; nullo se l'analisi e`
+	 * disabilitata o non c'e` nulla da riportare.
+	 */
+	@JdbcTypeCode(SqlTypes.LONG32VARCHAR)
+	@Column(name = "contenuti")
+	private String contenuti;
 }

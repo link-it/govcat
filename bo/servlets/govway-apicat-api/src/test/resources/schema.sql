@@ -520,6 +520,7 @@ create sequence seq_audit_operazioni start with 1 increment by 1;
         stato_http integer,
         codice_errore varchar(255),
         dettaglio clob,
+        contenuti clob,
         primary key (id),
         constraint uk_audit_operazioni_id_operazione unique (id_operazione)
     );

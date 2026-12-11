@@ -2386,5 +2386,8 @@
       "nome": "ComuneEsempio-PDND",
       "tipo_soggetto_govway": "ModI"
     }
+  },
+  "audit": {
+    "analisi_contenuti": "disabled"
   }
 }

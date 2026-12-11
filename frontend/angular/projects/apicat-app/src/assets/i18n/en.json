@@ -2259,6 +2259,9 @@
 				"NoDeleteGruppi": "The group cannot be deleted.",
 				"NoDeleteReferent": "The referent cannot be deleted.",
 				"NoMessageError": "There are no error messages.",
+				"AUD": {
+					"404": "Operation [{{idOperazione}}] not found in the audit log"
+				},
 				"NTF": {
 					"400": {
 						"RECIPIENT": "Notification recipient [{{destinatario}}] not valid"

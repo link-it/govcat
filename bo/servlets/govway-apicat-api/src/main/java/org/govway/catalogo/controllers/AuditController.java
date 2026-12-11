@@ -22,12 +22,14 @@ package org.govway.catalogo.controllers;
 import java.time.OffsetDateTime;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.govway.catalogo.ApiV1Controller;
 import org.govway.catalogo.assembler.AuditItemAssembler;
+import org.govway.catalogo.audit.AuditContenuti;
 import org.govway.catalogo.authorization.CoreAuthorization;
 import org.govway.catalogo.core.dao.specifications.AuditOperazioneSpecification;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
@@ -36,9 +38,12 @@ import org.govway.catalogo.core.services.AuditService;
 import org.govway.catalogo.core.services.OrganizzazioneService;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.InternalException;
+import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.servlets.api.AuditApi;
 import org.govway.catalogo.servlets.model.AmbienteEnum;
 import org.govway.catalogo.servlets.model.AmbitoAuditEnum;
+import org.govway.catalogo.servlets.model.AnalisiContenutiAuditEnum;
+import org.govway.catalogo.servlets.model.Audit;
 import org.govway.catalogo.servlets.model.EsitoAuditEnum;
 import org.govway.catalogo.servlets.model.ItemAudit;
 import org.govway.catalogo.servlets.model.OrigineOperazioneEnum;
@@ -78,6 +83,41 @@ public class AuditController implements AuditApi {
 
 	@Autowired
 	private PagedResourcesAssembler<AuditOperazioneEntity> pagedResourceAssembler;
+
+	@Autowired
+	private AuditContenuti auditContenuti;
+
+	/**
+	 * Dettaglio di un'operazione con i suoi contenuti. La visibilita` e` quella della lista: un'operazione
+	 * non visibile all'utente risponde 404 come una inesistente.
+	 */
+	@Override
+	public ResponseEntity<Audit> getAudit(UUID idOperazione) {
+		try {
+			logger.info("Invocazione in corso ...");
+
+			return this.service.runTransaction(() -> {
+				this.coreAuthorization.requireLogged();
+
+				AuditOperazioneSpecification spec = new AuditOperazioneSpecification();
+				spec.setIdOperazione(Optional.of(idOperazione.toString()));
+				applicaVisibilita(spec);
+
+				AuditOperazioneEntity entity = this.service.findOne(spec)
+						.orElseThrow(() -> new NotFoundException(ErrorCode.AUD_404, Map.of("idOperazione", idOperazione.toString())));
+				boolean conContenuti = this.auditContenuti.getModalita() != AnalisiContenutiAuditEnum.DISABLED;
+
+				logger.info("Invocazione completata con successo");
+				return ResponseEntity.ok(this.itemAssembler.toAudit(entity, conContenuti));
+			});
+		} catch(RuntimeException e) {
+			logger.error("Invocazione terminata con errore '4xx': " + e.getMessage(), e);
+			throw e;
+		} catch(Throwable e) {
+			logger.error("Invocazione terminata con errore: " + e.getMessage(), e);
+			throw new InternalException(ErrorCode.SYS_500);
+		}
+	}
 
 	@Override
 	public ResponseEntity<PagedModelItemAudit> listAudit(OffsetDateTime dataDa, OffsetDateTime dataA, UUID idUtente,

@@ -505,6 +505,9 @@ public enum ErrorCode {
 
     // ==================== NOTIFICHE ====================
 
+    /** Operazione non trovata nel registro di audit o non visibile all'utente (Issue 411) */
+    AUD_404("Operazione non trovata nel registro di audit"),
+
     /** Notifica non trovata */
     NTF_404("Notifica non trovata"),
 

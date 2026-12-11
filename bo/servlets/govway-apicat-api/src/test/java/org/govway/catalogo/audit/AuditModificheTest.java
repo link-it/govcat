@@ -1,0 +1,225 @@
+/*
+ * GovCat - GovWay API Catalogue
+ * https://github.com/link-it/govcat
+ *
+ * Copyright (c) 2021-2026 Link.it srl (https://link.it).
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3, as published by
+ * the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+package org.govway.catalogo.audit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.govway.catalogo.core.orm.entity.ApiEntity;
+import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
+import org.govway.catalogo.core.orm.entity.EstensioneApiEntity;
+import org.govway.catalogo.core.orm.entity.EstensioneClientEntity;
+import org.govway.catalogo.core.orm.entity.GruppoEntity;
+import org.govway.catalogo.core.orm.entity.NotificaEntity;
+import org.govway.catalogo.core.orm.entity.ServizioEntity;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Modifiche nette della modalita` diff dell'analisi dei contenuti del registro di audit (Issue 411).
+ */
+class AuditModificheTest {
+
+	/** Nessun campo e` una collezione o un riferimento, salvo quelli indicati. */
+	private static AuditModifiche.Tipi tipi(Set<Integer> entita) {
+		return new AuditModifiche.Tipi() {
+			@Override
+			public boolean isCollezione(int i) {
+				return false;
+			}
+
+			@Override
+			public boolean isEntita(int i) {
+				return entita.contains(i);
+			}
+		};
+	}
+
+	private static final String[] PROPRIETA_SERVIZIO = { "idServizio", "nome", "versione", "descrizione", "dataUltimaModifica" };
+
+	private static ServizioEntity servizio() {
+		ServizioEntity s = new ServizioEntity();
+		s.setId(1L);
+		s.setIdServizio("srv-1");
+		s.setNome("Anagrafe");
+		s.setVersione("1");
+		return s;
+	}
+
+	private static List<Map<String, Object>> modifiche(AuditModifiche m) {
+		return m.getModifiche(new boolean[1]);
+	}
+
+	@Test
+	void modificaConIlSoloCampoCambiatoSenzaUltimaModifica() {
+		AuditModifiche m = new AuditModifiche();
+		m.modifica(servizio(), 1L, new Object[] { "srv-1", "Anagrafe", "1", "nuova", new java.util.Date() },
+				new Object[] { "srv-1", "Anagrafe", "1", "vecchia", null }, PROPRIETA_SERVIZIO, tipi(Set.of()));
+
+		List<Map<String, Object>> lst = modifiche(m);
+		assertEquals(1, lst.size());
+		assertEquals("servizio", lst.get(0).get("entita"));
+		assertEquals("srv-1", lst.get(0).get("id"));
+		assertEquals("Anagrafe v1", lst.get(0).get("descrizione"));
+		assertEquals("modifica", lst.get(0).get("azione"));
+		assertEquals(List.of(Map.of("campo", "descrizione", "prima", "vecchia", "dopo", "nuova")), lst.get(0).get("campi"));
+	}
+
+	@Test
+	void campoTornatoAlValoreInizialeNonRiportato() {
+		AuditModifiche m = new AuditModifiche();
+		m.modifica(servizio(), 1L, new Object[] { "srv-1", "Anagrafe", "1", "nuova", null },
+				new Object[] { "srv-1", "Anagrafe", "1", "vecchia", null }, PROPRIETA_SERVIZIO, tipi(Set.of()));
+		m.modifica(servizio(), 1L, new Object[] { "srv-1", "Anagrafe", "1", "vecchia", null },
+				new Object[] { "srv-1", "Anagrafe", "1", "nuova", null }, PROPRIETA_SERVIZIO, tipi(Set.of()));
+
+		assertTrue(modifiche(m).isEmpty());
+	}
+
+	@Test
+	void creazioneSeguitaDallEliminazioneNonRiportata() {
+		AuditModifiche m = new AuditModifiche();
+		Object[] stato = { "srv-1", "Anagrafe", "1", null, null };
+		m.creazione(servizio(), 1L, stato, PROPRIETA_SERVIZIO, tipi(Set.of()));
+		m.eliminazione(servizio(), 1L, stato, PROPRIETA_SERVIZIO, tipi(Set.of()));
+
+		assertTrue(modifiche(m).isEmpty());
+	}
+
+	@Test
+	void eliminazioneConIValoriPrimaDellaRichiesta() {
+		AuditModifiche m = new AuditModifiche();
+		m.modifica(servizio(), 1L, new Object[] { "srv-1", "Anagrafe", "1", "nuova", null },
+				new Object[] { "srv-1", "Anagrafe", "1", "vecchia", null }, PROPRIETA_SERVIZIO, tipi(Set.of()));
+		m.eliminazione(servizio(), 1L, new Object[] { "srv-1", "Anagrafe", "1", "nuova", null }, PROPRIETA_SERVIZIO, tipi(Set.of()));
+
+		Map<String, Object> e = modifiche(m).get(0);
+		assertEquals("eliminazione", e.get("azione"));
+		assertTrue(((List<?>) e.get("campi")).contains(Map.of("campo", "descrizione", "prima", "vecchia")), e.toString());
+	}
+
+	/** Estensioni riscritte a ogni salvataggio: eliminate e ricreate uguali non sono una modifica. */
+	@Test
+	void ricreazioneIdenticaNonRiportataQuellaDiversaSi() {
+		ApiEntity api = new ApiEntity();
+		api.setId(5L);
+		api.setNome("Anagrafe API");
+		api.setVersione(2);
+		String[] proprieta = { "nome", "gruppo", "valore", "api" };
+		AuditModifiche m = new AuditModifiche();
+		m.eliminazione(estensione(10L, "url"), 10L, new Object[] { "url", "PDNDCollaudo", "a", api }, proprieta, tipi(Set.of(3)));
+		m.creazione(estensione(11L, "url"), 11L, new Object[] { "url", "PDNDCollaudo", "a", api }, proprieta, tipi(Set.of(3)));
+		m.eliminazione(estensione(12L, "audience"), 12L, new Object[] { "audience", "PDNDCollaudo", "x", api }, proprieta, tipi(Set.of(3)));
+		m.creazione(estensione(13L, "audience"), 13L, new Object[] { "audience", "PDNDCollaudo", "y", api }, proprieta, tipi(Set.of(3)));
+
+		List<Map<String, Object>> lst = modifiche(m);
+		assertEquals(2, lst.size(), lst.toString());
+		assertEquals("eliminazione", lst.get(0).get("azione"));
+		assertEquals("creazione", lst.get(1).get("azione"));
+		assertTrue(((List<?>) lst.get(1).get("campi")).contains(Map.of("campo", "valore", "dopo", "y")), lst.toString());
+		assertTrue(((List<?>) lst.get(1).get("campi")).contains(Map.of("campo", "api", "dopo", "Anagrafe API v2")), lst.toString());
+	}
+
+	@Test
+	void valoriRiservatiMascherati() {
+		EstensioneClientEntity password = new EstensioneClientEntity();
+		password.setId(1L);
+		password.setNome("password");
+		password.setValore("segreta");
+		AuditModifiche m = new AuditModifiche();
+		m.creazione(password, 1L, new Object[] { "password", "segreta" }, new String[] { "nome", "valore" }, tipi(Set.of()));
+		m.creazione(servizio(), 2L, new Object[] { "s3cr3t" }, new String[] { "clientSecret" }, tipi(Set.of()));
+
+		String json = modifiche(m).toString();
+		assertFalse(json.contains("segreta"), json);
+		assertFalse(json.contains("s3cr3t"), json);
+		assertTrue(json.contains(AuditModifiche.MASCHERATO), json);
+	}
+
+	@Test
+	void collezioneConGliElementiAggiuntiERimossi() {
+		GruppoEntity g1 = gruppo(1L, "Sanita`");
+		GruppoEntity g2 = gruppo(2L, "Tributi");
+		GruppoEntity g3 = gruppo(3L, "Nuovo");
+		AuditModifiche m = new AuditModifiche();
+		m.collezione(servizio(), 1L, "gruppi", List.of(g1, g2), List.of(g1, g3));
+
+		Map<String, Object> s = modifiche(m).get(0);
+		assertEquals("servizio", s.get("entita"));
+		assertEquals("srv-1", s.get("id"));
+		assertEquals(List.of(Map.of("campo", "gruppi", "aggiunti", List.of("Nuovo"), "rimossi", List.of("Tributi"))), s.get("campi"));
+	}
+
+	@Test
+	void elementoCreatoNellaRichiestaNonRipetutoNellaCollezione() {
+		GruppoEntity nuovo = gruppo(3L, "Nuovo");
+		AuditModifiche m = new AuditModifiche();
+		m.creazione(nuovo, 3L, new Object[] { "Nuovo" }, new String[] { "nome" }, tipi(Set.of()));
+		m.collezione(servizio(), 1L, "gruppi", List.of(), List.of(nuovo));
+
+		List<Map<String, Object>> lst = modifiche(m);
+		assertEquals(1, lst.size(), lst.toString());
+		assertEquals("gruppo", lst.get(0).get("entita"));
+	}
+
+	@Test
+	void oltreIlMassimoLeModificheSonoTroncate() {
+		AuditModifiche m = new AuditModifiche();
+		for(long i = 0; i <= AuditModifiche.MAX_MODIFICHE; i++) {
+			m.creazione(gruppo(i, "g" + i), i, new Object[] { "g" + i }, new String[] { "nome" }, tipi(Set.of()));
+		}
+		boolean[] troncato = { false };
+
+		assertEquals(AuditModifiche.MAX_MODIFICHE, m.getModifiche(troncato).size());
+		assertTrue(troncato[0]);
+	}
+
+	@Test
+	void entitaTecnicheNonTracciate() {
+		assertFalse(AuditModifiche.isTracciata(new AuditOperazioneEntity()));
+		assertFalse(AuditModifiche.isTracciata(new NotificaEntity()));
+		assertTrue(AuditModifiche.isTracciata(servizio()));
+	}
+
+	@Test
+	void nomiInSnakeCase() {
+		assertEquals("package", AuditModifiche.toSnakeCase("_package"));
+		assertEquals("data_ultima_modifica", AuditModifiche.toSnakeCase("dataUltimaModifica"));
+		assertEquals("estensione_api", AuditModifiche.toSnakeCase("EstensioneApi"));
+	}
+
+	private static EstensioneApiEntity estensione(Long id, String nome) {
+		EstensioneApiEntity e = new EstensioneApiEntity();
+		e.setId(id);
+		e.setNome(nome);
+		return e;
+	}
+
+	private static GruppoEntity gruppo(Long id, String nome) {
+		GruppoEntity g = new GruppoEntity();
+		g.setId(id);
+		g.setNome(nome);
+		return g;
+	}
+}

@@ -76,10 +76,12 @@ WHERE aps.id_api = a.id
 --                           richieste verso la PDND e il monitoraggio GovWay, letture di dati
 --                           riservati e configurazioni eseguite dal batch. Riporta chi (utente,
 --                           ruoli, organizzazione di sessione, modalita` di autenticazione; mai il
---                           token), quando, su quale risorsa, con quale esito e un dettaglio
---                           sintetico in JSON. Non ha foreign key: le righe sono una fotografia e
---                           restano consultabili anche dopo la cancellazione di utenti, servizi e
---                           adesioni.
+--                           token), quando, su quale risorsa, con quale esito, un dettaglio
+--                           sintetico in JSON e, se abilitata l'analisi dei contenuti
+--                           (audit.analisi_contenuti in configurazione.json), le modifiche
+--                           applicate o il payload della richiesta (contenuti). Non ha foreign
+--                           key: le righe sono una fotografia e restano consultabili anche dopo
+--                           la cancellazione di utenti, servizi e adesioni.
 --   stati_adesione.origine  UTENTE o BATCH: distingue nello storico i cambi di stato eseguiti dal
 --                           batch di configurazione automatica (per conto dell'utente indicato).
 --
@@ -131,6 +133,7 @@ CREATE TABLE IF NOT EXISTS audit_operazioni (
     stato_http INTEGER,
     codice_errore VARCHAR(255),
     dettaglio TEXT,
+    contenuti TEXT,
     PRIMARY KEY (id),
     CONSTRAINT uk_audit_operazioni_id_operazione UNIQUE (id_operazione)
 );

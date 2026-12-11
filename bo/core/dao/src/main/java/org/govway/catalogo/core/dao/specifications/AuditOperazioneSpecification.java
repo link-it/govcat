@@ -65,6 +65,7 @@ public class AuditOperazioneSpecification implements Specification<AuditOperazio
 	private Optional<String> idOrganizzazione = Optional.empty();
 	private Optional<ESITO> esito = Optional.empty();
 	private Optional<String> ambiente = Optional.empty();
+	private Optional<String> idOperazione = Optional.empty();
 
 	private Optional<String> visibilitaIdUtente = Optional.empty();
 	private Optional<String> visibilitaIdOrganizzazione = Optional.empty();
@@ -89,6 +90,7 @@ public class AuditOperazioneSpecification implements Specification<AuditOperazio
 		idOrganizzazione.ifPresent(v -> predLst.add(perOrganizzazione(root, cb, v)));
 		esito.ifPresent(v -> predLst.add(cb.equal(root.get(AuditOperazioneEntity_.esito), v)));
 		ambiente.ifPresent(v -> predLst.add(cb.equal(root.get(AuditOperazioneEntity_.ambiente), v)));
+		idOperazione.ifPresent(v -> predLst.add(cb.equal(root.get(AuditOperazioneEntity_.idOperazione), v)));
 
 		if(visibilitaIdUtente.isPresent() || visibilitaIdOrganizzazione.isPresent()) {
 			List<Predicate> visibilita = new ArrayList<>();
@@ -253,5 +255,13 @@ public class AuditOperazioneSpecification implements Specification<AuditOperazio
 
 	public void setVisibilitaIdOrganizzazione(Optional<String> visibilitaIdOrganizzazione) {
 		this.visibilitaIdOrganizzazione = visibilitaIdOrganizzazione;
+	}
+
+	public Optional<String> getIdOperazione() {
+		return idOperazione;
+	}
+
+	public void setIdOperazione(Optional<String> idOperazione) {
+		this.idOperazione = idOperazione;
 	}
 }

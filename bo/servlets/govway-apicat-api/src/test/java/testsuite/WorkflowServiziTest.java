@@ -1,5 +1,7 @@
 package testsuite;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -10,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.govway.catalogo.audit.AuditInterceptor;
+import org.govway.catalogo.audit.AuditPayloadAdvice;
 import org.govway.catalogo.core.dao.specifications.AuditOperazioneSpecification;
 import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
@@ -48,6 +51,8 @@ import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.InternalException;
 import org.govway.catalogo.exception.NotAuthorizedException;
 import org.govway.catalogo.exception.NotFoundException;
+import org.govway.catalogo.servlets.model.AnalisiContenutiAuditEnum;
+import org.govway.catalogo.servlets.model.Configurazione;
 import org.govway.catalogo.servlets.model.API;
 import org.govway.catalogo.servlets.model.APICreate;
 import org.govway.catalogo.servlets.model.APIDatiAmbienteCreate;
@@ -179,6 +184,12 @@ public class WorkflowServiziTest {
 
     @Autowired
     private AuditService auditService;
+
+    @Autowired
+    private AuditPayloadAdvice auditPayloadAdvice;
+
+    @Autowired
+    private Configurazione configurazione;
 
     private UUID idServizio;
     private UUID idOrganizzazione;
@@ -380,6 +391,119 @@ public class WorkflowServiziTest {
     }
 
     /**
+     * Issue 411, analisi dei contenuti in modalita` diff: la riga riporta le sole modifiche applicate al
+     * database (stato del servizio prima e dopo, voce dello storico creata), senza i dati dell'ultima modifica.
+     */
+    @Test
+    public void cambioStatoServizioConLeModificheInModalitaDiff() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	Servizio servizio = this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	this.getAPI();
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    conAnalisiContenuti(AnalisiContenutiAuditEnum.DIFF, () -> invocaTracciata(idServizio, null, () -> {
+	    	serviziController.updateStatoServizio(idServizio, statoServizioUpdate, null);
+	    	// il test gira in una transazione che non si chiude: il flush la sostituisce
+	    	entityManager.flush();
+	    }));
+
+	    AuditOperazioneEntity riga = righeAudit("updateStatoServizio").get(0);
+	    Map<?, ?> contenuti = new ObjectMapper().readValue(riga.getContenuti(), Map.class);
+	    assertEquals("diff", contenuti.get("modalita"));
+	    List<?> modifiche = (List<?>) contenuti.get("modifiche");
+	    Map<?, ?> modificaServizio = modifiche.stream().map(m -> (Map<?, ?>) m)
+	    		.filter(m -> "servizio".equals(m.get("entita"))).findFirst().orElseThrow();
+	    assertEquals("modifica", modificaServizio.get("azione"));
+	    assertEquals(idServizio.toString(), modificaServizio.get("id"));
+	    assertEquals(servizio.getNome() + " v" + servizio.getVersione(), modificaServizio.get("descrizione"));
+	    assertTrue(((List<?>) modificaServizio.get("campi")).contains(Map.of("campo", "stato", "prima", "bozza", "dopo", "richiesto_collaudo")),
+	    		riga.getContenuti());
+	    assertFalse(riga.getContenuti().contains("data_ultima_modifica"), riga.getContenuti());
+	    assertTrue(modifiche.stream().map(m -> (Map<?, ?>) m)
+	    		.anyMatch(m -> "stato_servizio".equals(m.get("entita")) && "creazione".equals(m.get("azione"))), riga.getContenuti());
+    }
+
+    /**
+     * Issue 411, modalita` diff: un'operazione fallita non ha modifiche da riportare.
+     */
+    @Test
+    public void operazioneFallitaSenzaContenutiInModalitaDiff() throws Exception {
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+    	UUID servizioInesistente = UUID.randomUUID();
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    conAnalisiContenuti(AnalisiContenutiAuditEnum.DIFF, () -> invocaTracciata(servizioInesistente, null,
+	    		() -> serviziController.updateStatoServizio(servizioInesistente, statoServizioUpdate, null)));
+
+	    AuditOperazioneSpecification spec = new AuditOperazioneSpecification();
+	    spec.setIdRisorsa(Optional.of(servizioInesistente.toString()));
+	    AuditOperazioneEntity riga = auditService.findAll(spec, PageRequest.of(0, 10)).getContent().get(0);
+	    assertEquals(AuditOperazioneEntity.ESITO.KO, riga.getEsito());
+	    assertNull(riga.getContenuti());
+    }
+
+    /**
+     * Issue 411, analisi dei contenuti in modalita` payload: la riga riporta il body ricevuto (qui passato
+     * all'advice come farebbe Spring MVC) e i parametri della query.
+     */
+    @Test
+    public void cambioStatoServizioConIlPayloadInModalitaPayload() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	this.getAPI();
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    statoServizioUpdate.setCommento("richiesta di collaudo");
+	    conAnalisiContenuti(AnalisiContenutiAuditEnum.PAYLOAD, () -> invocaTracciata(idServizio, "false", () -> {
+	    	auditPayloadAdvice.afterBodyRead(statoServizioUpdate, null, null, StatoUpdate.class, null);
+	    	serviziController.updateStatoServizio(idServizio, statoServizioUpdate, false);
+	    }));
+
+	    AuditOperazioneEntity riga = righeAudit("updateStatoServizio").get(0);
+	    Map<?, ?> contenuti = new ObjectMapper().readValue(riga.getContenuti(), Map.class);
+	    assertEquals("payload", contenuti.get("modalita"));
+	    assertEquals(Map.of("check_only", "false"), contenuti.get("parametri"));
+	    assertEquals(Map.of("stato", "richiesto_collaudo", "commento", "richiesta di collaudo"), contenuti.get("payload"));
+    }
+
+    /**
+     * Issue 411: con l'analisi dei contenuti disabilitata (default) la riga non riporta contenuti.
+     */
+    @Test
+    public void nessunContenutoConAnalisiDisabilitata() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	this.getAPI();
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    invocaTracciata(idServizio, null, () -> {
+	    	serviziController.updateStatoServizio(idServizio, statoServizioUpdate, null);
+	    	entityManager.flush();
+	    });
+
+	    assertEquals(AnalisiContenutiAuditEnum.DISABLED, configurazione.getAudit().getAnalisiContenuti());
+	    assertNull(righeAudit("updateStatoServizio").get(0).getContenuti());
+    }
+
+    /** Esegue l'invocazione con la modalita` di analisi dei contenuti indicata, poi ripristina quella configurata. */
+    private void conAnalisiContenuti(AnalisiContenutiAuditEnum modalita, java.util.concurrent.Callable<?> invocazione) throws Exception {
+    	AnalisiContenutiAuditEnum configurata = configurazione.getAudit().getAnalisiContenuti();
+    	configurazione.getAudit().setAnalisiContenuti(modalita);
+    	try {
+    		invocazione.call();
+    	} finally {
+    		configurazione.getAudit().setAnalisiContenuti(configurata);
+    	}
+    }
+
+    /**
      * Esegue il cambio di stato del servizio come una richiesta HTTP, vedi
      * {@link #invocaTracciata(Object, String, String, String, Map, String, Runnable)}.
      */
@@ -405,6 +529,7 @@ public class WorkflowServiziTest {
     	MockHttpServletRequest request = new MockHttpServletRequest(metodoHttp, uri);
     	if(checkOnly != null) {
     		request.setParameter("check_only", checkOnly);
+    		request.setQueryString("check_only=" + checkOnly);
     	}
     	request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, pattern);
     	request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, variabili);
