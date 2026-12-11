@@ -36,6 +36,7 @@ import { ComponentBreadcrumbsData } from '@app/views/servizi/route-resolver/comp
 
 import { ServizioApiCreate } from './servizio-api-create';
 import { profiliDeiGruppi, profiloAmmessoDaiSoggetti, soggettoApiRisultante } from './soggetto-api';
+import { ProfiliUrlDiscordanti, profiliUrlDiscordanti } from './url-profili';
 
 import { ModalChoicesComponent } from '@app/components/modal-choices/modal-choices.component';
 
@@ -599,6 +600,22 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
     /** I profili scelti escludono tutti i soggetti del dominio: il salvataggio non sarebbe accettato. */
     get _profiliSenzaSoggetto(): boolean {
         return this._isEdit && !this._campiBloccati && Array.isArray(this._soggettiApi) && this._soggettiApi.length === 0;
+    }
+
+    /** I profili scelti portano a URL di invocazione diverse nel dominio: il salvataggio non sarebbe accettato. */
+    get _profiliUrlDiscordanti(): ProfiliUrlDiscordanti | null {
+        if (!this._isEdit || this._campiBloccati || !this.service?.dominio?.nome) { return null; }
+        const _scelti = profiliDeiGruppi((this._formGroup?.get('authTypes')?.value || []).map((a: any) => a?.profilo));
+        if (_scelti.length < 2) { return null; }
+        return profiliUrlDiscordanti(this._profili, _scelti, this.service.dominio.nome, !!this.service.fruizione);
+    }
+
+    _messaggioProfiliUrlDiscordanti(esito: ProfiliUrlDiscordanti): string {
+        return this.translate.instant('APP.MESSAGE.ERROR.VAL.400.PROFILO.URL.INVOCAZIONE', {
+            profilo: this._getProfiloLabelMapper(esito.profilo),
+            profiloDiscordante: this._getProfiloLabelMapper(esito.profiloDiscordante),
+            dominio: this.service?.dominio?.nome
+        });
     }
 
     _messaggioProfiliSenzaSoggetto(): string {
@@ -1705,7 +1722,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
     /** Profilo proponibile: compatibile con l'API e ammesso da dominio, tipo di dominio e soggetti del dominio. */
     _profiloUtilizzabile(item: any, apiType: string, dominio: string): boolean {
         const _isCompatibile = (item.compatibilita === undefined) || (item.compatibilita === apiType);
-        const _hasDomini = !item.domini || item.domini.includes(dominio);
+        const _hasDomini = !item.domini?.length || item.domini.some((d: any) => d?.dominio === dominio);
         const _hasTipoDominio = !item.tipo_dominio || (this._isDominioEsterno ? (item.tipo_dominio === 'esterno') : (item.tipo_dominio === 'interno'));
         const _soggetti = this._soggettiDominio.length
             ? this._soggettiDominio.map((s: any) => s.nome)

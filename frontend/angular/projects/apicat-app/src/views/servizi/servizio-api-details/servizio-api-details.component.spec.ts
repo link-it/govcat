@@ -2476,8 +2476,8 @@ describe('ServizioApiDetailsComponent', () => {
       });
       component.service = { dominio: { nome: 'domA', soggetto_referente: { nome: 's' } } };
       component._profili = [
-        { codice_interno: 'p1', domini: ['domA', 'domB'] },
-        { codice_interno: 'p2', domini: ['domC'] }
+        { codice_interno: 'p1', domini: [{ dominio: 'domA' }, { dominio: 'domB' }] },
+        { codice_interno: 'p2', domini: [{ dominio: 'domC' }] }
       ];
       component._isNew = false;
       mockApiService.saveElement.mockReturnValue(of([]));
@@ -4525,6 +4525,13 @@ const routeWithBc = {
       expect(component._profiloUtilizzabile({ soggetti: ['X'] }, 'rest', 'dom')).toBe(false);
     });
 
+    it('should filter the profiles with the domains', () => {
+      component._soggettiDominio = [A, B];
+      expect(component._profiloUtilizzabile({ domini: [{ dominio: 'altro' }, { dominio: 'dom', intermediato: true }] }, 'rest', 'dom')).toBe(true);
+      expect(component._profiloUtilizzabile({ domini: [{ dominio: 'altro' }] }, 'rest', 'dom')).toBe(false);
+      expect(component._profiloUtilizzabile({ domini: [] }, 'rest', 'dom')).toBe(true);
+    });
+
     it('should use the referent of the domain until the subjects are loaded', () => {
       component._soggettiDominio = [];
       expect(component._profiloUtilizzabile({ soggetti: ['A'] }, 'rest', 'dom')).toBe(true);
@@ -4602,6 +4609,25 @@ const routeWithBc = {
       vi.advanceTimersByTime(300);
       expect(component._profiliSenzaSoggetto).toBe(true);
       expect(component._soggettoApiNome()).toBe('A');
+    });
+
+    it('should signal profiles with different invocation URLs in the domain', () => {
+      component._isEdit = true;
+      component.service = { ...component.service, fruizione: false } as any;
+      component._profili = [
+        { codice_interno: 'P1', etichetta: 'Profilo 1', domini: [{ dominio: 'dom', url_prefix_collaudo: 'https://x' }] },
+        { codice_interno: 'P2', etichetta: 'Profilo 2', domini: [{ dominio: 'dom' }] }
+      ];
+      component._formGroup = formConProfili(['P1']);
+      expect(component._profiliUrlDiscordanti).toBeNull();
+      component._formGroup = formConProfili(['P1', 'P2']);
+      const esito = component._profiliUrlDiscordanti;
+      expect(esito).toEqual({ profilo: 'P1', profiloDiscordante: 'P2' });
+      component._messaggioProfiliUrlDiscordanti(esito!);
+      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.MESSAGE.ERROR.VAL.400.PROFILO.URL.INVOCAZIONE',
+        { profilo: 'Profilo 1', profiloDiscordante: 'Profilo 2', dominio: 'dom' });
+      component._isEdit = false;
+      expect(component._profiliUrlDiscordanti).toBeNull();
     });
 
     it('should show the subject of the API outside edit, otherwise the domain default', () => {
