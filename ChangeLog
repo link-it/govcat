@@ -64,6 +64,12 @@
 	  è gestore o coordinatore); togliere il referente non svuota gli altri soggetti; nel form
 	  dell'API il soggetto è sotto le autenticazioni.
 
+	* [CI/CD]
+	Issue 506: la pipeline GitHub pubblica gli script SQL di creazione e drop del database
+	  (govcat.sql e govcat_drop.sql per PostgreSQL, MySQL, Oracle, H2 e Derby) come artifact
+	  sql-scripts di ogni build e, sui tag, come asset govcat-sql-<tag>.zip della release.
+	  Il job build_BE fallisce se uno degli script non viene generato.
+
 2026-12-04  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]
