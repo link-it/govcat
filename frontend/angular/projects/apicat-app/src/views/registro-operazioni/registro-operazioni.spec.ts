@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 import {
   altriDettagli, cambiStato, contestoRisorsa, erroreDettaglio, filtroContesto, messaggiErrore, rottaRegistroContesto, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
-  chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, etichettaOperazioneInvocataPdnd, isCodiceErrore, operazioniPdnd, periodoDefault,
+  analisiContenutiAttiva, chiaveValore, datiBatch, etichettaCampo, etichettaEntita, etichettaOperazione, etichettaTipoRisorsa, nomeLeggibile, righeParametri, tabAmbitiContesto, testoValore, etichettaOperazioneInvocataPdnd, isCodiceErrore, operazioniPdnd, periodoDefault,
   periodoQuery, registroNelMenuAmministrazione, registroRisorsaVisibile, righeQuoteApi, righeRateLimiting, testoErrore, titoloRiga, vedeOperazioniAltrui
 } from './registro-operazioni';
 
@@ -91,10 +91,57 @@ describe('registro-operazioni', () => {
     expect(titoloRiga({ operazione: 'createServizio', ambito: 'catalogo', tipo_risorsa: 'servizi', id_risorsa: 's1' }, traduci)).toBe('Creazione del servizio');
   });
 
-  it('should describe the resource', () => {
-    expect(descrizioneRisorsa({ descrizione_risorsa: 'Servizio v1', tipo_risorsa: 'servizi', id_risorsa: 'x' })).toBe('Servizio v1');
-    expect(descrizioneRisorsa({ tipo_risorsa: 'domini', id_risorsa: 'd1' })).toBe('domini d1');
-    expect(descrizioneRisorsa({})).toBe('');
+  it('should label the type of the target without identifiers', () => {
+    const traduci = (k: string) => ({ 'APP.AUDIT_OPS.TIPO_RISORSA.domini': 'Dominio' } as any)[k] || k;
+    expect(etichettaTipoRisorsa('domini', traduci)).toBe('Dominio');
+    expect(etichettaTipoRisorsa('nuovi', traduci)).toBe('nuovi');
+    expect(etichettaTipoRisorsa(undefined, traduci)).toBe('');
+  });
+
+  it('should show the scope tabs only in the full log and in the log of an organization', () => {
+    expect(tabAmbitiContesto(null)).toEqual(['', 'catalogo', 'pdnd', 'monitoraggio', 'configurazione_govway']);
+    expect(tabAmbitiContesto('organizzazione')).toEqual(tabAmbitiContesto(null));
+    for (const contesto of ['servizio', 'adesione', 'dominio', 'client', 'soggetto', 'utente'] as const) {
+      expect(tabAmbitiContesto(contesto)).toEqual([]);
+    }
+  });
+
+  describe('contenuti', () => {
+    const traduci = (k: string) => ({
+      'APP.AUDIT_OPS.ENTITA.api': 'API', 'APP.LABEL.Yes': 'Sì', 'APP.LABEL.No': 'No'
+    } as any)[k] || k;
+
+    it('should read the analysis mode of the configuration', () => {
+      expect(analisiContenutiAttiva({ audit: { analisi_contenuti: 'diff' } })).toBe(true);
+      expect(analisiContenutiAttiva({ audit: { analisi_contenuti: 'payload' } })).toBe(true);
+      expect(analisiContenutiAttiva({ audit: { analisi_contenuti: 'disabled' } })).toBe(false);
+      expect(analisiContenutiAttiva({})).toBe(false);
+      expect(analisiContenutiAttiva(null)).toBe(false);
+    });
+
+    it('should label entities and fields, falling back to the readable name', () => {
+      expect(nomeLeggibile('descrizione_sintetica')).toBe('Descrizione sintetica');
+      expect(nomeLeggibile('')).toBe('');
+      expect(etichettaEntita('api', traduci)).toBe('API');
+      expect(etichettaEntita('referente_servizio', traduci)).toBe('Referente servizio');
+      expect(etichettaCampo('url_prefix_collaudo', traduci)).toBe('Url prefix collaudo');
+    });
+
+    it('should render values as text', () => {
+      expect(testoValore(null, traduci)).toBe('');
+      expect(testoValore('', traduci)).toBe('');
+      expect(testoValore(true, traduci)).toBe('Sì');
+      expect(testoValore(false, traduci)).toBe('No');
+      expect(testoValore(0, traduci)).toBe('0');
+      expect(testoValore({ a: 1 }, traduci)).toBe('{"a":1}');
+    });
+
+    it('should list the query parameters', () => {
+      expect(righeParametri({ check_only: 'false', tipo: ['a', 'b'] })).toEqual([
+        { chiave: 'check_only', valore: 'false' }, { chiave: 'tipo', valore: 'a, b' }
+      ]);
+      expect(righeParametri(undefined)).toEqual([]);
+    });
   });
 
   const interpola = (testo: string, params?: Record<string, any>) =>

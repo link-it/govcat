@@ -35,9 +35,9 @@ import { Page } from '@app/models/page';
 import { LnkButtonComponent } from '@app/components/lnk-ui/button/button.component';
 
 import {
-  AMBIENTI, AMBITI, ContestoRegistro, ContestoRisorsa, ESITI, ItemAudit, ORIGINI, RISORSE_REGISTRO, TIPI_OPERAZIONE,
-  chiaveValore, filtroContesto, messaggiErrore, periodoDefault, periodoQuery,
-  registroNelMenuAmministrazione, titoloRiga, vedeOperazioniAltrui
+  AMBIENTI, ContestoRegistro, ContestoRisorsa, ESITI, ItemAudit, ORIGINI, RISORSE_REGISTRO, TIPI_OPERAZIONE,
+  chiaveValore, etichettaTipoRisorsa, filtroContesto, messaggiErrore, periodoDefault, periodoQuery,
+  registroNelMenuAmministrazione, tabAmbitiContesto, titoloRiga, vedeOperazioniAltrui
 } from './registro-operazioni';
 import { RegistroOperazioneDialogComponent } from './registro-operazione-dialog/registro-operazione-dialog.component';
 
@@ -78,8 +78,8 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
   readonly origini = ORIGINI;
   readonly tipiOperazione = TIPI_OPERAZIONE;
   readonly esiti = ESITI;
-  /** Tab della lista: tutte le operazioni e una per ambito. */
-  readonly tabAmbiti = ['', ...AMBITI];
+  /** Tab della lista: tutte le operazioni e una per ambito possibile nella pagina d'origine. */
+  readonly tabAmbiti: string[];
   readonly ambitoAttivo = signal<string>('');
   readonly ambienti = AMBIENTI;
 
@@ -140,6 +140,7 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
     this._idContesto = this._contesto ? this.route.snapshot.paramMap.get('id') : null;
     this._filtroFisso = filtroContesto(this._contesto, this._idContesto);
     this._risorsaFissa = !!this._filtroFisso['tipo_risorsa'];
+    this.tabAmbiti = tabAmbitiContesto(this._contesto);
     this._bsDateConfig = {
       ...this._bsDateConfig,
       todayButtonLabel: this.translate.instant('APP.BUTTON.Today'),
@@ -360,8 +361,8 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
       source: {
         ...item,
         _titolo: titoloRiga(item, (k: string) => this.translate.instant(k)),
-        // Il nome è già nel titolo: qui solo tipo e identificativo quando il nome manca
-        _risorsa: item.descrizione_risorsa ? '' : [item.tipo_risorsa, item.id_risorsa].filter(Boolean).join(' '),
+        // Il nome è già nel titolo: qui solo il tipo di oggetto quando il nome manca
+        _risorsa: item.descrizione_risorsa ? '' : etichettaTipoRisorsa(item.tipo_risorsa, (k: string) => this.translate.instant(k)),
         _batch: item.origine === 'batch' ? item.origine : '',
         _messaggioErrore: this._messaggioErrore(item)
       }

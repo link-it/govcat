@@ -53,7 +53,7 @@ describe('RegistroOperazioniComponent', () => {
           _removeEmpty: (o: any) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null)),
           _queryToHttpParams: (q: any) => q
         } },
-        { provide: TranslateService, useValue: { instant: (k: string) => k === 'APP.AUDIT_OPS.OPERAZIONE.updateApi' ? 'Modifica dell\'API' : k } },
+        { provide: TranslateService, useValue: { instant: (k: string) => ({ 'APP.AUDIT_OPS.OPERAZIONE.updateApi': 'Modifica dell\'API', 'APP.AUDIT_OPS.TIPO_RISORSA.adesioni': 'Adesione' } as any)[k] || k } },
         { provide: BsModalService, useValue: modalService },
         { provide: AuthenticationService, useValue: auth }
       ]
@@ -118,7 +118,7 @@ describe('RegistroOperazioniComponent', () => {
     const r = c._riga(riga({ origine: 'batch', esito: 'ko', stato_http: 500, codice_errore: 'ADE.500', tipo_risorsa: 'adesioni', id_risorsa: 'a1' }));
     expect(r.source._batch).toBe('batch');
     expect(r.source._messaggioErrore).toBe('ADE.500');
-    expect(r.source._risorsa).toBe('adesioni a1');
+    expect(r.source._risorsa).toBe('Adesione');
   });
 
   it('should show the name of the target in the title instead of the metadata', () => {
@@ -126,6 +126,10 @@ describe('RegistroOperazioniComponent', () => {
     const r = c._riga(riga({ descrizione_risorsa: 'Servizio v1', tipo_risorsa: 'servizi', id_risorsa: 's1' }));
     expect(r.source._titolo).toBe('Modifica dell\'API · Servizio v1');
     expect(r.source._risorsa).toBe('');
+  });
+
+  it('should show all the scope tabs in the full log', () => {
+    expect(crea().tabAmbiti).toEqual(['', 'catalogo', 'pdnd', 'monitoraggio', 'configurazione_govway']);
   });
 
   it('should filter by the selected scope tab', () => {
@@ -178,6 +182,7 @@ describe('RegistroOperazioniComponent', () => {
     let c = avviaContesto('servizio', 's1');
     expect(apiService.getDetails).toHaveBeenCalledWith('servizi', 's1');
     expect(apiService.getList.mock.calls[0][1].params.id_servizio).toBe('s1');
+    expect(c.tabAmbiti).toEqual([]);
     expect(c.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([
       ['APP.TITLE.Services', '/servizi'], ['Servizio v. 1', '/servizi/s1'], ['APP.AUDIT_OPS.TITLE.LeMieOperazioni', '']
     ]);
@@ -191,6 +196,7 @@ describe('RegistroOperazioniComponent', () => {
     apiService.getDetails.mockReturnValue(of({ soggetto: { organizzazione: { nome: 'Ente' } }, servizio: { nome: 'Servizio', versione: 2 } }));
     let c = avviaContesto('adesione', 'a1');
     expect(apiService.getList.mock.calls[0][1].params.id_adesione).toBe('a1');
+    expect(c.tabAmbiti).toEqual([]);
     expect(c.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([
       ['APP.TITLE.Subscriptions', '/adesioni/'], ['Ente - Servizio v. 2', '/adesioni/a1'], ['APP.AUDIT_OPS.TITLE.LeMieOperazioni', '']
     ]);
@@ -214,6 +220,7 @@ describe('RegistroOperazioniComponent', () => {
     const params = apiService.getList.mock.calls[0][1].params;
     expect([params.tipo_risorsa, params.id_risorsa]).toEqual(['utenti', 'u1']);
     expect(c._risorsaFissa).toBe(true);
+    expect(c.tabAmbiti).toEqual([]);
     expect(c.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([
       ['APP.TITLE.Configurations', ''], ['APP.TITLE.Users', '/utenti'], ['Mario Rossi', '/utenti/u1'], ['APP.AUDIT_OPS.TITLE.LeMieOperazioni', '']
     ]);
