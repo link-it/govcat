@@ -20,36 +20,38 @@
   <div class="alert-wrapper gp-force-block-formatting-context">
     <ui-breadcrumb [breadcrumbs]="breadcrumbs" [mainHeading]="true" (onClick)="onBreadcrumb($event)"></ui-breadcrumb>
   </div>
-  <div class="top-area">
-    <div class="tabs gp-tabs d-flex flex-grow-1 p-0 m-0 mobile-separator issuable-state-filters">
-      <div class="">
-        <ul class="nav gp-border-b-0 gp-tabs-nav">
-          @for (a of tabAmbiti; track a) {
-            <li class="nav-item">
-              <a role="button" tabindex="0" target="_self" class="nav-link gp-tab-nav-item cursor-pointer"
-                [class.gp-tab-nav-item-active]="ambitoAttivo() === a" [attr.aria-pressed]="ambitoAttivo() === a"
-                (click)="_selezionaAmbito(a)" (keydown.enter)="_selezionaAmbito(a)" (keydown.space)="$event.preventDefault(); _selezionaAmbito(a)">
-                <span>{{ (a ? 'APP.AUDIT_OPS.AMBITO.' + a : 'APP.LABEL.All') | translate }}</span>
-                @if (ambitoAttivo() === a) {
-                  <span class="badge gp-tab-counter-badge badge-muted badge-pill gp-badge sm"><span class="visually-hidden">{{ 'APP.FILTER.Found' | translate }} </span>{{ paging().totalElements || 0 }}</span>
-                }
-              </a>
-            </li>
-          }
-        </ul>
+  @if (tabAmbiti.length) {
+    <div class="top-area">
+      <div class="tabs gp-tabs d-flex flex-grow-1 p-0 m-0 mobile-separator issuable-state-filters">
+        <div class="">
+          <ul class="nav gp-border-b-0 gp-tabs-nav">
+            @for (a of tabAmbiti; track a) {
+              <li class="nav-item">
+                <a role="button" tabindex="0" target="_self" class="nav-link gp-tab-nav-item cursor-pointer"
+                  [class.gp-tab-nav-item-active]="ambitoAttivo() === a" [attr.aria-pressed]="ambitoAttivo() === a"
+                  (click)="_selezionaAmbito(a)" (keydown.enter)="_selezionaAmbito(a)" (keydown.space)="$event.preventDefault(); _selezionaAmbito(a)">
+                  <span>{{ (a ? 'APP.AUDIT_OPS.AMBITO.' + a : 'APP.LABEL.All') | translate }}</span>
+                  @if (ambitoAttivo() === a) {
+                    <span class="badge gp-tab-counter-badge badge-muted badge-pill gp-badge sm"><span class="visually-hidden">{{ 'APP.FILTER.Found' | translate }} </span>{{ paging().totalElements || 0 }}</span>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+      <div class="nav-controls align-self-center d-flex">
+        <lnk-button
+          [icon]="'bi bi-arrow-clockwise'"
+          [onlyIcon]="true"
+          [ariaLabel]="'APP.BUTTON.Refresh'"
+          [btnTooltip]="'APP.BUTTON.Refresh'"
+          [disabled]="spin()"
+          (onAction)="refresh()">
+        </lnk-button>
       </div>
     </div>
-    <div class="nav-controls align-self-center d-flex">
-      <lnk-button
-        [icon]="'bi bi-arrow-clockwise'"
-        [onlyIcon]="true"
-        [ariaLabel]="'APP.BUTTON.Refresh'"
-        [btnTooltip]="'APP.BUTTON.Refresh'"
-        [disabled]="spin()"
-        (onAction)="refresh()">
-      </lnk-button>
-    </div>
-  </div>
+  }
   <section class="search-bar container-fluid px-0">
     <div class="row align-items-center">
       <div class="col-12">

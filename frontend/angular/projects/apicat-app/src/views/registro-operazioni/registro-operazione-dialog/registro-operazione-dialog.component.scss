@@ -302,13 +302,19 @@ $ro-ko-bg: #fcf1ef;
     i {
       color: $ro-muted;
     }
+
+    // Senza anteprima la freccia va comunque a destra
+    &:not(:has(> .ro-anteprima))::after {
+      margin-left: auto;
+    }
   }
 
-  &[open] summary::after {
+  // Solo il proprio sommario: gli accordion annidati restano indipendenti
+  &[open] > summary::after {
     transform: rotate(180deg);
   }
 
-  &[open] .ro-anteprima {
+  &[open] > summary .ro-anteprima {
     visibility: hidden;
   }
 }
@@ -375,4 +381,83 @@ $ro-ko-bg: #fcf1ef;
   white-space: nowrap;
   color: inherit;
   font-size: 0.8125rem;
+}
+
+// Sezione "Chi": dati dell'utente sopra l'accordion dell'autenticazione
+.ro-tecnici > .ro-chi {
+  padding: 0.25rem 0.875rem 0.75rem;
+}
+
+.ro-chi + .ro-richiudibile {
+  border-top: 1px solid $ro-border;
+}
+
+// Accordion dentro i contenuti: una per entità modificata, parametri e body della richiesta
+.ro-annidato {
+  border: 1px solid $ro-border;
+  border-radius: 0.25rem;
+
+  & + & {
+    margin-top: 0.5rem;
+  }
+
+  summary {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    padding: 0.375rem 0.625rem;
+  }
+
+  .ro-contenuto {
+    padding: 0.25rem 0.625rem 0.5rem;
+  }
+}
+
+.ro-modifica-testata {
+  font-weight: 400;
+}
+
+.ro-modifica-nome {
+  min-width: 0;
+  word-break: break-word;
+}
+
+.ro-tecnici > .ro-contenuto {
+  padding-top: 0.25rem;
+}
+
+.ro-azione[data-azione='creazione'] {
+  background: $ro-ok-bg;
+  color: $ro-ok;
+}
+
+.ro-azione[data-azione='eliminazione'] {
+  background: $ro-ko-bg;
+  color: $ro-ko;
+}
+
+.ro-collezione {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+
+  & + & {
+    margin-top: 0.25rem;
+  }
+}
+
+.ro-chip-aggiunto {
+  background: $ro-ok-bg;
+  color: $ro-ok;
+  white-space: normal;
+}
+
+.ro-chip-rimosso {
+  background: $ro-ko-bg;
+  color: $ro-ko;
+  text-decoration: line-through;
+  white-space: normal;
+}
+
+.ro-errore-contenuti {
+  color: $ro-ko;
 }

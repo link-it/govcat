@@ -1,16 +1,21 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { of, throwError } from 'rxjs';
 
 import { RegistroOperazioneDialogComponent } from './registro-operazione-dialog.component';
 import { AuthenticationService } from '@app/services/authentication.service';
 import { NavigationService } from '@app/services/navigation.service';
+import { OpenAPIService } from '@app/services/openAPI.service';
+import { Tools } from '@linkit/components';
 
 describe('RegistroOperazioneDialogComponent', () => {
   let hide: any;
   let auth: any;
+  let api: any;
+  const configurazione = Tools.Configurazione;
 
   const base = {
     id_operazione: 'o1', data: '2026-12-02T10:00:00Z', origine: 'utente', ambito: 'catalogo', tipo_operazione: 'scrittura',
@@ -36,10 +41,12 @@ describe('RegistroOperazioneDialogComponent', () => {
 
   beforeEach(async () => {
     hide = vi.fn();
+    api = { getDetails: vi.fn() };
     auth = { isGestore: vi.fn().mockReturnValue(true), verificacanPermessiMenuAmministrazione: vi.fn().mockReturnValue({ canRead: false }) };
     await TestBed.configureTestingModule({
       imports: [RegistroOperazioneDialogComponent, TranslateModule.forRoot()],
-      providers: [provideRouter([]), { provide: BsModalRef, useValue: { hide } }, { provide: AuthenticationService, useValue: auth }]
+      providers: [provideRouter([]), { provide: BsModalRef, useValue: { hide } }, { provide: AuthenticationService, useValue: auth },
+        { provide: OpenAPIService, useValue: api }]
     }).compileComponents();
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('it', {
@@ -50,8 +57,13 @@ describe('RegistroOperazioneDialogComponent', () => {
           AMBIENTE: { collaudo: 'Collaudo' },
           RUOLO_RISORSA: { gestore: 'Gestore', richiedente: 'Richiedente' },
           ESITO: { ok: 'Riuscita', ko: 'Fallita' },
-          ERRORE_HTTP: { '500': 'Errore interno del server' }
+          ERRORE_HTTP: { '500': 'Errore interno del server' },
+          MODALITA_AUTENTICAZIONE: { HEADER: 'Header HTTP', BATCH: 'Batch' },
+          AZIONE: { modifica: 'Modifica', creazione: 'Creazione' },
+          ENTITA: { api: 'API' },
+          TIPO_RISORSA: { adesioni: 'Adesione' }
         },
+        LABEL: { Yes: 'Sì', No: 'No' },
         USERS: { ROLES: { gestore: 'Gestore' } },
         ROLE: { operatore_api: 'Operatore API' },
         WORKFLOW: { STATUS: { bozza: 'Bozza', archiviato: 'Archiviato', richiesto_collaudo: 'Richiesto in collaudo' } },
@@ -59,11 +71,16 @@ describe('RegistroOperazioneDialogComponent', () => {
           AUT: { '403': 'Non autorizzato' },
           DOM: { '400': { SOGGETTO: { IN: { USO: 'Soggetto [{{nomeSoggetto}}] in uso nel dominio {{dominio}}' } } } },
           VAL: { '400': { REQUIRED: 'Campo obbligatorio [{{campo}}] mancante' } },
-          SYS: { '500': { DEFAULT: 'Errore interno (identificativo: {{idErrore}})' } }
+          SYS: { '500': { DEFAULT: 'Errore interno (identificativo: {{idErrore}})' } },
+          AUD: { '404': 'Operazione [{{idOperazione}}] non trovata nel registro' }
         } }
       }
     });
     translate.use('it');
+  });
+
+  afterEach(() => {
+    Tools.Configurazione = configurazione;
   });
 
   it('should show the key data as chips labelled by their field', () => {
@@ -75,17 +92,114 @@ describe('RegistroOperazioneDialogComponent', () => {
     expect(el.querySelectorAll('.ro-chips .ro-chip .visually-hidden').length).toBe(4);
   });
 
-  it('should keep request and authentication in closed sections, without repeating the preview', () => {
+  it('should show the authentication in a closed section of the user', () => {
+    const { el } = crea({ ...base, token_client: 'c1' });
+    const come = el.querySelector('section[aria-labelledby="ro-chi"] details#ro-come') as HTMLDetailsElement;
+    expect(come.open).toBe(false);
+    expect(come.querySelector('.ro-anteprima')?.textContent).toBe('Header HTTP');
+    expect(Array.from(come.querySelectorAll('dt')).map((dt) => dt.textContent)).toEqual([
+      'APP.AUDIT_OPS.FIELD.modalita_autenticazione', 'APP.AUDIT_OPS.FIELD.token_client'
+    ]);
+    expect(el.querySelectorAll('#ro-come').length).toBe(1);
+    expect(crea({ ...base, modalita_autenticazione: undefined }).el.querySelector('#ro-come')).toBeNull();
+  });
+
+  it('should keep the request in a closed section, without repeating the preview', () => {
     const { component, el } = crea({ ...base, metodo_http: 'POST', path: '/api/v1/adesioni/a1/stato', durata: 87 });
     const sezioni = Array.from(el.querySelectorAll('#ro-tecnici ~ details')).map((d) => d.id);
-    expect(sezioni).toEqual(['ro-richiesta', 'ro-come']);
+    expect(sezioni).toEqual(['ro-richiesta']);
     expect(el.querySelectorAll('#ro-tecnici ~ details[open]').length).toBe(0);
     expect(component._anteprimaRichiesta).toBe('POST · HTTP 200 · 87 ms');
     expect(el.querySelector('#ro-richiesta .ro-metodo')?.textContent).toBe('POST');
     const campi = Array.from(el.querySelectorAll('#ro-richiesta dt')).map((dt) => dt.textContent);
     expect(campi).toEqual(['APP.AUDIT_OPS.LABEL.Operazione', 'APP.AUDIT_OPS.LABEL.Ambito', 'APP.AUDIT_OPS.LABEL.TipoOperazione',
       'APP.AUDIT_OPS.FIELD.stato_http', 'APP.AUDIT_OPS.FIELD.durata']);
-    expect(crea({ ...base, modalita_autenticazione: undefined }).el.querySelector('#ro-come')).toBeNull();
+  });
+
+  it('should label the type of the target', () => {
+    const { el } = crea(base);
+    expect(el.querySelector('.ro-chip-tipo')?.textContent).toContain('Adesione');
+  });
+
+  describe('contenuti', () => {
+    const diff = {
+      modalita: 'diff',
+      modifiche: [
+        { entita: 'api', id: 'x1', descrizione: 'PetStore v2', azione: 'modifica', campi: [
+          { campo: 'descrizione_sintetica', prima: 'a', dopo: 'b' },
+          { campo: 'gruppi', aggiunti: ['Sanità'], rimossi: ['Tributi'] },
+          { campo: 'abilitato', prima: false, dopo: true }
+        ] },
+        { entita: 'stato_servizio', id: '812', azione: 'creazione', campi: [{ campo: 'stato', dopo: 'bozza' }] }
+      ],
+      troncato: true
+    };
+
+    const attiva = (modalita: string = 'diff') => { Tools.Configurazione = { audit: { analisi_contenuti: modalita } } as any; };
+
+    it('should not read the contents when the analysis is disabled', () => {
+      attiva('disabled');
+      const { el } = crea(base);
+      expect(api.getDetails).not.toHaveBeenCalled();
+      expect(el.querySelector('#ro-contenuti')).toBeNull();
+      Tools.Configurazione = {} as any;
+      crea(base);
+      expect(api.getDetails).not.toHaveBeenCalled();
+    });
+
+    it('should show the changes of each entity', () => {
+      attiva();
+      api.getDetails.mockReturnValue(of({ ...base, contenuti: diff }));
+      const { component, fixture, el } = crea(base);
+      fixture.detectChanges();
+      expect(api.getDetails).toHaveBeenCalledWith('audit', 'o1');
+      const sezione = el.querySelector('#ro-contenuti-operazione') as HTMLDetailsElement;
+      expect(sezione.open).toBe(false);
+      expect(sezione.querySelector(':scope > summary')?.textContent).toContain('APP.AUDIT_OPS.CONTENUTI.diff');
+      const schede = el.querySelectorAll('details.ro-annidato') as NodeListOf<HTMLDetailsElement>;
+      expect(schede.length).toBe(2);
+      expect(Array.from(schede).some((d) => d.open)).toBe(false);
+      expect(Array.from(schede[0].querySelectorAll('.ro-modifica-testata > *')).map((e) => e.textContent?.trim())).toEqual(['Modifica', 'API', 'PetStore v2']);
+      expect(schede[1].querySelector('.ro-modifica-testata code')?.textContent).toBe('812');
+      const campi = component._modifiche()[0].campi;
+      expect(campi[0]).toEqual({ etichetta: 'Descrizione sintetica', prima: 'a', dopo: 'b', aggiunti: [], rimossi: [], collezione: false });
+      expect(campi[1]).toEqual(expect.objectContaining({ aggiunti: ['Sanità'], rimossi: ['Tributi'], collezione: true }));
+      expect(campi[2]).toEqual(expect.objectContaining({ prima: 'No', dopo: 'Sì' }));
+      expect(schede[0].querySelectorAll('.ro-chip-aggiunto').length).toBe(1);
+      expect(schede[1].querySelectorAll('thead th').length).toBe(2);
+      expect(el.querySelector('section[aria-labelledby="ro-contenuti"] .alert-warning')?.textContent).toContain('APP.AUDIT_OPS.CONTENUTI.ModificheTroncate');
+    });
+
+    it('should show parameters and body of the request', () => {
+      attiva('payload');
+      api.getDetails.mockReturnValue(of({ contenuti: { modalita: 'payload', parametri: { check_only: 'false', tipo: ['a', 'b'] }, payload: { stato: 'pubblicato' } } }));
+      const { component, fixture, el } = crea(base);
+      fixture.detectChanges();
+      expect(component._parametri()).toEqual([{ chiave: 'check_only', valore: 'false' }, { chiave: 'tipo', valore: 'a, b' }]);
+      expect(el.querySelector('#ro-contenuti-operazione > summary')?.textContent).toContain('APP.AUDIT_OPS.CONTENUTI.payload');
+      expect((el.querySelector('#ro-parametri') as HTMLDetailsElement).open).toBe(false);
+      expect((el.querySelector('#ro-payload') as HTMLDetailsElement).open).toBe(false);
+      expect(el.querySelector('#ro-payload pre')?.textContent).toContain('"stato": "pubblicato"');
+    });
+
+    it('should say when nothing was recorded, without a section to open', () => {
+      attiva();
+      for (const risposta of [{ ...base }, { contenuti: { modalita: 'payload' } }, { contenuti: { modalita: 'diff', modifiche: [] } }]) {
+        api.getDetails.mockReturnValue(of(risposta));
+        const { fixture, el } = crea(base);
+        fixture.detectChanges();
+        expect(el.querySelector('section[aria-labelledby="ro-contenuti"]')?.textContent).toContain('APP.AUDIT_OPS.CONTENUTI.Nessuno');
+        expect(el.querySelector('#ro-contenuti-operazione')).toBeNull();
+      }
+    });
+
+    it('should show the error when the operation is no longer in the log', () => {
+      attiva();
+      api.getDetails.mockReturnValue(throwError(() => ({ status: 404, error: { detail: 'AUD.404', errori: [{ params: { idOperazione: 'o1' } }] } })));
+      const { fixture, el } = crea(base);
+      fixture.detectChanges();
+      expect(el.querySelector('.ro-errore-contenuti')?.textContent).toContain('Operazione [o1] non trovata nel registro');
+    });
   });
 
   it('should show the identifier of the target and copy it', async () => {

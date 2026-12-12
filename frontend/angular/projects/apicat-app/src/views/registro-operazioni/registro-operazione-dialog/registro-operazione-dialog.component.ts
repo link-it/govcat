@@ -16,21 +16,43 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import moment from 'moment/moment';
 
+import { Tools } from '@linkit/components';
 import {
-  CambioStato, ItemAudit, RigaPrimaDopo, RigaQuoteApi,
-  altriDettagli, etichettaApriRisorsa, puoAprireSezione, cambiStato, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
-  chiaveRuoloRisorsa, chiaveValore, datiBatch, descrizioneRisorsa, etichettaOperazione, etichettaOperazioneInvocataPdnd, operazioniPdnd,
-  erroreDettaglio, messaggiErrore, righeQuoteApi, righeRateLimiting
+  CambioStato, ContenutiAudit, ItemAudit, ModificaEntita, RigaPrimaDopo, RigaQuoteApi,
+  altriDettagli, analisiContenutiAttiva, etichettaApriRisorsa, puoAprireSezione, cambiStato, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
+  chiaveRuoloRisorsa, chiaveValore, datiBatch, etichettaCampo, etichettaEntita, etichettaOperazione, etichettaOperazioneInvocataPdnd,
+  etichettaTipoRisorsa, operazioniPdnd, erroreDettaglio, messaggiErrore, righeParametri, righeQuoteApi, righeRateLimiting, testoErrore, testoValore
 } from '../registro-operazioni';
 import { AuthenticationService } from '@app/services/authentication.service';
 import { NavigationService } from '@app/services/navigation.service';
+import { OpenAPIService } from '@app/services/openAPI.service';
+
+/** Campo di un'entità modificata, con etichetta e valori già resi come testo. */
+interface CampoVista {
+  etichetta: string;
+  prima: string;
+  dopo: string;
+  aggiunti: string[];
+  rimossi: string[];
+  collezione: boolean;
+}
+
+/** Entità modificata dall'operazione, pronta per la resa. */
+interface ModificaVista {
+  azione: string;
+  etichettaAzione: string;
+  entita: string;
+  descrizione: string;
+  id: string;
+  campi: CampoVista[];
+}
 
 /** Dettaglio di un'operazione del registro, in un pannello laterale. */
 @Component({
@@ -45,6 +67,7 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly navigationService = inject(NavigationService);
+  private readonly apiService = inject(OpenAPIService);
 
   // Valorizzato da `initialState` del BsModalService
   item: ItemAudit | null = null;
@@ -52,7 +75,8 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   filtroContesto: Record<string, string> = {};
 
   _operazione: string = '';
-  _risorsa: string = '';
+  /** Etichetta del tipo di oggetto. */
+  _tipoRisorsa: string = '';
   /** Messaggi dell'errore, uno per voce della risposta, con il campo se indicato. */
   _errori: { testo: string; campi: string }[] = [];
   /** Identificativo dell'errore interno nel log del server (per l'assistenza). */
@@ -72,11 +96,20 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   /** Pagine collegate alla riga: oggetto, servizio, adesione. */
   _collegamenti: { rotta: any[]; etichetta: string }[] = [];
 
+  /** Analisi dei contenuti abilitata: i contenuti si leggono dal dettaglio dell'operazione. */
+  _analisiContenuti: boolean = false;
+  readonly _caricamentoContenuti = signal<boolean>(false);
+  readonly _erroreContenuti = signal<string>('');
+  readonly _contenuti = signal<ContenutiAudit | null>(null);
+  readonly _modifiche = signal<ModificaVista[]>([]);
+  readonly _parametri = signal<{ chiave: string; valore: string }[]>([]);
+  readonly _payload = signal<string>('');
+
   ngOnInit(): void {
     const _item = this.item;
     if (!_item) { return; }
     this._operazione = etichettaOperazione(_item, (k: string) => this.translate.instant(k));
-    this._risorsa = descrizioneRisorsa(_item);
+    this._tipoRisorsa = etichettaTipoRisorsa(_item.tipo_risorsa, (k: string) => this.translate.instant(k));
     this._errori = messaggiErrore(_item, (k: string, p?: any) => this.translate.instant(k, p));
     this._idErrore = erroreDettaglio(_item.dettaglio).idErrore;
     const _dettaglio = _item.dettaglio || null;
@@ -98,6 +131,51 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     this._batch = _isBatch ? datiBatch(_dettaglio) : [];
     const _altri = altriDettagli(_dettaglio, _isBatch);
     this._altri = _altri ? JSON.stringify(_altri, null, 2) : '';
+    this._analisiContenuti = analisiContenutiAttiva(Tools.Configurazione);
+    if (this._analisiContenuti && _item.id_operazione) { this._caricaContenuti(_item.id_operazione); }
+  }
+
+  /** La lista non riporta i contenuti: si leggono dal dettaglio dell'operazione. */
+  private _caricaContenuti(idOperazione: string) {
+    this._caricamentoContenuti.set(true);
+    this.apiService.getDetails('audit', idOperazione).subscribe({
+      next: (response: any) => {
+        this._impostaContenuti(response?.contenuti || null);
+        this._caricamentoContenuti.set(false);
+      },
+      error: (error: any) => {
+        const _problem = error?.error || {};
+        const _params = { idOperazione, ...(_problem.errori?.[0]?.params || {}) };
+        this._erroreContenuti.set(testoErrore(_problem.detail, (k: string, p?: any) => this.translate.instant(k, p), error?.status, _params)
+          || this.translate.instant('APP.MESSAGE.ERROR.Default'));
+        this._caricamentoContenuti.set(false);
+      }
+    });
+  }
+
+  /** Contenuti senza modifiche, parametri né body valgono come assenti. */
+  private _impostaContenuti(contenuti: ContenutiAudit | null) {
+    const _traduci = (k: string) => this.translate.instant(k);
+    this._modifiche.set((contenuti?.modifiche || []).map((m: ModificaEntita) => ({
+      azione: m.azione,
+      etichettaAzione: this.traduci(`APP.AUDIT_OPS.AZIONE.${m.azione}`, m.azione),
+      entita: etichettaEntita(m.entita, _traduci),
+      descrizione: m.descrizione || '',
+      id: m.id || '',
+      campi: (m.campi || []).map((c) => ({
+        etichetta: etichettaCampo(c.campo, _traduci),
+        prima: testoValore(c.prima, _traduci),
+        dopo: testoValore(c.dopo, _traduci),
+        aggiunti: (c.aggiunti || []).map((v: any) => testoValore(v, _traduci)),
+        rimossi: (c.rimossi || []).map((v: any) => testoValore(v, _traduci)),
+        collezione: !!(c.aggiunti || c.rimossi)
+      }))
+    })));
+    this._parametri.set(righeParametri(contenuti?.parametri));
+    const _payload = contenuti?.payload;
+    this._payload.set(_payload == null ? '' : (typeof _payload === 'string' ? _payload : JSON.stringify(_payload, null, 2)));
+    const _vuoti = !this._modifiche().length && !this._parametri().length && !this._payload();
+    this._contenuti.set(_vuoti ? null : contenuti);
   }
 
   /** Link all'oggetto, se la sezione si apre e non è l'oggetto da cui si è aperto il registro. */

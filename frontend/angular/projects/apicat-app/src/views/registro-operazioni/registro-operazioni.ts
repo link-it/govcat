@@ -104,6 +104,14 @@ export function contestoRisorsa(tipo: string | null | undefined): ContestoRisors
   return (Object.keys(RISORSE_REGISTRO) as ContestoRisorsa[]).find((c) => RISORSE_REGISTRO[c].tipo === tipo) || null;
 }
 
+/** Pagine d'origine con le tab degli ambiti, oltre al registro completo: gli altri registri sono già filtrati sull'oggetto. */
+const CONTESTI_CON_TAB: ContestoRegistro[] = ['organizzazione'];
+
+/** Tab della lista: tutte le operazioni e una per ambito, solo nel registro completo e in quello dell'organizzazione. */
+export function tabAmbitiContesto(contesto: ContestoRegistro | null | undefined): string[] {
+  return (!contesto || CONTESTI_CON_TAB.includes(contesto)) ? ['', ...AMBITI] : [];
+}
+
 /** Segmento delle rotte figlie del registro (`/servizi/:id/registro-operazioni`, ...). */
 export const SEGMENTO_REGISTRO = 'registro-operazioni';
 
@@ -228,10 +236,9 @@ export function titoloRiga(item: Partial<ItemAudit>, traduci: (chiave: string) =
   return item.descrizione_risorsa ? `${_operazione} · ${item.descrizione_risorsa}` : _operazione;
 }
 
-/** Oggetto dell'operazione: il nome se registrato, altrimenti tipo e identificativo. */
-export function descrizioneRisorsa(item: Partial<ItemAudit>): string {
-  if (item.descrizione_risorsa) { return item.descrizione_risorsa; }
-  return [item.tipo_risorsa, item.id_risorsa].filter(Boolean).join(' ');
+/** Etichetta del tipo di oggetto (`tipo_risorsa`), con fallback al valore. */
+export function etichettaTipoRisorsa(tipo: string | null | undefined, traduci: (chiave: string) => string): string {
+  return tipo ? (tradottaOVuota(`${PREFISSO}.TIPO_RISORSA.${tipo}`, traduci) || tipo) : '';
 }
 
 /** Ruoli registrati con i valori degli enum dell'API: etichette esistenti. */
@@ -410,4 +417,70 @@ export function altriDettagli(dettaglio: any, batch: boolean): Record<string, an
   const _altri: Record<string, any> = {};
   Object.keys(dettaglio).filter((k: string) => !_escluse.includes(k)).forEach((k: string) => { _altri[k] = dettaglio[k]; });
   return Object.keys(_altri).length ? _altri : null;
+}
+
+// --- Contenuti dell'operazione (`GET /audit/{id_operazione}`) ---
+
+export type AzioneModifica = 'creazione' | 'modifica' | 'eliminazione';
+
+/** Campo di un'entità: valori prima e dopo, oppure elementi aggiunti e rimossi per le collezioni. */
+export interface CampoModifica {
+  campo: string;
+  prima?: any;
+  dopo?: any;
+  aggiunti?: any[];
+  rimossi?: any[];
+}
+
+export interface ModificaEntita {
+  entita: string;
+  id?: string;
+  descrizione?: string;
+  azione: AzioneModifica;
+  campi?: CampoModifica[];
+}
+
+/** Contenuti salvati con la modalità in vigore al momento dell'operazione. */
+export interface ContenutiAudit {
+  modalita: 'diff' | 'payload';
+  modifiche?: ModificaEntita[];
+  parametri?: Record<string, any>;
+  payload?: any;
+  troncato?: boolean;
+}
+
+/** Analisi dei contenuti attiva in configurazione (`audit.analisi_contenuti`, assente = `disabled`). */
+export function analisiContenutiAttiva(configurazione: any): boolean {
+  const _modalita = configurazione?.audit?.analisi_contenuti;
+  return !!_modalita && _modalita !== 'disabled';
+}
+
+/** Nome interno in snake_case reso leggibile (`descrizione_sintetica` → `Descrizione sintetica`). */
+export function nomeLeggibile(nome: string | null | undefined): string {
+  const _testo = (nome || '').replace(/_/g, ' ').trim();
+  return _testo ? _testo[0].toUpperCase() + _testo.slice(1) : '';
+}
+
+export function etichettaEntita(entita: string, traduci: (chiave: string) => string): string {
+  return tradottaOVuota(`${PREFISSO}.ENTITA.${entita}`, traduci) || nomeLeggibile(entita);
+}
+
+export function etichettaCampo(campo: string, traduci: (chiave: string) => string): string {
+  return tradottaOVuota(`${PREFISSO}.CAMPO.${campo}`, traduci) || nomeLeggibile(campo);
+}
+
+/** Valore di un campo come testo (assente = vuoto, booleani tradotti). */
+export function testoValore(valore: any, traduci: (chiave: string) => string): string {
+  if (valore === null || valore === undefined || valore === '') { return ''; }
+  if (typeof valore === 'boolean') { return traduci(valore ? 'APP.LABEL.Yes' : 'APP.LABEL.No'); }
+  if (typeof valore === 'object') { return JSON.stringify(valore); }
+  return String(valore);
+}
+
+/** Parametri della query come coppie, con i valori ripetuti uniti. */
+export function righeParametri(parametri: Record<string, any> | null | undefined): { chiave: string; valore: string }[] {
+  return Object.keys(parametri || {}).map((chiave: string) => {
+    const _valore = (parametri as Record<string, any>)[chiave];
+    return { chiave, valore: Array.isArray(_valore) ? _valore.join(', ') : String(_valore ?? '') };
+  });
 }

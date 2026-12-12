@@ -1,3 +1,11 @@
+2026-12-12  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: registro operazioni, contenuti dell'operazione nel dettaglio in accordion chiusi
+	  (modifiche per entità o parametri e body della richiesta) se audit.analisi_contenuti è
+	  attiva; autenticazione nella sezione "Chi"; tipo di oggetto senza identificativi nella
+	  lista; tab degli ambiti solo nel registro completo e in quello dell'organizzazione.
+
 2026-12-11  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

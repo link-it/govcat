@@ -75,7 +75,7 @@
 </div>
 @if (item) {
   <div class="modal-body ro-dettaglio">
-    <section class="ro-scheda" aria-labelledby="ro-chi">
+    <section class="ro-scheda ro-tecnici" aria-labelledby="ro-chi">
       <h6 id="ro-chi" class="ro-sezione"><i class="bi bi-person" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.SECTION.Chi' | translate }}</h6>
       <div class="ro-chi">
         @if (item.origine === 'batch') {
@@ -107,9 +107,51 @@
           }
         </div>
       </div>
+      @if (_haAutenticazione) {
+        <details class="ro-richiudibile" id="ro-come">
+          <summary>
+            <i class="bi bi-shield-lock" aria-hidden="true"></i><span>{{ 'APP.AUDIT_OPS.SECTION.Come' | translate }}</span>
+            <span class="ro-anteprima">{{ _valore('modalita_autenticazione', item.modalita_autenticazione) }}</span>
+          </summary>
+          <div class="ro-contenuto">
+            <dl class="ro-campi">
+              @if (item.modalita_autenticazione) {
+                <div>
+                  <dt>{{ 'APP.AUDIT_OPS.FIELD.modalita_autenticazione' | translate }}</dt>
+                  <dd>{{ _valore('modalita_autenticazione', item.modalita_autenticazione) }}</dd>
+                </div>
+              }
+              @if (item.token_issuer) {
+                <div class="ro-campo-intero">
+                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_issuer' | translate }}</dt>
+                  <dd class="text-break">{{ item.token_issuer }}</dd>
+                </div>
+              }
+              @if (item.token_subject) {
+                <div class="ro-campo-intero">
+                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_subject' | translate }}</dt>
+                  <dd class="text-break">{{ item.token_subject }}</dd>
+                </div>
+              }
+              @if (item.token_client) {
+                <div class="ro-campo-intero">
+                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_client' | translate }}</dt>
+                  <dd class="text-break">{{ item.token_client }}</dd>
+                </div>
+              }
+              @if (item.token_id) {
+                <div class="ro-campo-intero">
+                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_id' | translate }}</dt>
+                  <dd class="text-break"><code>{{ item.token_id }}</code></dd>
+                </div>
+              }
+            </dl>
+          </div>
+        </details>
+      }
     </section>
 
-    @if (_risorsa || _collegamenti.length) {
+    @if (item.descrizione_risorsa || item.tipo_risorsa || item.id_risorsa || _collegamenti.length) {
       <section class="ro-scheda" aria-labelledby="ro-risorsa">
         <h6 id="ro-risorsa" class="ro-sezione"><i class="bi bi-box" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.SECTION.Risorsa' | translate }}</h6>
         @if (item.descrizione_risorsa) {
@@ -119,7 +161,7 @@
           <div class="ro-riquadro" [class.mt-2]="item.descrizione_risorsa">
             @if (item.tipo_risorsa) {
               <span class="ro-chip ro-chip-tipo" [tooltip]="'APP.AUDIT_OPS.LABEL.TipoRisorsa' | translate" container="body">
-                <span class="visually-hidden">{{ 'APP.AUDIT_OPS.LABEL.TipoRisorsa' | translate }}: </span>{{ item.tipo_risorsa }}
+                <span class="visually-hidden">{{ 'APP.AUDIT_OPS.LABEL.TipoRisorsa' | translate }}: </span>{{ _tipoRisorsa }}
               </span>
             }
             @if (item.id_risorsa) {
@@ -235,6 +277,128 @@
       </section>
     }
 
+    @if (_analisiContenuti) {
+      <section class="ro-scheda ro-tecnici" aria-labelledby="ro-contenuti" [attr.aria-busy]="_caricamentoContenuti()">
+        <h6 id="ro-contenuti" class="ro-sezione"><i class="bi bi-file-diff" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.SECTION.Contenuti' | translate }}</h6>
+        @if (_caricamentoContenuti()) {
+          <div class="ro-contenuto d-flex align-items-center gap-2 ro-secondario" role="status">
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>{{ 'APP.TOOLTIP.Loading' | translate }}
+          </div>
+        } @else if (_erroreContenuti()) {
+          <p class="ro-contenuto ro-errore-contenuti mb-0" role="alert">{{ _erroreContenuti() }}</p>
+        } @else if (_contenuti(); as c) {
+          <details class="ro-richiudibile" id="ro-contenuti-operazione">
+            <summary>
+              <i class="bi" [class.bi-file-diff]="c.modalita === 'diff'" [class.bi-braces]="c.modalita !== 'diff'" aria-hidden="true"></i>
+              <span>{{ ('APP.AUDIT_OPS.CONTENUTI.' + c.modalita) | translate }}</span>
+              @if (c.troncato) {
+                <span class="ro-anteprima">{{ 'APP.AUDIT_OPS.CONTENUTI.TroncatoBreve' | translate }}</span>
+              }
+            </summary>
+            <div class="ro-contenuto">
+              @if (c.troncato) {
+                <div class="alert alert-warning small py-2" role="status">
+                  <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ (c.modalita === 'diff' ? 'APP.AUDIT_OPS.CONTENUTI.ModificheTroncate' : 'APP.AUDIT_OPS.CONTENUTI.Troncato') | translate }}
+                </div>
+              }
+              @if (c.modalita === 'diff') {
+                @for (m of _modifiche(); track $index) {
+                  <details class="ro-richiudibile ro-annidato">
+                    <summary class="ro-modifica-testata">
+                      <span class="ro-chip ro-azione" [attr.data-azione]="m.azione">{{ m.etichettaAzione }}</span>
+                      <span class="fw-semibold">{{ m.entita }}</span>
+                      @if (m.descrizione) {
+                        <span class="ro-modifica-nome">{{ m.descrizione }}</span>
+                      } @else if (m.id) {
+                        <code class="ro-modifica-nome">{{ m.id }}</code>
+                      }
+                    </summary>
+                    <div class="ro-contenuto">
+                      @if (m.campi.length) {
+                        <div class="table-responsive">
+                          <table class="table table-sm ro-tabella mb-0">
+                            <thead>
+                              <tr>
+                                <th scope="col">{{ 'APP.AUDIT_OPS.FIELD.campo' | translate }}</th>
+                                @if (m.azione !== 'creazione') { <th scope="col">{{ 'APP.AUDIT_OPS.CONTENUTI.Prima' | translate }}</th> }
+                                @if (m.azione !== 'eliminazione') { <th scope="col">{{ 'APP.AUDIT_OPS.CONTENUTI.Dopo' | translate }}</th> }
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (c of m.campi; track $index) {
+                                <tr>
+                                  <th scope="row" class="text-break">{{ c.etichetta }}</th>
+                                  @if (c.collezione) {
+                                    <td [attr.colspan]="m.azione === 'modifica' ? 2 : 1">
+                                      @if (c.aggiunti.length) {
+                                        <div class="ro-collezione">
+                                          <span class="visually-hidden">{{ 'APP.AUDIT_OPS.CONTENUTI.Aggiunti' | translate }}: </span>
+                                          @for (v of c.aggiunti; track $index) {
+                                            <span class="ro-chip ro-chip-aggiunto" [tooltip]="'APP.AUDIT_OPS.CONTENUTI.Aggiunti' | translate" container="body"><i class="bi bi-plus" aria-hidden="true"></i>{{ v }}</span>
+                                          }
+                                        </div>
+                                      }
+                                      @if (c.rimossi.length) {
+                                        <div class="ro-collezione">
+                                          <span class="visually-hidden">{{ 'APP.AUDIT_OPS.CONTENUTI.Rimossi' | translate }}: </span>
+                                          @for (v of c.rimossi; track $index) {
+                                            <span class="ro-chip ro-chip-rimosso" [tooltip]="'APP.AUDIT_OPS.CONTENUTI.Rimossi' | translate" container="body"><i class="bi bi-dash" aria-hidden="true"></i>{{ v }}</span>
+                                          }
+                                        </div>
+                                      }
+                                    </td>
+                                  } @else {
+                                    @if (m.azione !== 'creazione') { <td class="text-break" [class.ro-prima]="m.azione === 'modifica'">{{ c.prima || '-' }}</td> }
+                                    @if (m.azione !== 'eliminazione') { <td class="text-break" [class.ro-dopo]="m.azione === 'modifica'">{{ c.dopo || '-' }}</td> }
+                                  }
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      } @else {
+                        <p class="ro-secondario mb-0">{{ 'APP.AUDIT_OPS.CONTENUTI.Nessuno' | translate }}</p>
+                      }
+                    </div>
+                  </details>
+                }
+              } @else {
+                @if (_parametri().length) {
+                  <details class="ro-richiudibile ro-annidato" id="ro-parametri">
+                    <summary>
+                      <i class="bi bi-list-ul" aria-hidden="true"></i><span>{{ 'APP.AUDIT_OPS.CONTENUTI.Parametri' | translate }}</span>
+                    </summary>
+                    <div class="ro-contenuto">
+                      <dl class="ro-campi mb-0">
+                        @for (p of _parametri(); track p.chiave) {
+                          <div class="ro-campo-intero">
+                            <dt><code>{{ p.chiave }}</code></dt>
+                            <dd class="text-break">{{ p.valore }}</dd>
+                          </div>
+                        }
+                      </dl>
+                    </div>
+                  </details>
+                }
+                @if (_payload()) {
+                  <details class="ro-richiudibile ro-annidato" id="ro-payload">
+                    <summary>
+                      <i class="bi bi-braces" aria-hidden="true"></i><span>{{ 'APP.AUDIT_OPS.CONTENUTI.Payload' | translate }}</span>
+                    </summary>
+                    <div class="ro-contenuto">
+                      <pre class="ro-json mb-0">{{ _payload() }}</pre>
+                    </div>
+                  </details>
+                }
+              }
+            </div>
+          </details>
+        } @else {
+          <p class="ro-contenuto ro-secondario mb-0">{{ 'APP.AUDIT_OPS.CONTENUTI.Nessuno' | translate }}</p>
+        }
+      </section>
+    }
+
     <section class="ro-scheda ro-tecnici" aria-labelledby="ro-tecnici">
       <h6 id="ro-tecnici" class="ro-sezione"><i class="bi bi-gear" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.SECTION.DatiTecnici' | translate }}</h6>
       <details class="ro-richiudibile" id="ro-richiesta">
@@ -284,48 +448,6 @@
           </dl>
         </div>
       </details>
-      @if (_haAutenticazione) {
-        <details class="ro-richiudibile" id="ro-come">
-          <summary>
-            <i class="bi bi-shield-lock" aria-hidden="true"></i><span>{{ 'APP.AUDIT_OPS.SECTION.Come' | translate }}</span>
-            <span class="ro-anteprima">{{ _valore('modalita_autenticazione', item.modalita_autenticazione) }}</span>
-          </summary>
-          <div class="ro-contenuto">
-            <dl class="ro-campi">
-              @if (item.modalita_autenticazione) {
-                <div>
-                  <dt>{{ 'APP.AUDIT_OPS.FIELD.modalita_autenticazione' | translate }}</dt>
-                  <dd>{{ _valore('modalita_autenticazione', item.modalita_autenticazione) }}</dd>
-                </div>
-              }
-              @if (item.token_issuer) {
-                <div class="ro-campo-intero">
-                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_issuer' | translate }}</dt>
-                  <dd class="text-break">{{ item.token_issuer }}</dd>
-                </div>
-              }
-              @if (item.token_subject) {
-                <div class="ro-campo-intero">
-                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_subject' | translate }}</dt>
-                  <dd class="text-break">{{ item.token_subject }}</dd>
-                </div>
-              }
-              @if (item.token_client) {
-                <div class="ro-campo-intero">
-                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_client' | translate }}</dt>
-                  <dd class="text-break">{{ item.token_client }}</dd>
-                </div>
-              }
-              @if (item.token_id) {
-                <div class="ro-campo-intero">
-                  <dt>{{ 'APP.AUDIT_OPS.FIELD.token_id' | translate }}</dt>
-                  <dd class="text-break"><code>{{ item.token_id }}</code></dd>
-                </div>
-              }
-            </dl>
-          </div>
-        </details>
-      }
     </section>
   </div>
 }
