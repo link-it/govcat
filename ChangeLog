@@ -5,6 +5,8 @@
 	  (modifiche per entità o parametri e body della richiesta) se audit.analisi_contenuti è
 	  attiva; autenticazione nella sezione "Chi"; tipo di oggetto senza identificativi nella
 	  lista; tab degli ambiti solo nel registro completo e in quello dell'organizzazione.
+	Issue 411: menu laterale, voce attiva in base alla sola sezione dell'URL (il registro di una
+	  risorsa non evidenzia più anche "Registro operazioni").
 
 2026-12-11  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
