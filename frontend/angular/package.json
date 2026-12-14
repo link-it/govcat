@@ -157,6 +157,7 @@
     "katex": "0.18.11",
     "http-cache-semantics": "4.3.0",
     "proxy-addr": "2.0.8",
-    "source-map-js": "1.2.2"
+    "source-map-js": "1.2.2",
+    "css-what": "8.1.0"
   }
 }
