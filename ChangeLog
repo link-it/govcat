@@ -4,6 +4,8 @@
 	Issue 411: dettaglio del registro operazioni, valori delle modifiche su più righe con altezza
 	  massima e scorrimento; nota per i campi modificati con prima e dopo uguali (dato riservato,
 	  troncato o binario).
+	Fix vulnerabilità dipendenze FE: nuovo override di css-what 8.1.0 (GHSA-4x64-245j-54h4,
+	  GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff), usato da beasties in @angular/build.
 
 2026-12-14  Giovanni De Luca <giovanni.deluca@link.it>
 
