@@ -23,12 +23,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
+import org.govway.catalogo.core.orm.entity.DocumentoEntity;
 import org.govway.catalogo.core.orm.entity.EstensioneApiEntity;
 import org.govway.catalogo.core.orm.entity.EstensioneClientEntity;
 import org.govway.catalogo.core.orm.entity.GruppoEntity;
@@ -207,6 +209,84 @@ class AuditModificheTest {
 		assertEquals("package", AuditModifiche.toSnakeCase("_package"));
 		assertEquals("data_ultima_modifica", AuditModifiche.toSnakeCase("dataUltimaModifica"));
 		assertEquals("estensione_api", AuditModifiche.toSnakeCase("EstensioneApi"));
+	}
+
+	/** Testi salvati come byte (descrizione dell'API, risorse dei profili) riportati come testo. */
+	@Test
+	void testoSalvatoComeByteRiportatoComeTesto() {
+		ApiEntity api = new ApiEntity();
+		api.setId(5L);
+		api.setIdApi("api-5");
+		AuditModifiche m = new AuditModifiche();
+		m.modifica(api, 5L, new Object[] { "Anagrafe nazionale".getBytes(StandardCharsets.UTF_8), "GET /a,POST /b".getBytes(StandardCharsets.UTF_8) },
+				new Object[] { "Anagrafe".getBytes(StandardCharsets.UTF_8), null }, new String[] { "descrizione", "resources" }, tipi(Set.of()));
+
+		assertEquals(List.of(Map.of("campo", "descrizione", "prima", "Anagrafe", "dopo", "Anagrafe nazionale"),
+				Map.of("campo", "resources", "dopo", "GET /a,POST /b")), modifiche(m).get(0).get("campi"));
+	}
+
+	/** Contenuti binari e file (anche se testuali) riportati con la sola dimensione. */
+	@Test
+	void contenutiBinariEFileConLaSolaDimensione() {
+		DocumentoEntity documento = new DocumentoEntity();
+		documento.setId(7L);
+		documento.setFilename("spec.yaml");
+		AuditModifiche m = new AuditModifiche();
+		m.creazione(documento, 7L, new Object[] { "spec.yaml", "openapi: 3.0.0".getBytes(StandardCharsets.UTF_8) },
+				new String[] { "filename", "rawData" }, tipi(Set.of()));
+		m.creazione(servizio(), 1L, new Object[] { new byte[] { (byte) 0x89, 'P', 'N', 'G' }, new byte[] { 'a', 0, 'b' } },
+				new String[] { "immagine", "altro" }, tipi(Set.of()));
+
+		List<Map<String, Object>> lst = modifiche(m);
+		assertTrue(((List<?>) lst.get(0).get("campi")).contains(Map.of("campo", "raw_data", "dopo", "[14 byte]")), lst.toString());
+		assertEquals(List.of(Map.of("campo", "immagine", "dopo", "[4 byte]"), Map.of("campo", "altro", "dopo", "[3 byte]")),
+				lst.get(1).get("campi"));
+	}
+
+	/** Il confronto e` sui valori originali: cambi che si leggono uguali (stessa lunghezza, mascherati, troncati) restano. */
+	@Test
+	void cambiConLaStessaRappresentazioneRiportati() {
+		String lungo = "x".repeat(AuditModifiche.MAX_LUNGHEZZA_TESTO + 10);
+		ApiEntity api = new ApiEntity();
+		api.setId(5L);
+		AuditModifiche m = new AuditModifiche();
+		m.modifica(api, 5L, new Object[] { new byte[] { 1, 2 }, "nuova", lungo + "b" },
+				new Object[] { new byte[] { 1, 3 }, "vecchia", lungo + "a" }, new String[] { "immagine", "password", "note" }, tipi(Set.of()));
+
+		List<?> campi = (List<?>) modifiche(m).get(0).get("campi");
+		assertEquals(3, campi.size(), campi.toString());
+		assertEquals(Map.of("campo", "immagine", "prima", "[2 byte]", "dopo", "[2 byte]"), campi.get(0));
+		assertEquals(Map.of("campo", "password", "prima", AuditModifiche.MASCHERATO, "dopo", AuditModifiche.MASCHERATO), campi.get(1));
+	}
+
+	/** Un byte[] uguale in un'altra istanza non e` una modifica, ne' lo e` un riferimento alla stessa entita` in un'altra istanza. */
+	@Test
+	void valoriUgualiNonRiportati() {
+		ApiEntity api = new ApiEntity();
+		api.setId(5L);
+		AuditModifiche m = new AuditModifiche();
+		m.modifica(api, 5L, new Object[] { "abc".getBytes(StandardCharsets.UTF_8), servizio() },
+				new Object[] { "abc".getBytes(StandardCharsets.UTF_8), servizio() }, new String[] { "descrizione", "servizio" }, tipi(Set.of(1)));
+
+		assertTrue(modifiche(m).isEmpty());
+	}
+
+	/** Estensione riservata eliminata e ricreata con un valore diverso: e` una modifica anche se mascherata. */
+	@Test
+	void ricreazioneConValoreRiservatoDiversoRiportata() {
+		String[] proprieta = { "nome", "valore" };
+		AuditModifiche m = new AuditModifiche();
+		m.eliminazione(estensioneClient(10L, "password"), 10L, new Object[] { "password", "vecchia" }, proprieta, tipi(Set.of()));
+		m.creazione(estensioneClient(11L, "password"), 11L, new Object[] { "password", "nuova" }, proprieta, tipi(Set.of()));
+
+		assertEquals(2, modifiche(m).size());
+	}
+
+	private static EstensioneClientEntity estensioneClient(Long id, String nome) {
+		EstensioneClientEntity e = new EstensioneClientEntity();
+		e.setId(id);
+		e.setNome(nome);
+		return e;
 	}
 
 	private static EstensioneApiEntity estensione(Long id, String nome) {

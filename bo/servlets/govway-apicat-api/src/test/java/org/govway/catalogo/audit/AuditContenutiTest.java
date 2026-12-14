@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -59,11 +60,8 @@ class AuditContenutiTest {
 		this.configurazione = new Configurazione();
 		ObjectProvider<Configurazione> provider = mock(ObjectProvider.class);
 		when(provider.getIfUnique()).thenAnswer(inv -> this.configurazione);
-		ObjectProvider<ObjectMapper> mapper = mock(ObjectProvider.class);
-		when(mapper.getIfUnique(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> JSON);
 		this.contenuti = new AuditContenuti();
 		ReflectionTestUtils.setField(this.contenuti, "configurazione", provider);
-		ReflectionTestUtils.setField(this.contenuti, "objectMapper", mapper);
 	}
 
 	@Test
@@ -93,7 +91,39 @@ class AuditContenutiTest {
 		assertEquals(AuditModifiche.MASCHERATO, p.at("/proprieta_custom/0/valore").asText());
 		assertEquals("http://x", p.at("/proprieta_custom/1/valore").asText());
 		assertTrue(p.get("descrizione").asText().endsWith("... [troncato]"));
-		assertTrue(!p.has("vuoto"));
+		assertTrue(p.get("vuoto").isNull(), "i null inviati restano");
+	}
+
+	/** Il body e` quello ricevuto: anche i campi che il modello dell'API non prevede e i numeri come inviati. */
+	@Test
+	void payloadCosiComeRicevuto() {
+		JsonNode p = this.contenuti.toPayload("""
+				{"dati_specifica":{"protocollo":"rest","gruppi_auth_type":[]},"descrizione":null,"importo":0.10}
+				""".getBytes(StandardCharsets.UTF_8));
+
+		assertEquals("rest", p.at("/dati_specifica/protocollo").asText());
+		assertTrue(p.get("descrizione").isNull());
+		assertEquals("0.10", p.get("importo").decimalValue().toPlainString());
+	}
+
+	/** Un body che non e` JSON resta come testo, uno binario con la sola dimensione, uno vuoto non c'e`. */
+	@Test
+	void payloadNonJson() {
+		assertEquals("{\"stato\": ", this.contenuti.toPayload("{\"stato\": ".getBytes(StandardCharsets.UTF_8)).asText());
+		assertEquals("{\"a\":1} x", this.contenuti.toPayload("{\"a\":1} x".getBytes(StandardCharsets.UTF_8)).asText());
+		assertEquals("[body di 3 byte]", this.contenuti.toPayload(new byte[] { (byte) 0xFF, 0, 1 }).asText());
+		assertNull(this.contenuti.toPayload(new byte[0]));
+	}
+
+	/** I null inviati arrivano nel JSON salvato. */
+	@Test
+	void nullInviatiNelJsonSalvato() throws Exception {
+		Raccolta raccolta = new Raccolta(AnalisiContenutiAuditEnum.PAYLOAD);
+		ReflectionTestUtils.setField(raccolta, "payload", this.contenuti.toPayload("{\"commento\":null}".getBytes(StandardCharsets.UTF_8)));
+
+		String json = this.contenuti.crea(raccolta, new MockHttpServletRequest(), ESITO.OK);
+
+		assertTrue(json.contains("\"payload\":{\"commento\":null}"), json);
 	}
 
 	@Test

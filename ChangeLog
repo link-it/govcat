@@ -1,3 +1,16 @@
+2026-12-14  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 411: analisi dei contenuti del registro di audit. In diff i testi salvati come byte
+	  (descrizione dell'API, risorse dei profili, metadati dell'utente) sono riportati come testo,
+	  i contenuti binari e i file con la sola dimensione; i campi sono confrontati sui valori
+	  originali, così compaiono anche i cambi che si leggono uguali (valori riservati mascherati,
+	  testi troncati, binari della stessa dimensione) e un'estensione riservata ricreata con un
+	  valore diverso non è più scambiata per una ricreazione identica. In payload il body è quello
+	  ricevuto, letto prima della conversione nel modello dell'API: riporta anche i campi che il
+	  modello non prevede e i null inviati, ed è salvato anche se la conversione fallisce (body non
+	  JSON come testo troncato o, se binario, con la sola dimensione).
+
 2026-12-12  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

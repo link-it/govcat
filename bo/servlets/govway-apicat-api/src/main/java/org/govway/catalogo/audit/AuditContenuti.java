@@ -19,6 +19,7 @@
  */
 package org.govway.catalogo.audit;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -39,8 +40,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
+import com.fasterxml.jackson.databind.cfg.JsonNodeFeature;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
@@ -77,11 +81,15 @@ public class AuditContenuti {
 			.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
 			.setSerializationInclusion(JsonInclude.Include.NON_NULL);
 
-	@Autowired
-	private ObjectProvider<Configurazione> configurazione;
+	/** Lettura del body ricevuto: numeri decimali senza perdita di precisione, niente dopo il JSON. */
+	private static final ObjectReader LETTURA = new ObjectMapper()
+			.enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+			.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+			.configure(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES, false)
+			.reader();
 
 	@Autowired
-	private ObjectProvider<ObjectMapper> objectMapper;
+	private ObjectProvider<Configurazione> configurazione;
 
 	/** Modalita` in vigore: disabled se la configurazione non la indica. */
 	public AnalisiContenutiAuditEnum getModalita() {
@@ -93,12 +101,22 @@ public class AuditContenuti {
 	}
 
 	/**
-	 * Body della richiesta convertito in JSON con il mapper dell'API e ripulito: file in base64
-	 * sostituiti dalla dimensione, valori riservati mascherati, testi lunghi troncati.
+	 * Body della richiesta cosi` come ricevuto, ripulito: file in base64 sostituiti dalla dimensione,
+	 * valori riservati mascherati, testi lunghi troncati. Un body che non e` JSON e` riportato come
+	 * testo (troncato) o, se binario, con la sola dimensione.
+	 *
+	 * @return nullo per un body vuoto
 	 */
-	JsonNode toPayload(Object body) {
-		ObjectMapper mapper = this.objectMapper.getIfUnique(() -> JSON);
-		return ripulisci(mapper.valueToTree(body), null);
+	JsonNode toPayload(byte[] body) {
+		if(body == null || body.length == 0) {
+			return null;
+		}
+		try {
+			return ripulisci(LETTURA.readTree(body), null);
+		} catch(IOException e) {
+			String testo = AuditModifiche.testo(body);
+			return TextNode.valueOf(testo != null ? AuditModifiche.tronca(testo) : "[body di " + body.length + " byte]");
+		}
 	}
 
 	/**
@@ -191,8 +209,8 @@ public class AuditContenuti {
 
 	/**
 	 * Copia ripulita di un nodo: i campi con un file in base64 diventano "[contenuto di N byte
-	 * omesso]", quelli riservati "******", i testi oltre la lunghezza massima sono troncati e i
-	 * campi nulli tolti.
+	 * omesso]", quelli riservati "******", i testi oltre la lunghezza massima sono troncati; i
+	 * campi nulli inviati restano.
 	 *
 	 * @param nome nome del campo che contiene il nodo, nullo per la radice e gli elementi di un array
 	 */
@@ -215,10 +233,6 @@ public class AuditContenuti {
 			boolean riservata = isProprietaRiservata(nodo);
 			for(Iterator<Map.Entry<String, JsonNode>> it = nodo.fields(); it.hasNext();) {
 				Map.Entry<String, JsonNode> campo = it.next();
-				if(campo.getValue() == null || campo.getValue().isNull()) {
-					// il body e` riletto dal modello dell'API: un campo nullo e` un campo non inviato
-					continue;
-				}
 				JsonNode valore = riservata && "valore".equals(campo.getKey()) && !campo.getValue().isNull()
 						? TextNode.valueOf(AuditModifiche.MASCHERATO) : ripulisci(campo.getValue(), campo.getKey());
 				copia.set(campo.getKey(), valore);

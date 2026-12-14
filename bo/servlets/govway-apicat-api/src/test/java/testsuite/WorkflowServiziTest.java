@@ -13,6 +13,7 @@ import java.util.Optional;
 
 import org.govway.catalogo.audit.AuditInterceptor;
 import org.govway.catalogo.audit.AuditPayloadAdvice;
+import org.springframework.mock.http.MockHttpInputMessage;
 import org.govway.catalogo.core.dao.specifications.AuditOperazioneSpecification;
 import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
@@ -446,8 +447,9 @@ public class WorkflowServiziTest {
     }
 
     /**
-     * Issue 411, analisi dei contenuti in modalita` payload: la riga riporta il body ricevuto (qui passato
-     * all'advice come farebbe Spring MVC) e i parametri della query.
+     * Issue 411, analisi dei contenuti in modalita` payload: la riga riporta il body cosi` come ricevuto
+     * (qui passato all'advice come farebbe Spring MVC), anche con i campi che il modello non prevede e i
+     * null inviati, e i parametri della query.
      */
     @Test
     public void cambioStatoServizioConIlPayloadInModalitaPayload() throws Exception {
@@ -460,7 +462,13 @@ public class WorkflowServiziTest {
 	    statoServizioUpdate.setStato("richiesto_collaudo");
 	    statoServizioUpdate.setCommento("richiesta di collaudo");
 	    conAnalisiContenuti(AnalisiContenutiAuditEnum.PAYLOAD, () -> invocaTracciata(idServizio, "false", () -> {
-	    	auditPayloadAdvice.afterBodyRead(statoServizioUpdate, null, null, StatoUpdate.class, null);
+	    	try {
+	    		auditPayloadAdvice.beforeBodyRead(new MockHttpInputMessage(
+	    				"{\"stato\":\"richiesto_collaudo\",\"commento\":\"richiesta di collaudo\",\"non_previsto\":\"x\",\"nota\":null}"
+	    				.getBytes(java.nio.charset.StandardCharsets.UTF_8)), null, StatoUpdate.class, null);
+	    	} catch(java.io.IOException e) {
+	    		throw new java.io.UncheckedIOException(e);
+	    	}
 	    	serviziController.updateStatoServizio(idServizio, statoServizioUpdate, false);
 	    }));
 
@@ -468,7 +476,10 @@ public class WorkflowServiziTest {
 	    Map<?, ?> contenuti = new ObjectMapper().readValue(riga.getContenuti(), Map.class);
 	    assertEquals("payload", contenuti.get("modalita"));
 	    assertEquals(Map.of("check_only", "false"), contenuti.get("parametri"));
-	    assertEquals(Map.of("stato", "richiesto_collaudo", "commento", "richiesta di collaudo"), contenuti.get("payload"));
+	    Map<String, Object> payload = new java.util.HashMap<>(Map.of("stato", "richiesto_collaudo", "commento", "richiesta di collaudo",
+	    		"non_previsto", "x"));
+	    payload.put("nota", null);
+	    assertEquals(payload, contenuti.get("payload"));
     }
 
     /**

@@ -20,6 +20,10 @@
 package org.govway.catalogo.audit;
 
 import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.sql.Blob;
 import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
@@ -38,6 +42,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
+import org.govway.catalogo.core.orm.entity.DocumentoEntity;
 import org.govway.catalogo.core.orm.entity.EmailUpdateVerificationEntity;
 import org.govway.catalogo.core.orm.entity.NotificaEntity;
 import org.govway.catalogo.core.orm.entity.RegistrazioneUtenteEntity;
@@ -51,6 +56,9 @@ import org.hibernate.proxy.HibernateProxy;
  * modifiche nette (una creazione seguita dall'eliminazione si annulla, un campo tornato al valore
  * iniziale sparisce, un'entita` eliminata e ricreata identica, come le estensioni riscritte a ogni
  * salvataggio, non compare).
+ *
+ * I campi sono confrontati sui valori originali e riportati con la loro rappresentazione: un
+ * campo riservato o troncato cambiato compare anche se prima e dopo si leggono uguali.
  *
  * Per non interferire con il flush, i valori vengono letti dallo stato che Hibernate passa
  * all'interceptor e dalle sole entita` collegate gia` caricate: nessun accesso provoca query.
@@ -82,6 +90,9 @@ final class AuditModifiche {
 	/** Proprieta` usate, in ordine, per il nome di un'entita`. */
 	private static final List<String> PROPRIETA_NOME = List.of("nome", "filename", "oggetto", "titolo", "idLogico");
 
+	/** Campi binari con il contenuto di un file, riportati sempre con la sola dimensione. */
+	private static final Set<String> CONTENUTI_FILE = Set.of(DocumentoEntity.class.getName() + ".rawData");
+
 	private static final Map<String, Optional<Method>> GETTER = new ConcurrentHashMap<>();
 
 	/** Entita` modificate, nell'ordine della prima modifica. */
@@ -95,13 +106,35 @@ final class AuditModifiche {
 		String descrizione;
 		String azione;
 		/** Campo -> valore iniziale (prima) e finale (dopo). */
-		final Map<String, Object[]> campi = new LinkedHashMap<>();
+		final Map<String, Campo> campi = new LinkedHashMap<>();
 		/** Collezione -> elementi aggiunti e rimossi (chiave dell'elemento -> etichetta). */
 		final Map<String, Map<Object, String>[]> collezioni = new LinkedHashMap<>();
 
 		Voce(String entita, Object chiave) {
 			this.entita = entita;
 			this.chiave = chiave;
+		}
+	}
+
+	/**
+	 * Valore iniziale e finale di un campo: la rappresentazione da riportare e il valore originale
+	 * su cui si fanno i confronti.
+	 */
+	static final class Campo {
+		Object prima;
+		Object dopo;
+		Object primaOriginale;
+		Object dopoOriginale;
+
+		Campo(Object prima, Object primaOriginale, Object dopo, Object dopoOriginale) {
+			this.prima = prima;
+			this.primaOriginale = primaOriginale;
+			this.dopo = dopo;
+			this.dopoOriginale = dopoOriginale;
+		}
+
+		boolean isInvariato() {
+			return Objects.deepEquals(this.primaOriginale, this.dopoOriginale);
 		}
 	}
 
@@ -115,7 +148,8 @@ final class AuditModifiche {
 		descrivi(v, entita, stato, proprieta);
 		for(int i = 0; i < proprieta.length; i++) {
 			if(isCampo(proprieta[i], tipi, i) && stato[i] != null) {
-				v.campi.put(proprieta[i], new Object[] { null, valore(entita, proprieta[i], stato[i], tipi.isEntita(i)) });
+				v.campi.put(proprieta[i], new Campo(null, null, valore(entita, proprieta[i], stato[i], tipi.isEntita(i)),
+						originale(stato[i], tipi.isEntita(i))));
 			}
 		}
 	}
@@ -130,13 +164,16 @@ final class AuditModifiche {
 			if(!isCampo(proprieta[i], tipi, i)) {
 				continue;
 			}
-			Object prima = precedente != null ? valore(entita, proprieta[i], precedente[i], tipi.isEntita(i)) : null;
-			Object dopo = valore(entita, proprieta[i], stato[i], tipi.isEntita(i));
-			Object[] campo = v.campi.get(proprieta[i]);
+			boolean riferimento = tipi.isEntita(i);
+			Object primaOriginale = precedente != null ? originale(precedente[i], riferimento) : null;
+			Object dopoOriginale = originale(stato[i], riferimento);
+			Campo campo = v.campi.get(proprieta[i]);
 			if(campo != null) {
-				campo[1] = dopo;
-			} else if(!Objects.equals(prima, dopo)) {
-				v.campi.put(proprieta[i], new Object[] { prima, dopo });
+				campo.dopo = valore(entita, proprieta[i], stato[i], riferimento);
+				campo.dopoOriginale = dopoOriginale;
+			} else if(!Objects.deepEquals(primaOriginale, dopoOriginale)) {
+				Object prima = precedente != null ? valore(entita, proprieta[i], precedente[i], riferimento) : null;
+				v.campi.put(proprieta[i], new Campo(prima, primaOriginale, valore(entita, proprieta[i], stato[i], riferimento), dopoOriginale));
 			}
 		}
 	}
@@ -152,11 +189,12 @@ final class AuditModifiche {
 		descrivi(v, entita, stato, proprieta);
 		for(int i = 0; i < proprieta.length; i++) {
 			if(isCampo(proprieta[i], tipi, i)) {
-				Object[] campo = v.campi.get(proprieta[i]);
+				Campo campo = v.campi.get(proprieta[i]);
 				// prima: il valore all'inizio della richiesta, se il campo era gia` stato modificato
-				Object prima = campo != null ? campo[0] : valore(entita, proprieta[i], stato[i], tipi.isEntita(i));
+				Object prima = campo != null ? campo.prima : valore(entita, proprieta[i], stato[i], tipi.isEntita(i));
+				Object primaOriginale = campo != null ? campo.primaOriginale : originale(stato[i], tipi.isEntita(i));
 				if(prima != null) {
-					v.campi.put(proprieta[i], new Object[] { prima, null });
+					v.campi.put(proprieta[i], new Campo(prima, primaOriginale, null, null));
 				} else {
 					v.campi.remove(proprieta[i]);
 				}
@@ -228,14 +266,14 @@ final class AuditModifiche {
 
 	private Map<String, Object> toMappa(Voce v, Set<Object> createOEliminate) {
 		List<Map<String, Object>> campi = new ArrayList<>();
-		v.campi.forEach((nome, valori) -> {
-			if(MODIFICA.equals(v.azione) && Objects.equals(valori[0], valori[1])) {
+		v.campi.forEach((nome, campo) -> {
+			if(MODIFICA.equals(v.azione) && campo.isInvariato()) {
 				return; // tornato al valore iniziale
 			}
 			Map<String, Object> c = new LinkedHashMap<>();
 			c.put("campo", toSnakeCase(nome));
-			putSeValorizzato(c, "prima", valori[0]);
-			putSeValorizzato(c, "dopo", valori[1]);
+			putSeValorizzato(c, "prima", campo.prima);
+			putSeValorizzato(c, "dopo", campo.dopo);
 			campi.add(c);
 		});
 		v.collezioni.forEach((nome, cambi) -> {
@@ -286,11 +324,11 @@ final class AuditModifiche {
 	}
 
 	private static boolean stessiValori(Voce creata, Voce eliminata) {
-		Map<String, Object> dopo = new LinkedHashMap<>();
-		creata.campi.forEach((k, v) -> dopo.put(k, v[1]));
-		Map<String, Object> prima = new LinkedHashMap<>();
-		eliminata.campi.forEach((k, v) -> prima.put(k, v[0]));
-		return dopo.equals(prima);
+		if(!creata.campi.keySet().equals(eliminata.campi.keySet())) {
+			return false;
+		}
+		return creata.campi.entrySet().stream()
+				.allMatch(e -> Objects.deepEquals(e.getValue().dopoOriginale, eliminata.campi.get(e.getKey()).primaOriginale));
 	}
 
 	private Voce voce(Object entita, Object id) {
@@ -345,8 +383,8 @@ final class AuditModifiche {
 
 	/**
 	 * Valore di un campo da riportare: testo, numero o booleano; un'entita` collegata e` riportata
-	 * con il suo nome (o identificativo), un contenuto binario con la dimensione, un dato riservato
-	 * mascherato.
+	 * con il suo nome (o identificativo), un testo salvato come byte come testo, un contenuto binario
+	 * o un file con la dimensione, un dato riservato mascherato.
 	 */
 	private static Object valore(Object entita, String proprieta, Object valore, boolean riferimento) {
 		if(valore == null) {
@@ -359,7 +397,9 @@ final class AuditModifiche {
 			return etichetta(valore);
 		}
 		if(valore instanceof byte[] b) {
-			return "[" + b.length + " byte]";
+			// testo salvato come byte (es. descrizione dell'API, risorse dei profili) o contenuto binario
+			String testo = CONTENUTI_FILE.contains(Hibernate.getClassLazy(entita).getName() + "." + proprieta) ? null : testo(b);
+			return testo != null ? tronca(testo) : "[" + b.length + " byte]";
 		}
 		if(valore instanceof Blob blob) {
 			try {
@@ -381,6 +421,31 @@ final class AuditModifiche {
 			return valore.toString();
 		}
 		return tronca(valore.toString());
+	}
+
+	/**
+	 * Valore originale di un campo, per i confronti: per un'entita` collegata il suo identificativo
+	 * (proxy ed entita` caricata coincidono), o l'entita` stessa se non ancora salvata.
+	 */
+	private static Object originale(Object valore, boolean riferimento) {
+		if(!riferimento || valore == null) {
+			return valore;
+		}
+		Object id = idInterno(valore);
+		return id != null ? id : Hibernate.unproxy(valore);
+	}
+
+	/** Contenuto come testo se e` UTF-8 valido senza caratteri di controllo (a parte tab e a capo), altrimenti nullo. */
+	static String testo(byte[] contenuto) {
+		String testo;
+		try {
+			testo = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+					.onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(contenuto)).toString();
+		} catch(CharacterCodingException e) {
+			return null;
+		}
+		boolean controllo = testo.chars().anyMatch(c -> (c < 0x20 && c != '\t' && c != '\n' && c != '\r') || c == 0x7F);
+		return controllo ? null : testo;
 	}
 
 	/** Estensioni nome/valore (es. password di un client HTTP basic): il valore va mascherato. */
