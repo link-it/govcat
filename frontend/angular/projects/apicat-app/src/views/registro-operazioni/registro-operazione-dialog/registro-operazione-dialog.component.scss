@@ -248,6 +248,24 @@ $ro-ko-bg: #fcf1ef;
     color: $ro-ok;
     font-weight: 600;
   }
+
+  // Testi su piu` righe (descrizioni, risorse) con altezza limitata
+  .ro-valore {
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 12rem;
+    overflow-y: auto;
+  }
+
+  .ro-non-visualizzabile {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+  }
+}
+
+// I valori lunghi non devono spezzare i nomi dei campi
+.ro-tabella-campi tbody th {
+  min-width: 8rem;
 }
 
 .ro-json {

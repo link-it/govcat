@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -16,6 +16,11 @@ describe('RegistroOperazioneDialogComponent', () => {
   let auth: any;
   let api: any;
   const configurazione = Tools.Configurazione;
+
+  beforeAll(() => {
+    // jsdom non ha ResizeObserver, usato dalle regioni scorrevoli
+    (globalThis as any).ResizeObserver ??= class { observe() {} disconnect() {} };
+  });
 
   const base = {
     id_operazione: 'o1', data: '2026-12-02T10:00:00Z', origine: 'utente', ambito: 'catalogo', tipo_operazione: 'scrittura',
@@ -162,12 +167,46 @@ describe('RegistroOperazioneDialogComponent', () => {
       expect(Array.from(schede[0].querySelectorAll('.ro-modifica-testata > *')).map((e) => e.textContent?.trim())).toEqual(['Modifica', 'API', 'PetStore v2']);
       expect(schede[1].querySelector('.ro-modifica-testata code')?.textContent).toBe('812');
       const campi = component._modifiche()[0].campi;
-      expect(campi[0]).toEqual({ etichetta: 'Descrizione sintetica', prima: 'a', dopo: 'b', aggiunti: [], rimossi: [], collezione: false });
+      expect(campi[0]).toEqual({ etichetta: 'Descrizione sintetica', prima: 'a', dopo: 'b', aggiunti: [], rimossi: [], collezione: false, nonVisualizzabile: false });
       expect(campi[1]).toEqual(expect.objectContaining({ aggiunti: ['Sanità'], rimossi: ['Tributi'], collezione: true }));
       expect(campi[2]).toEqual(expect.objectContaining({ prima: 'No', dopo: 'Sì' }));
       expect(schede[0].querySelectorAll('.ro-chip-aggiunto').length).toBe(1);
       expect(schede[1].querySelectorAll('thead th').length).toBe(2);
       expect(el.querySelector('section[aria-labelledby="ro-contenuti"] .alert-warning')?.textContent).toContain('APP.AUDIT_OPS.CONTENUTI.ModificheTroncate');
+    });
+
+    it('should keep the line breaks of the values', () => {
+      attiva();
+      const risorse = 'openapi: 3.0.0\ninfo:\n  title: PetStore';
+      api.getDetails.mockReturnValue(of({ ...base, contenuti: { modalita: 'diff', modifiche: [
+        { entita: 'api', id: 'x1', azione: 'modifica', campi: [{ campo: 'descrizione', prima: 'a', dopo: risorse }] }
+      ] } }));
+      const { fixture, el } = crea(base);
+      fixture.detectChanges();
+      const valori = el.querySelectorAll('details.ro-annidato td .ro-valore');
+      expect(valori.length).toBe(2);
+      expect(valori[1].textContent).toBe(risorse);
+    });
+
+    it('should explain the changes that cannot be shown', () => {
+      attiva();
+      api.getDetails.mockReturnValue(of({ ...base, contenuti: { modalita: 'diff', modifiche: [
+        { entita: 'estensione_client', id: 'e1', azione: 'modifica', campi: [
+          { campo: 'valore', prima: '******', dopo: '******' },
+          { campo: 'nome', prima: 'a', dopo: 'b' }
+        ] }
+      ] } }));
+      const { component, fixture, el } = crea(base);
+      fixture.detectChanges();
+      expect(component._modifiche()[0].campi.map((c) => c.nonVisualizzabile)).toEqual([true, false]);
+      const righe = el.querySelectorAll('details.ro-annidato tbody tr');
+      const celle = righe[0].querySelectorAll('td');
+      expect(celle.length).toBe(1);
+      expect(celle[0].getAttribute('colspan')).toBe('2');
+      expect(celle[0].querySelector('.ro-valore')?.textContent).toBe('******');
+      expect(celle[0].querySelector('.ro-non-visualizzabile')?.textContent).toContain('APP.AUDIT_OPS.CONTENUTI.NonVisualizzabile');
+      expect(righe[1].querySelectorAll('td').length).toBe(2);
+      expect(el.querySelectorAll('.ro-non-visualizzabile').length).toBe(1);
     });
 
     it('should show parameters and body of the request', () => {

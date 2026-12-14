@@ -1,3 +1,10 @@
+2026-12-14  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: dettaglio del registro operazioni, valori delle modifiche su più righe con altezza
+	  massima e scorrimento; nota per i campi modificati con prima e dopo uguali (dato riservato,
+	  troncato o binario).
+
 2026-12-14  Giovanni De Luca <giovanni.deluca@link.it>
 
 	* [GovwayAPICatalogo]
