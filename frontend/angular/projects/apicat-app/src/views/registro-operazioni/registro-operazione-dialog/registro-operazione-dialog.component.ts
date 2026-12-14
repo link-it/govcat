@@ -33,6 +33,7 @@ import {
 import { AuthenticationService } from '@app/services/authentication.service';
 import { NavigationService } from '@app/services/navigation.service';
 import { OpenAPIService } from '@app/services/openAPI.service';
+import { ScrollableRegionFocusableDirective } from '@linkit/components';
 
 /** Campo di un'entità modificata, con etichetta e valori già resi come testo. */
 interface CampoVista {
@@ -42,6 +43,8 @@ interface CampoVista {
   aggiunti: string[];
   rimossi: string[];
   collezione: boolean;
+  /** Modificato ma con prima e dopo che si leggono uguali (riservato, troncato o binario). */
+  nonVisualizzabile: boolean;
 }
 
 /** Entità modificata dall'operazione, pronta per la resa. */
@@ -60,7 +63,7 @@ interface ModificaVista {
   templateUrl: 'registro-operazione-dialog.component.html',
   styleUrls: ['registro-operazione-dialog.component.scss'],
   standalone: true,
-  imports: [CommonModule, TranslateModule, TooltipModule]
+  imports: [CommonModule, TranslateModule, TooltipModule, ScrollableRegionFocusableDirective]
 })
 export class RegistroOperazioneDialogComponent implements OnInit {
   readonly bsModalRef = inject(BsModalRef);
@@ -162,14 +165,20 @@ export class RegistroOperazioneDialogComponent implements OnInit {
       entita: etichettaEntita(m.entita, _traduci),
       descrizione: m.descrizione || '',
       id: m.id || '',
-      campi: (m.campi || []).map((c) => ({
-        etichetta: etichettaCampo(c.campo, _traduci),
-        prima: testoValore(c.prima, _traduci),
-        dopo: testoValore(c.dopo, _traduci),
-        aggiunti: (c.aggiunti || []).map((v: any) => testoValore(v, _traduci)),
-        rimossi: (c.rimossi || []).map((v: any) => testoValore(v, _traduci)),
-        collezione: !!(c.aggiunti || c.rimossi)
-      }))
+      campi: (m.campi || []).map((c) => {
+        const prima = testoValore(c.prima, _traduci);
+        const dopo = testoValore(c.dopo, _traduci);
+        const collezione = !!(c.aggiunti || c.rimossi);
+        return {
+          etichetta: etichettaCampo(c.campo, _traduci),
+          prima,
+          dopo,
+          aggiunti: (c.aggiunti || []).map((v: any) => testoValore(v, _traduci)),
+          rimossi: (c.rimossi || []).map((v: any) => testoValore(v, _traduci)),
+          collezione,
+          nonVisualizzabile: m.azione === 'modifica' && !collezione && prima === dopo
+        };
+      })
     })));
     this._parametri.set(righeParametri(contenuti?.parametri));
     const _payload = contenuti?.payload;
