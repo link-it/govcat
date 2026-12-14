@@ -238,7 +238,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 
 		checkUnivocitaApi(entity, namespaceApiPrecedente);
 
-		entity.set_package(src.isPackage());
+		entity.set_package(Boolean.TRUE.equals(src.isPackage()));
 		entity.setVisibilita(engine.toVisibilita(src.getVisibilita(), !entity.is_package()));
 
 		org.govway.catalogo.core.orm.entity.TipoServizio tipo = engine.toTipo(src.getTipo());
@@ -474,7 +474,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 		BeanUtils.copyProperties(src, entity);
 		entity.setIdServizio(UUID.randomUUID().toString());
 		if(src.getVisibilita() != null) {
-			entity.setVisibilita(engine.toVisibilita(src.getVisibilita(), !src.isPackage()));
+			entity.setVisibilita(engine.toVisibilita(src.getVisibilita(), !Boolean.TRUE.equals(src.isPackage())));
 		}
 		if(configurazione.getServizio()!= null &&
 				configurazione.getServizio().getWorkflow()!= null &&
@@ -535,7 +535,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 			entity.setAdesioneDisabilitata(false);
 		}
 
-		entity.set_package(src.isPackage());
+		entity.set_package(Boolean.TRUE.equals(src.isPackage()));
 
 		if(entity.getVisibilita() != null && entity.getVisibilita().equals(VISIBILITA.COMPONENTE)) {
 			// imposto package e adesione consentita a false

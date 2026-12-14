@@ -10,6 +10,8 @@
 	  ricevuto, letto prima della conversione nel modello dell'API: riporta anche i campi che il
 	  modello non prevede e i null inviati, ed è salvato anche se la conversione fallisce (body non
 	  JSON come testo troncato o, se binario, con la sola dimensione).
+	Issue 497: creazione e modifica di un servizio senza il campo package, risposta 500 invece del
+	  servizio salvato come non package.
 
 2026-12-12  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

@@ -1140,6 +1140,51 @@ public class ServiziTest {
         assertEquals("Nuova descrizione", response.getBody().getDescrizione());
     }
 
+    // Issue 497: il campo package e` facoltativo, se assente il servizio non e` un package
+    @Test
+    void testCreateServizioSenzaPackage() {
+        Dominio dominio = this.getDominio();
+        ServizioCreate servizioCreate = CommonUtils.getServizioCreate();
+        servizioCreate.setPackage(null);
+        servizioCreate.setVisibilita(VisibilitaServizioEnum.PUBBLICO);
+        servizioCreate.setIdSoggettoErogatore(createdSoggetto.getBody().getIdSoggetto());
+        servizioCreate.setIdDominio(dominio.getIdDominio());
+
+        ReferenteCreate referente = new ReferenteCreate();
+        referente.setTipo(TipoReferenteEnum.REFERENTE);
+        referente.setIdUtente(ID_UTENTE_GESTORE);
+        servizioCreate.setReferenti(List.of(referente));
+
+        ResponseEntity<Servizio> response = serviziController.createServizio(servizioCreate);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(false, response.getBody().isPackage());
+    }
+
+    // Issue 497: il campo package e` facoltativo anche in modifica
+    @Test
+    void testUpdateServizioSenzaPackage() {
+        Servizio servizio = this.getServizio();
+
+        ServizioUpdate servizioUpdate = new ServizioUpdate();
+        IdentificativoServizioUpdate identificativo = new IdentificativoServizioUpdate();
+        identificativo.setNome(servizio.getNome());
+        identificativo.setVersione(servizio.getVersione());
+        identificativo.setIdDominio(idDominio);
+        identificativo.setIdSoggettoErogatore(idSoggetto);
+        identificativo.setVisibilita(VisibilitaServizioEnum.PUBBLICO);
+        identificativo.setAdesioneDisabilitata(false);
+        identificativo.setMultiAdesione(true);
+        identificativo.setTipo(TipoServizio.API);
+        identificativo.setPackage(null);
+        servizioUpdate.setIdentificativo(identificativo);
+
+        ResponseEntity<Servizio> response = serviziController.updateServizio(servizio.getIdServizio(), null, servizioUpdate);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(false, response.getBody().isPackage());
+    }
+
     @Test
     void testUpdateServizioNotFound() {
         UUID idServizioNonEsistente = UUID.randomUUID();
