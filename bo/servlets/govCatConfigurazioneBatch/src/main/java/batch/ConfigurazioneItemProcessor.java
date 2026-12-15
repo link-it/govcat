@@ -62,6 +62,14 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
 	@Value("${configurazione-automatica.batch.configurazioneExecutorClass}")
 	private String configurazioneExecutorClass;
 
+	/**
+	 * Percorso del file esterno del configuratore, risolto come quello degli altri file di
+	 * configurazione (system property, variabile d'ambiente, properties del batch). Se assente
+	 * il configuratore usa il percorso fissato al build nella sua configurazione di default.
+	 */
+	@Value("${org.govway.api.catalogo.configuratore.resource.path:}")
+	private String configuratoreResourcePath;
+
 	@Autowired
 	private UtenteRepository utenteRepository;
 
@@ -109,13 +117,27 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
     
 	@Bean(name ="configurazioneExecutorClass") 
 	public IConfigurazioneExecutor configurazioneExecutor() throws Exception {
-		Object obj = Class.forName(this.configurazioneExecutorClass).getDeclaredConstructor().newInstance();
+		return istanziaExecutor(this.configurazioneExecutorClass, this.configuratoreResourcePath);
+	}
 
-		if(obj instanceof IConfigurazioneExecutor) {
-			return (IConfigurazioneExecutor) obj;
-		} else {
-			throw new Exception("Classe ["+this.configurazioneExecutorClass+"] non implementa l'interfaccia [" + IConfigurazioneExecutor.class + "]");
+	/**
+	 * Un executor con un costruttore che accetta una stringa riceve il percorso del suo file di
+	 * configurazione esterno; gli altri sono istanziati con il costruttore senza argomenti.
+	 */
+	static IConfigurazioneExecutor istanziaExecutor(String className, String resourcePath) throws Exception {
+		Class<?> clazz = Class.forName(className);
+
+		if(!IConfigurazioneExecutor.class.isAssignableFrom(clazz)) {
+			throw new Exception("Classe ["+className+"] non implementa l'interfaccia [" + IConfigurazioneExecutor.class + "]");
 		}
+
+		Object obj;
+		try {
+			obj = clazz.getDeclaredConstructor(String.class).newInstance(resourcePath);
+		} catch (NoSuchMethodException e) {
+			obj = clazz.getDeclaredConstructor().newInstance();
+		}
+		return (IConfigurazioneExecutor) obj;
 	}
 
 	

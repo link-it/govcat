@@ -1,3 +1,13 @@
+2026-12-15  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 508: percorso del file esterno govcat-configuratore.properties indicabile come quello
+	  degli altri file di configurazione (org.govway.api.catalogo.configuratore.resource.path come
+	  system property, variabile d'ambiente o chiave di govcat-batch-configurazione.properties);
+	  senza valore resta il percorso fissato al build. La configurazione di default del
+	  configuratore passa dal jar del configuratore a govcat-batch.war e non è più presente in
+	  govcat-api.war.
+
 2026-12-14  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

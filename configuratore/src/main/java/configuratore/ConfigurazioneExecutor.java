@@ -22,6 +22,7 @@ package configuratore;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -82,7 +83,8 @@ public class ConfigurazioneExecutor implements IConfigurazioneExecutor {
 	 * istanziato una sola volta come bean, quindi il token negoziato sopravvive ai tick del job.
 	 */
 	private final ClientCredentialsTokenStore tokenStore = new ClientCredentialsTokenStore();
-	private Logger logger = LoggerFactory.getLogger(ConfigurazioneExecutor.class);
+	private static final Logger LOGGER = LoggerFactory.getLogger(ConfigurazioneExecutor.class);
+	private Logger logger = LOGGER;
 	private Map<ScenariEnum, ScenarioCondition> scenariConditions;
 	
 	private void parseProperties(Properties properties) {
@@ -233,6 +235,40 @@ public class ConfigurazioneExecutor implements IConfigurazioneExecutor {
 		return headers;
 	}
 	
+	/**
+	 * Configurazione di default del classpath sovrascritta, chiave per chiave, dal file esterno.
+	 * Un file esterno indicato ma non esistente non e' un errore: restano i default.
+	 */
+	static Properties caricaProperties(String localPropertiesPath) throws IOException {
+		Properties properties = new Properties();
+
+		try (InputStream is = ConfigurazioneExecutor.class.getResourceAsStream(RISORSA_PROPERTIES_DEFAULT)) {
+			if (is == null)
+				throw new IllegalStateException("Configurazione di default del configuratore non trovata nel classpath: " + RISORSA_PROPERTIES_DEFAULT);
+			properties.load(is);
+		}
+
+		String path = (localPropertiesPath != null && !localPropertiesPath.isBlank())
+				? localPropertiesPath.trim()
+				: properties.getProperty(PROPERTY_LOCAL_PROPERTIES);
+
+		if (path == null || path.isBlank()) {
+			LOGGER.warn("properties locali non definite");
+			return properties;
+		}
+
+		LOGGER.info("properties locali: {}", path);
+		Properties localProperties = new Properties();
+		try (FileInputStream is = new FileInputStream(path)) {
+			localProperties.load(is);
+		} catch (FileNotFoundException e) {
+			LOGGER.error("properties locali non trovate, file non esistente: {}", path);
+		}
+		properties.putAll(localProperties);
+
+		return properties;
+	}
+
 	private Configuration initTemplateConfiguration() {
 		Configuration cfg = new Configuration(Configuration.VERSION_2_3_29);
 		cfg.setClassForTemplateLoading(this.getClass(), "../templates/config");
@@ -246,30 +282,37 @@ public class ConfigurazioneExecutor implements IConfigurazioneExecutor {
 		return cfg;
 	}
 	
+	/**
+	 * Configurazione di default del configuratore, cercata nel classpath: la fornisce il pacchetto
+	 * che esegue la configurazione automatica (govcat-batch.war), non il jar del configuratore,
+	 * che e' incluso anche in pacchetti che non ne hanno bisogno.
+	 */
+	static final String RISORSA_PROPERTIES_DEFAULT = "/properties/govcat-configuratore.properties";
+
+	/**
+	 * Property della configurazione di default con il percorso del file esterno: vale solo se
+	 * il percorso non viene passato al costruttore.
+	 */
+	static final String PROPERTY_LOCAL_PROPERTIES = ConfigurazioneExecutor.class.getName() + ".localProperties";
+
+	/**
+	 * Usa come file esterno quello indicato dalla property {@code localProperties} della
+	 * configurazione di default.
+	 */
 	public ConfigurazioneExecutor() {
+		this(null);
+	}
+
+	/**
+	 * @param localPropertiesPath percorso del file esterno le cui properties sovrascrivono quelle
+	 *        di default; se null o vuoto vale la property {@code localProperties} della
+	 *        configurazione di default
+	 */
+	public ConfigurazioneExecutor(String localPropertiesPath) {
 		try {
-			this.properties = new Properties();
-			this.properties.load(ConfigurazioneExecutor.class.getResourceAsStream("../properties/govcat-configuratore.properties"));
+			this.properties = caricaProperties(localPropertiesPath);
 			this.scenariConditions = new HashMap<>();
-			
-			Properties localProperties = new Properties();
-			
-			String propLocalProperties = this.getClass().getName()+".localProperties";
-			this.logger.debug("localProperties path: " + propLocalProperties);
-			String localPropertiesPath = this.properties.getProperty(propLocalProperties);
-			
-			if(localPropertiesPath != null) {
-				try (FileInputStream is = new FileInputStream(localPropertiesPath)) {
-					localProperties.load(is);
-				} catch (FileNotFoundException e) {
-					this.logger.error("properties locali non trovate, file non esistente: {}", localPropertiesPath);
-				}
-			} else {
-				this.logger.warn("properties locali non definite");
-			}
-			
-			this.properties.putAll(localProperties);
-			
+
 			this.parseProperties(this.properties);
 			
 			Configuration cfg = this.initTemplateConfiguration();
