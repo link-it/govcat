@@ -17,7 +17,7 @@
     </Properties>
     <Appenders>
         <RollingFile name="hibernate"
-            fileName="${APP_LOG_ROOT}/govcat-configurazione-batch.log"
+            fileName="${APP_LOG_ROOT}/govcat-configurazione-batch_hibernate.log"
             filePattern="${APP_LOG_ROOT}/govcat-configurazione-batch_hibernate.log.%i">
             <PatternLayout pattern="${LOG_PATTERN}" />
             <Policies>
@@ -77,15 +77,15 @@
             <AppenderRef ref="configuratore" />
         </Logger>
 
-        <Logger name="org.springframework" level="debug" additivity="false">
+        <Logger name="org.springframework" level="info" additivity="false">
             <AppenderRef ref="spring" />
         </Logger>
 
-        <Logger name="org.hibernate" level="debug" additivity="false">
+        <Logger name="org.hibernate" level="info" additivity="false">
             <AppenderRef ref="hibernate" />
         </Logger>
 
-        <Root level="debug">
+        <Root level="info">
             <AppenderRef ref="core" />
         </Root>
 

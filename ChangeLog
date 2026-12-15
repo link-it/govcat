@@ -13,6 +13,13 @@
 	  log4j2-govcat-batch.xml e log4j2-govcat-web.xml, come i nuovi default dei file esterni in
 	  /var/govcat/conf (i file con i nomi precedenti sono ancora letti se mancano i nuovi); non serve
 	  più un log4j2.configurationFile per la fase di avvio.
+	Issue 510: nel batch org.springframework.batch a DEBUG (circa 370 KB di log al minuto), imposto
+	  dall'application.properties incluso nel jar business, che prevaleva sul file log4j2 e non era
+	  modificabile da govcat-batch-configurazione.properties. Il file è rimosso: i livelli li decide
+	  il log4j2. Nella configurazione del WAR e nel modello del file esterno org.springframework,
+	  org.hibernate e il root logger passano da debug a info (restano a debug i log del batch e del
+	  configuratore) e i log di Hibernate vanno in govcat-configurazione-batch_hibernate.log invece
+	  che nel file del batch, dove scrivevano due appender.
 
 2026-12-14  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
