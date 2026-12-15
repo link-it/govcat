@@ -7,6 +7,12 @@
 	  senza valore resta il percorso fissato al build. La configurazione di default del
 	  configuratore passa dal jar del configuratore a govcat-batch.war e non è più presente in
 	  govcat-api.war.
+	Issue 509: all'avvio di Tomcat, errori "Unable to create file" su /var/govcat/logs anche con i
+	  file log4j2 esterni configurati, perché log4j caricava da solo il log4j2.xml del WAR prima di
+	  Spring Boot. I file di logging dei WAR si chiamano log4j2-govcat-api.xml,
+	  log4j2-govcat-batch.xml e log4j2-govcat-web.xml, come i nuovi default dei file esterni in
+	  /var/govcat/conf (i file con i nomi precedenti sono ancora letti se mancano i nuovi); non serve
+	  più un log4j2.configurationFile per la fase di avvio.
 
 2026-12-14  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

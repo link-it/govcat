@@ -3,10 +3,10 @@
     Template di esempio per la configurazione di logging ESTERNA del modulo govcat-batch.
 
     Per attivarla copiare questo file in:
-        /var/govcat/conf/govcat-batch-log4j2.xml
+        /var/govcat/conf/log4j2-govcat-batch.xml
     (oppure nel path indicato dalla system property org.govway.api.catalogo.batch.log4j2.path).
 
-    A differenza del log4j2.xml incluso nella WAR, qui i path sono "materializzati"
+    A differenza del log4j2-govcat-batch.xml incluso nella WAR, qui i path sono "materializzati"
     (nessuna risoluzione a build-time): adattare APP_LOG_ROOT all'ambiente.
     Grazie a monitorInterval le modifiche vengono ricaricate a caldo, senza riavvio.
 -->

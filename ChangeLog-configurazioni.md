@@ -19,7 +19,7 @@ Le versioni precedenti alla 2.5.1 non sono censite.
 | Configurazione funzionale (workflow, profili, monitoraggio, ...) | API, batch | `/var/govcat/conf/configurazione.json` | `src/main/plugin/plugin/configurazione.json` |
 | Proprietà web | `govcat-web.war` | `/var/govcat/conf/govcat-web.properties` | `web/src/main/resources/govcat-web.properties` |
 | Configurazione frontend | `govcat-web.war` | `/var/govcat/conf/app-config.json` (override servito dal web) | `frontend/angular/projects/apicat-app/src/assets/config/app-config.json` |
-| Logging | tutti i WAR | `/var/govcat/conf/log4j2.xml` (API), `govcat-batch-log4j2.xml` (batch), `govcat-web-log4j2.xml` (web) | `*/src/main/resources/log4j2*.xml` |
+| Logging | tutti i WAR | `/var/govcat/conf/log4j2-govcat-api.xml` (API), `log4j2-govcat-batch.xml` (batch), `log4j2-govcat-web.xml` (web); fino alla 2.5.1 `log4j2.xml`, `govcat-batch-log4j2.xml`, `govcat-web-log4j2.xml` (percorsi modificabili con `org.govway.api.catalogo.log4j2.path`, `org.govway.api.catalogo.batch.log4j2.path`, `org.govway.catalogo.web.log4j2.path`) | `*/src/main/resources/log4j2-govcat-*.xml` (configurazione del WAR), `*/src/main/resources/log4j2-esterno.xml` (modello del file esterno) |
 
 ## Legenda
 
@@ -76,6 +76,12 @@ Le versioni precedenti alla 2.5.1 non sono censite.
 | `configuratore.ScenarioMtlsFruizioniPdnd.<ambiente>.rateLimiting` | Deprecata, Semantica cambiata | assente | `Valutare`: lo scenario configura una policy per ogni periodo (minuti, orario, giornaliero) delle quote di rate limiting dell'adesione; la property vale solo per le adesioni senza quote, con il comportamento della 2.5.0. Le quote vanno reinserite nel rate limiting delle adesioni: non c'è migrazione automatica dalle proprietà custom. | Issue 446 |
 | `org.govway.api.catalogo.configuratore.resource.path` | Aggiunta | percorso fissato al build (`/var/govcat/conf/govcat-configuratore.properties`) | `Nessuna`: percorso del file esterno del configuratore, indicato come quello degli altri file di configurazione (system property, ad esempio `-Dorg.govway.api.catalogo.configuratore.resource.path=...`, variabile d'ambiente `ORG_GOVWAY_API_CATALOGO_CONFIGURATORE_RESOURCE_PATH` o chiave di `govcat-batch-configurazione.properties`). Senza valore resta il percorso di prima, indicato da `configuratore.ConfigurazioneExecutor.localProperties` nel file del WAR. Il file del configuratore non è più nel jar del configuratore né in `govcat-api.war`, ma solo in `govcat-batch.war` (`WEB-INF/classes/properties/`): chi lo personalizzava rimaneggiando il jar deve spostare le personalizzazioni nel file esterno. | Issue 508 |
 | `configuratore.ScenarioMtlsFruizioniPdnd.<ambiente>.purposeId` | Deprecata | assente | `Valutare`: vale solo se il `configurazione.json` non indica `adesione.rate_limiting.finalita` per l'ambiente; conviene spostare il riferimento nella nuova chiave, usata anche dal riepilogo del rate limiting. | Issue 446 |
+
+### Logging (file log4j2)
+
+| Chiave | Modifica | Default | Azione all'upgrade | Riferimento |
+|---|---|---|---|---|
+| `org.govway.api.catalogo.log4j2.path` / `org.govway.api.catalogo.batch.log4j2.path` / `org.govway.catalogo.web.log4j2.path` | Default cambiato | `/var/govcat/conf/log4j2-govcat-api.xml` / `log4j2-govcat-batch.xml` / `log4j2-govcat-web.xml` (prima `log4j2.xml` / `govcat-batch-log4j2.xml` / `govcat-web-log4j2.xml`) | `Nessuna`: senza la property, se manca il file con il nome nuovo si legge ancora quello con il nome precedente; conviene comunque rinominarlo. Chi valorizza la property non è interessato. La configurazione inclusa nei WAR non si chiama più `log4j2.xml` ma `log4j2-govcat-api.xml`, `log4j2-govcat-batch.xml` e `log4j2-govcat-web.xml`: log4j non la carica più da solo all'avvio della webapp e prima che Spring Boot applichi la configurazione scritta in console i soli errori, senza toccare `/var/govcat/logs`. Il file per la fase di avvio indicato con `log4j2.configurationFile` in `catalina.properties`, usato come workaround con la 2.5.0, non serve più e si può rimuovere. | Issue 509 |
 
 ### Configurazione frontend (`app-config.json`)
 

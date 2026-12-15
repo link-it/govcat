@@ -28,23 +28,45 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 
 /**
- * Esternalizza la configurazione di logging: se il file log4j2 esterno esiste, imposta
- * {@code logging.config} a quel file PRIMA che Spring Boot inizializzi il logging system,
- * cosi' da poter modificare livelli/appender/pattern senza ricostruire la WAR.
+ * Sceglie la configurazione di logging applicata da Spring Boot, impostando {@code logging.config}
+ * PRIMA che venga inizializzato il logging system.
  *
- * Il path e' configurabile tramite la system property {@value #PATH_PROPERTY}
- * (default {@value #DEFAULT_PATH}). Se il file non esiste non viene apportata alcuna
- * modifica: vale quindi il comportamento odierno (config dentro la WAR, classpath:/log4j2.xml).
+ * Se il file log4j2 esterno esiste viene usato quello, cosi' da poter modificare
+ * livelli/appender/pattern senza ricostruire la WAR. Il path e' configurabile tramite la property
+ * {@value #PATH_PROPERTY}; senza valore si cerca {@value #DEFAULT_PATH} e, se assente, il file con
+ * il nome usato fino alla 2.5.1 ({@value #LEGACY_DEFAULT_PATH}). Se nessun file esiste si usa la
+ * configurazione inclusa nella WAR ({@value #WAR_CONFIG}), con priorita' minima: un
+ * {@code logging.config} indicato nelle properties dell'applicazione prevale.
+ *
+ * La configurazione della WAR non si chiama log4j2.xml perche' log4j non la carichi da solo
+ * all'avvio della webapp, prima di Spring Boot: con i path fissati al build scriverebbe in
+ * directory che possono non esistere (Issue 509). In quella fase log4j usa la propria
+ * configurazione di default (solo errori, in console).
  *
  * Un eventuale {@code -Dlogging.config} esplicito impostato dall'operatore viene rispettato.
  */
 public class ExternalLog4j2EnvironmentPostProcessor implements EnvironmentPostProcessor {
 
 	static final String PATH_PROPERTY = "org.govway.api.catalogo.log4j2.path";
-	static final String DEFAULT_PATH = "/var/govcat/conf/log4j2.xml";
+	static final String DEFAULT_PATH = "/var/govcat/conf/log4j2-govcat-api.xml";
+	static final String LEGACY_DEFAULT_PATH = "/var/govcat/conf/log4j2.xml";
+	static final String WAR_CONFIG = "classpath:/log4j2-govcat-api.xml";
 
-	private static final String LOGGING_CONFIG_PROPERTY = "logging.config";
-	private static final String PROPERTY_SOURCE_NAME = "govcatExternalLog4j2Config";
+	static final String LOGGING_CONFIG_PROPERTY = "logging.config";
+	private static final String EXTERNAL_SOURCE_NAME = "govcatExternalLog4j2Config";
+	private static final String WAR_SOURCE_NAME = "govcatWarLog4j2Config";
+
+	private final String defaultPath;
+	private final String legacyDefaultPath;
+
+	public ExternalLog4j2EnvironmentPostProcessor() {
+		this(DEFAULT_PATH, LEGACY_DEFAULT_PATH);
+	}
+
+	ExternalLog4j2EnvironmentPostProcessor(String defaultPath, String legacyDefaultPath) {
+		this.defaultPath = defaultPath;
+		this.legacyDefaultPath = legacyDefaultPath;
+	}
 
 	@Override
 	public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
@@ -53,14 +75,28 @@ public class ExternalLog4j2EnvironmentPostProcessor implements EnvironmentPostPr
 			return;
 		}
 
-		String externalPath = environment.getProperty(PATH_PROPERTY, DEFAULT_PATH);
-		File externalFile = new File(externalPath);
-		if (externalFile.isFile()) {
-			MapPropertySource source = new MapPropertySource(PROPERTY_SOURCE_NAME,
-					Collections.singletonMap(LOGGING_CONFIG_PROPERTY, "file:" + externalFile.getAbsolutePath()));
-			environment.getPropertySources().addFirst(source);
+		File externalFile = findExternalFile(environment);
+		if (externalFile != null) {
+			environment.getPropertySources().addFirst(new MapPropertySource(EXTERNAL_SOURCE_NAME,
+					Collections.singletonMap(LOGGING_CONFIG_PROPERTY, "file:" + externalFile.getAbsolutePath())));
+		} else {
+			environment.getPropertySources().addLast(new MapPropertySource(WAR_SOURCE_NAME,
+					Collections.singletonMap(LOGGING_CONFIG_PROPERTY, WAR_CONFIG)));
 		}
-		// else: nessuna modifica -> fallback a classpath:/log4j2.xml (comportamento odierno)
+	}
+
+	private File findExternalFile(ConfigurableEnvironment environment) {
+		String configuredPath = environment.getProperty(PATH_PROPERTY);
+		if (configuredPath != null) {
+			return existingFile(configuredPath);
+		}
+		File externalFile = existingFile(this.defaultPath);
+		return externalFile != null ? externalFile : existingFile(this.legacyDefaultPath);
+	}
+
+	private static File existingFile(String path) {
+		File file = new File(path);
+		return file.isFile() ? file : null;
 	}
 
 }
