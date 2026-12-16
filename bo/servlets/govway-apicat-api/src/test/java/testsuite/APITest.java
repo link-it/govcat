@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.apache.commons.codec.binary.Base64;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.govway.catalogo.InfoProfilo;
 import org.govway.catalogo.OpenAPI2SpringBoot;
 import org.govway.catalogo.authorization.CoreAuthorization;
@@ -229,6 +230,9 @@ public class APITest {
 
     @Autowired
     private ApiService apiService;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private static final String UTENTE_GESTORE = "gestore";
     private static UUID ID_UTENTE_GESTORE;
@@ -2960,6 +2964,69 @@ public class APITest {
     	ApiUpdate nuovaSwagger = getApiUpdateCollaudo(getSpecificaNuova(CommonUtils.swagger2Spec.replace("/hello", "/saluto")));
     	BadRequestException exception = assertThrows(BadRequestException.class, () -> apiController.updateApi(idApiSwagger, nuovaSwagger, null));
     	assertEquals(ErrorCode.DOC_400_SWAGGER2, exception.getErrorCode());
+    }
+
+    /**
+     * Legge l'aggiornamento come il message converter REST, cosi` da distinguere la specifica assente da quella a null.
+     */
+    private ApiUpdate leggiApiUpdate(String json) throws Exception {
+    	return this.objectMapper.readValue(json, ApiUpdate.class);
+    }
+
+    // Issue 527: "specifica": null rimuove la specifica dell'ambiente e riporta il protocollo al default
+    @Test
+    void testUpdateApiRimozioneSpecifica() throws Exception {
+    	setSupportoSwagger2(true);
+    	ResponseEntity<API> api;
+    	try {
+    		api = apiController.createApi(getAPICreateConSpecifica(CommonUtils.swagger2Spec));
+    	} finally {
+    		setSupportoSwagger2(false);
+    	}
+    	assertNotNull(api.getBody().getConfigurazioneCollaudo().getSpecifica());
+
+    	// Corpo della segnalazione
+    	ApiUpdate apiUpdate = leggiApiUpdate("{\"configurazione_collaudo\":{\"protocollo\":\"rest\",\"dati_erogazione\":{},"
+    			+ "\"specifica\":null,\"url_invocazione\":[\"default\"],\"rate_limiting\":[]}}");
+
+    	ResponseEntity<API> aggiornata = apiController.updateApi(api.getBody().getIdApi(), apiUpdate, null);
+
+    	assertEquals(HttpStatus.OK, aggiornata.getStatusCode());
+    	assertNull(aggiornata.getBody().getConfigurazioneCollaudo().getSpecifica());
+    	assertEquals(ProtocolloDettaglioEnum.OPENAPI_3, aggiornata.getBody().getConfigurazioneCollaudo().getProtocolloDettaglio());
+    }
+
+    // Issue 527: un blocco senza il campo specifica (Issue 454) la lascia invariata
+    @Test
+    void testUpdateApiSpecificaAssenteInvariata() throws Exception {
+    	ResponseEntity<API> api = apiController.createApi(getAPICreateConSpecifica(CommonUtils.openApiSpec));
+    	UUID uuidSpecifica = api.getBody().getConfigurazioneCollaudo().getSpecifica().getUuid();
+
+    	ApiUpdate apiUpdate = leggiApiUpdate("{\"configurazione_collaudo\":{\"url_invocazione\":[\"default\"]}}");
+
+    	ResponseEntity<API> aggiornata = apiController.updateApi(api.getBody().getIdApi(), apiUpdate, null);
+
+    	assertEquals(HttpStatus.OK, aggiornata.getStatusCode());
+    	assertEquals(uuidSpecifica, aggiornata.getBody().getConfigurazioneCollaudo().getSpecifica().getUuid());
+    	assertEquals(ProtocolloDettaglioEnum.OPENAPI_3, aggiornata.getBody().getConfigurazioneCollaudo().getProtocolloDettaglio());
+    }
+
+    // Issue 527: con la specifica obbligatoria in configurazione la rimozione e` rifiutata
+    @Test
+    void testUpdateApiRimozioneSpecificaObbligatoriaRifiutata() throws Exception {
+    	ResponseEntity<API> api = apiController.createApi(getAPICreateConSpecifica(CommonUtils.openApiSpec));
+    	ApiUpdate apiUpdate = leggiApiUpdate("{\"configurazione_collaudo\":{\"specifica\":null}}");
+
+    	Boolean obbligatorioPrima = this.configurazione.getServizio().getApi().isSpecificaObbligatorio();
+    	this.configurazione.getServizio().getApi().setSpecificaObbligatorio(true);
+    	try {
+    		BadRequestException e = assertThrows(BadRequestException.class,
+    				() -> apiController.updateApi(api.getBody().getIdApi(), apiUpdate, null));
+    		assertEquals(ErrorCode.VAL_400_REQUIRED, e.getErrorCode());
+    		assertEquals("configurazione_collaudo.specifica", e.getParameters().get("campo"));
+    	} finally {
+    		this.configurazione.getServizio().getApi().setSpecificaObbligatorio(obbligatorioPrima);
+    	}
     }
 
     /**

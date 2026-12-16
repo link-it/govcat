@@ -7106,7 +7106,10 @@ components:
           allOf:
             - $ref: "#/components/schemas/ProtocolloEnum"
         specifica:
-          $ref: "#/components/schemas/DocumentoUpdate"
+          description: "Specifica dell'API nell'ambiente. Assente: resta invariata; null: viene rimossa (non ammesso se la specifica e` obbligatoria in configurazione)."
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/DocumentoUpdate"
         dati_erogazione:
           description: "Dati di erogazione dell'ambiente. Assente: invariati; presente: sostituiscono quelli attuali (i campi non valorizzati vengono svuotati)."
           allOf:

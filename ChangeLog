@@ -1,3 +1,11 @@
+2026-12-16  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 527: nella modifica di un'API "specifica": null nel blocco configurazione_collaudo o
+	  configurazione_produzione non rimuoveva la specifica; ora la rimuove e riporta il protocollo
+	  al default; il campo assente la lascia invariata. Con la specifica obbligatoria in
+	  configurazione la rimozione è rifiutata (400 VAL_400_REQUIRED).
+
 2026-12-16  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

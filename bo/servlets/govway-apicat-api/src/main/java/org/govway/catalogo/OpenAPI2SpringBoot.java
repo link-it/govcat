@@ -951,6 +951,19 @@ public class OpenAPI2SpringBoot extends SpringBootServletInitializer {
     }
 
     /**
+     * Legge i dati di ambiente delle API in {@link APIDatiAmbienteUpdateConPresenza}, che distingue la
+     * specifica assente (invariata) da quella a null (da rimuovere). Vedi {@link APIDatiAmbienteUpdateMixin}.
+     */
+    @Bean
+    public Module apiDatiAmbienteUpdateModule() {
+        com.fasterxml.jackson.databind.module.SimpleModule module =
+                new com.fasterxml.jackson.databind.module.SimpleModule("govcat-api-dati-ambiente-update");
+        module.setMixInAnnotation(org.govway.catalogo.servlets.model.APIDatiAmbienteUpdate.class,
+                APIDatiAmbienteUpdateMixin.class);
+        return module;
+    }
+
+    /**
      * Profili di autenticazione verso i sistemi esterni, dichiarati con il prefisso
      * <code>outbound.auth.&lt;nome&gt;.*</code>. Ogni integrazione li referenzia per nome con la
      * property <code>&lt;integrazione&gt;.authn.ref</code>.

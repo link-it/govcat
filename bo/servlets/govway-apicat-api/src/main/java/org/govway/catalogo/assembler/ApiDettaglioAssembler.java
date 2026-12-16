@@ -32,6 +32,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.govway.catalogo.APIDatiAmbienteUpdateConPresenza;
 import org.govway.catalogo.controllers.APIController;
 import org.govway.catalogo.core.business.utils.ConfigurazioneEService;
 import org.govway.catalogo.core.business.utils.EServiceBuilder;
@@ -452,13 +453,19 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 
 		DocumentoEntity specificaPrecedente = entity.getSpecifica();
 
+		// Specifica assente: resta invariata; a null: viene rimossa (Issue 527)
+		boolean specificaRimossa = specificaPrecedente != null && APIDatiAmbienteUpdateConPresenza.isSpecificaRimossa(src);
+
 		if(src.getSpecifica()!=null) {
 			entity.setSpecifica(this.allegatoAssembler.toEntity(src.getSpecifica(), entity.getSpecifica(), this.apiEngineAssembler.getUtenteSessione()));
+		} else if(specificaRimossa) {
+			checkSpecifica(null, collaudo);
+			entity.setSpecifica(null);
 		}
 
 		boolean specificaModificata = isContenutoModificato(specificaPrecedente, entity.getSpecifica());
 
-		// Protocollo assente: resta quello dell'ambiente, ricalcolato solo se cambia la specifica.
+		// Protocollo assente: resta quello dell'ambiente, ricalcolato solo se cambia o viene rimossa la specifica.
 		// Obbligatorio solo quando l'ambiente non ha ancora un protocollo.
 		ProtocolloEnum protocollo = src.getProtocollo() != null ? src.getProtocollo() : this.apiEngineAssembler.toProtocollo(entity.getProtocollo());
 		if(protocollo == null) {
@@ -466,7 +473,7 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 					Map.of(PARAM_CAMPO, (collaudo ? "configurazione_collaudo" : "configurazione_produzione") + ".protocollo"));
 		}
 
-		if(src.getProtocollo() != null || specificaModificata) {
+		if(src.getProtocollo() != null || specificaModificata || specificaRimossa) {
 			entity.setProtocollo(toProtocollo(protocollo, entity.getSpecifica(), specificaModificata));
 		}
 
