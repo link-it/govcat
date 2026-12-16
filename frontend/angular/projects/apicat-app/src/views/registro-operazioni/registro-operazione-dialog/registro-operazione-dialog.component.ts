@@ -96,8 +96,8 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   _altri: string = '';
   /** Link all'oggetto della riga (dominio, client, soggetto, utente). */
   _linkOggetto: { rotta: any[]; etichetta: string } | null = null;
-  /** Pagine collegate alla riga: oggetto, servizio, adesione. */
-  _collegamenti: { rotta: any[]; etichetta: string }[] = [];
+  /** Pagine collegate alla riga: oggetto, API, servizio, adesione. */
+  _collegamenti: { rotta: any[]; etichetta: string; query?: Record<string, string> }[] = [];
 
   /** Analisi dei contenuti abilitata: i contenuti si leggono dal dettaglio dell'operazione. */
   _analisiContenuti: boolean = false;
@@ -127,7 +127,8 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     this._linkOggetto = this._calcolaLinkOggetto(_item);
     this._collegamenti = [
       ...(this._linkOggetto ? [this._linkOggetto] : []),
-      ...(this._linkApi ? [{ rotta: ['/servizi', _item.id_servizio, 'api', this._linkApi], etichetta: 'APP.AUDIT_OPS.BUTTON.ApriApi' }] : []),
+      // L'API si apre nel wizard del servizio, nella fase delle API
+      ...(this._linkApi ? [{ rotta: ['/servizi', _item.id_servizio], query: { api: this._linkApi }, etichetta: 'APP.AUDIT_OPS.BUTTON.ApriApi' }] : []),
       ...(this._linkServizio ? [{ rotta: ['/servizi', this._linkServizio], etichetta: 'APP.AUDIT_OPS.BUTTON.ApriServizio' }] : []),
       ...(this._linkAdesione ? [{ rotta: ['/adesioni', this._linkAdesione], etichetta: 'APP.AUDIT_OPS.BUTTON.ApriAdesione' }] : [])
     ];
@@ -295,15 +296,15 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   }
 
   /** Apre la pagina collegata; con Ctrl/Cmd o il tasto centrale in una nuova scheda, e il pannello resta aperto. */
-  apri(event: MouseEvent, rotta: any[]) {
+  apri(event: MouseEvent, rotta: any[], query?: Record<string, string>) {
     if (event.type === 'auxclick' && event.button !== 1) { return; }
     if (this.navigationService.shouldOpenInNewTab(event)) {
       event.preventDefault();
-      this.navigationService.openInNewTab(rotta);
+      this.navigationService.openInNewTab(rotta, query);
       return;
     }
     this.chiudi();
-    this.navigationService.navigateWithEvent(undefined, rotta);
+    this.navigationService.navigateWithEvent(undefined, rotta, query);
   }
 
   chiudi() {

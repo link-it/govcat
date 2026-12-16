@@ -148,6 +148,9 @@ export class WizardSubstepperComponent implements OnChanges {
      */
     @Input() forceActiveCodes: string[] = [];
 
+    /** Sub-step collassabili da mostrare aperti anche quando di default sarebbero chiusi. */
+    @Input() openCodes: string[] = [];
+
     /**
      * Body content projection: il parent fornisce `<ng-template let-sub>`
      * dentro il tag `<app-wizard-substepper>...</...>`. Il template
@@ -267,7 +270,7 @@ export class WizardSubstepperComponent implements OnChanges {
             const isFirst = index === 0;
             const collapsible = state === 'active' || (state === 'completed' && isFirst);
             const userOverride = this._userToggles.get(step.code);
-            const open = userOverride !== undefined ? userOverride : (state === 'active');
+            const open = userOverride !== undefined ? userOverride : (state === 'active' || (collapsible && this.openCodes.includes(step.code)));
 
             return {
                 code: step.code,

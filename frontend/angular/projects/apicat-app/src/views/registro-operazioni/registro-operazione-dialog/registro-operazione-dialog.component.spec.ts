@@ -33,7 +33,7 @@ describe('RegistroOperazioneDialogComponent', () => {
   /** Rotte dei pulsanti verso le pagine collegate. */
   const rotte = (el: HTMLElement, component: RegistroOperazioneDialogComponent) => {
     expect(el.querySelectorAll('section[aria-labelledby="ro-risorsa"] button.supports-new-tab').length).toBe(component._collegamenti.length);
-    return component._collegamenti.map((c) => c.rotta.join('/'));
+    return component._collegamenti.map((c) => c.rotta.join('/') + (c.query ? '?' + new URLSearchParams(c.query).toString() : ''));
   };
 
   const crea = (item: any, filtroContesto: Record<string, string> = {}) => {
@@ -374,9 +374,11 @@ describe('RegistroOperazioneDialogComponent', () => {
     expect(hide).not.toHaveBeenCalled();
     component.apri(new MouseEvent('auxclick', { button: 2 }), ['/servizi', 's1']);
     expect(nuovaScheda).toHaveBeenCalledTimes(2);
-    component.apri(new MouseEvent('click'), ['/servizi', 's1']);
+    component.apri(new MouseEvent('click', { ctrlKey: true }), ['/servizi', 's1'], { api: 'api1' });
+    expect(nuovaScheda).toHaveBeenLastCalledWith(['/servizi', 's1'], { api: 'api1' });
+    component.apri(new MouseEvent('click'), ['/servizi', 's1'], { api: 'api1' });
     expect(hide).toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith(undefined, ['/servizi', 's1']);
+    expect(navigate).toHaveBeenCalledWith(undefined, ['/servizi', 's1'], { api: 'api1' });
   });
 
   it('should link the domain, client, subject or user of the row', () => {
@@ -407,9 +409,9 @@ describe('RegistroOperazioneDialogComponent', () => {
 
   it('should link the API of the service', () => {
     let r = crea({ ...base, id_api: 'api1' });
-    expect(rotte(r.el, r.component)).toEqual(['/servizi/s1/api/api1', '/servizi/s1', '/adesioni/a1']);
+    expect(rotte(r.el, r.component)).toEqual(['/servizi/s1?api=api1', '/servizi/s1', '/adesioni/a1']);
     r = crea({ ...base, id_api: 'api1' }, { id_servizio: 's1' });
-    expect(rotte(r.el, r.component)).toEqual(['/servizi/s1/api/api1', '/adesioni/a1']);
+    expect(rotte(r.el, r.component)).toEqual(['/servizi/s1?api=api1', '/adesioni/a1']);
     expect(crea({ ...base, id_api: 'api1', id_servizio: undefined }).component._linkApi).toBeNull();
   });
 

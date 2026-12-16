@@ -170,6 +170,9 @@ export class ServizioWorkflowWizardComponent implements OnInit {
     };
     // Fase richiesta via query param (?fase=api), es. dopo la creazione.
     _requestedFase: string | null = null;
+    // API da mostrare (?api=), es. dal registro operazioni; i sub-step da aprire per mostrarla
+    _apiRichiesta: string | null = null;
+    _substepApertiDaLink: string[] = [];
 
     /** True quando è aperto il form embedded di creazione API in FASE 1. */
     _createApiOpen: boolean = false;
@@ -275,6 +278,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
         this.translate.onLangChange.subscribe(() => this._loadServizioDisclaimers());
         this.route.queryParams.subscribe((qp) => {
             this._requestedFase = qp['fase'] || null;
+            this._apiRichiesta = qp['api'] || null;
         });
         this.route.params.subscribe((params) => {
             this.id = params['id'];
@@ -414,6 +418,10 @@ export class ServizioWorkflowWizardComponent implements OnInit {
             fase = this.stepWizard.find((s) => s.code === 'produzione');
         }
         this._selectedFase = fase ? fase.code : (this.stepWizard[0]?.code || null);
+        // Link a un'API (`?api=`): la lista delle API sta nel Collaudo, o nella Produzione se il collaudo e` saltato
+        if (this._apiRichiesta && !['collaudo', 'produzione'].includes(this._selectedFase || '')) {
+            this._selectedFase = _saltate.includes('collaudo') ? 'produzione' : 'collaudo';
+        }
     }
 
     /** Fase attualmente visualizzata (selezione utente o fase corrente). */
@@ -761,21 +769,25 @@ export class ServizioWorkflowWizardComponent implements OnInit {
         Object.keys(this._phaseSectionOpen).forEach((k) => (this._phaseSectionOpen[k] = false));
         this._phaseSectionOpen[key] = willOpen;
         if (!willOpen) { return; }
-        setTimeout(() => {
-            const el = document.getElementById('phase-section-' + key);
-            if (!el) { return; }
-            // Scrolla SOLO il contenitore .container-scroller: scrollIntoView
-            // propagherebbe lo scroll alla finestra, nascondendo breadcrumb/head-bar.
-            const scroller = el.closest('.container-scroller') as HTMLElement | null;
-            if (scroller) {
-                const nav = scroller.querySelector('.lnk-section-nav') as HTMLElement | null;
-                const offset = (nav?.offsetHeight || 48) + 12;
-                const top = scroller.scrollTop + el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - offset;
-                scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-            } else if (typeof el.scrollIntoView === 'function') {
-                el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-        }, 50);
+        setTimeout(() => this._scrollaA('phase-section-' + key), 50);
+    }
+
+    /**
+     * Scrolla SOLO il contenitore .container-scroller fino all'elemento: scrollIntoView
+     * propagherebbe lo scroll alla finestra, nascondendo breadcrumb/head-bar.
+     */
+    private _scrollaA(idElemento: string) {
+        const el = document.getElementById(idElemento);
+        if (!el) { return; }
+        const scroller = el.closest('.container-scroller') as HTMLElement | null;
+        if (scroller) {
+            const nav = scroller.querySelector('.lnk-section-nav') as HTMLElement | null;
+            const offset = (nav?.offsetHeight || 48) + 12;
+            const top = scroller.scrollTop + el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - offset;
+            scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        } else if (typeof el.scrollIntoView === 'function') {
+            el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
     }
 
     /** Permesso di modifica delle informazioni generali. */
@@ -1142,6 +1154,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
                 });
                 this._apiListLoaded = true;
                 this._maybeAutoOpenCreateApi();
+                this._apriApiRichiesta();
                 this._loadApiAllegatiCounts();
                 this._loadApiRateLimiting();
                 this._verificaTrigger$.next();
@@ -1324,6 +1337,20 @@ export class ServizioWorkflowWizardComponent implements OnInit {
 
     closeCreateApi() {
         this._createApiOpen = false;
+    }
+
+    /** Apre in sola lettura le informazioni generali dell'API indicata dal link (`?api=`). */
+    private _apriApiRichiesta() {
+        const _id = this._apiRichiesta;
+        if (!_id || !this.servizioApiList.some((a: any) => a.id_api === _id)) { return; }
+        this._apiRichiesta = null;
+        this._substepApertiDaLink = SUBSTEP_COMPILAZIONE;
+        this._createApiOpen = false;
+        this._closeApiAllegati();
+        this._configApiTab = 'info_generali';
+        this._configApiStartEdit = false;
+        this._configApiId = _id;
+        setTimeout(() => this._scrollaA('api-' + _id), 300);
     }
 
     /** Vista sola lettura delle informazioni generali di un'API (embedded). */
