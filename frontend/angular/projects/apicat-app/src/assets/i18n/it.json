@@ -1125,7 +1125,7 @@
 			"MESSAGE": {
 				"RemoveConfirm": "Confermi di voler eliminare il dominio **{{nome}}**? L'operazione non è reversibile.",
 				"ConfirmChangeOrganization": "Il dominio passa a un'altra organizzazione: alle API dei servizi del dominio viene riassegnato in automatico il soggetto. Vuoi continuare?",
-				"MultiAdesioneHelp": "Attivalo solo se tutti i servizi del dominio devono essere multi adesione: il flag impone la multi adesione a ogni servizio del dominio. Se nel dominio convivono servizi multi adesione e servizi ad adesione singola, lascia il flag disattivato e imposta la multi adesione sui singoli servizi.",
+				"MultiAdesioneHelp": "La multi adesione consente alla stessa organizzazione aderente di avere più adesioni allo stesso servizio. Attivalo solo se tutti i servizi del dominio devono essere multi adesione: il flag impone la multi adesione a ogni servizio del dominio. Se nel dominio convivono servizi multi adesione e servizi ad adesione singola, lascia il flag disattivato e imposta la multi adesione sui singoli servizi.",
 				"OtherSubjectsHelp": "Soggetti referenti dell'organizzazione, da associare alle API dei servizi del dominio. Il soggetto referente è sempre compreso ed è il soggetto di default.",
 				"ChooseOrganizationFirst": "Scegli prima l'organizzazione"
 			},
@@ -1477,7 +1477,7 @@
 			"Dimensione": "Dimensione",
 			"DisabilitaAdesione": "Disabilita l'adesione",
 			"DistributionType": "Tipo di distribuzione",
-			"DocumentazioneTecnica": "Documentazione tecnica",
+			"DocumentazioneTecnica": "Descrizione estesa tecnico/funzionale",
 			"Documents": "Documenti",
 			"Domain": "Dominio",
 			"DueDate": "Data di scadenza",
@@ -1692,6 +1692,7 @@
 			"Role": "Ruolo",
 			"RootGroup": "Nessun padre",
 			"ruolo": "Ruolo",
+			"ruolo_api": "Chi espone l'API",
 			"ruolo_referente": "Ruolo referente",
 			"ScheduledExpeditionDate": "Data di spedizione pianificata",
 			"SearchType": "Tipo ricerca",
@@ -1781,13 +1782,13 @@
 			"TYP": "Tipo",
 			"Type": "Tipo",
 			"Url": "Url",
-			"url_collaudo": "Base Url interna (Collaudo)",
+			"url_collaudo": "Base URL di backend (Collaudo)",
 			"rate_limiting": {
 				"quota_totale": "Rate limiting: quota totale",
 				"quota_fruitore": "Rate limiting: quota massima per aderente"
 			},
 			"url_esposizione": "Url esposizione",
-			"url_produzione": "Base Url interna (Produzione)",
+			"url_produzione": "Base URL di backend (Produzione)",
 			"url_redirezione": "Url redirezione",
 			"UrlInvocazione": "URL Invocazione",
 			"User": "Utente",
@@ -1841,6 +1842,7 @@
 				"POPOVER": {
 					"nome": ""
 				},
+				"ruolo": "Nella quasi totalità dei casi l'API è esposta da chi eroga il servizio ed è chiamata dalle organizzazioni aderenti, quindi va lasciato il valore predefinito. Scegliere \"Organizzazione aderente\" solo se ogni aderente deve esporre l'API per ricevere chiamate da chi eroga il servizio, per esempio una callback con l'esito di una richiesta inviata in precedenza. La scelta non può essere modificata dopo la creazione dell'API.",
 				"url_invocazione": "URL su cui l'API è esposta in questo ambiente, scelte fra quelle censite in configurazione."
 			},
 			"SERVICE": {
@@ -1855,6 +1857,7 @@
 				"classi": "Classi utente abilitate a vedere il servizio quando la visibilità è «riservato»: solo gli utenti appartenenti alle classi indicate potranno accedervi.",
 				"referente": "Responsabile organizzativo del servizio: riceverà le comunicazioni istituzionali e approverà le adesioni.",
 				"referente_tecnico": "Responsabile tecnico del servizio: gestisce gli aspetti di integrazione e riceve le comunicazioni tecniche.",
+				"referente_non_in_lista": "Se il referente o il referente tecnico non compare nella lista, deve prima accedere al Catalogo per registrarsi. Poi l'amministratore della sua organizzazione, un gestore o un coordinatore deve abilitarlo come operatore API dell'organizzazione.",
 				"descrizione_sintetica": "Breve descrizione del servizio (una o due frasi) mostrata nella lista del catalogo.",
 				"tags": "Parole chiave per categorizzare il servizio e agevolarne la ricerca. Premi Invio per aggiungere ogni tag.",
 				"termini_ricerca": "Termini aggiuntivi (sinonimi, acronimi) separati da virgola, es. «anagrafe, ANPR»: migliorano la ricerca del servizio e non compaiono nella scheda.",
@@ -1863,8 +1866,10 @@
 				"fruizione_esterna": "Il servizio è implementato da una organizzazione esterna all'ente che lo rende disponibile ai propri aderenti, agendo da intermediario.",
 				"package": "Raggruppa più servizi (componenti) in un unico servizio a cui aderire; un package non ha API proprie.",
 				"skip_collaudo": "Il servizio passa direttamente in produzione: la fase di collaudo viene saltata.",
-				"adesione_disabilitata": "Il servizio resta consultabile nel catalogo ma non è possibile richiederne l'adesione.",
-				"multi_adesione": "Consente allo stesso soggetto aderente di avere più adesioni al servizio.",
+				"adesione_disabilitata": "Il servizio si consulta nel catalogo ma non si può aderire.",
+				"multi_adesione": "La stessa organizzazione aderente può avere più adesioni al servizio, per esempio per applicativi o finalità diverse. Ogni adesione ha un identificativo che la distingue.",
+				"allegati_descrittori": "I descrittori delle API (OpenAPI/Swagger, WSDL, ecc.) non vanno caricati tra gli allegati: si caricano nella sezione API, quando si crea l'API del servizio. Gli allegati servono per la documentazione (manuali, specifiche funzionali, ecc.).",
+				"opzioni_adesione": "Senza opzioni selezionate, ogni organizzazione aderente può aderire al servizio una sola volta, anche l'organizzazione erogatrice in autofruizione.",
 				"note": "Note interne sul servizio, visibili ai referenti. Nella scheda del catalogo possono essere mostrate agli utenti con i ruoli abilitati dalla configurazione."
 			},
 			"SETTINGS": {
@@ -2917,7 +2922,7 @@
 		},
 		"PLACEHOLDER": {
 			"DescrizioneSintetica": "",
-			"DocumentazioneTecnica": "Inserisci qui la documentazione tecnica del servizio (es. specifiche, requisiti, limitazioni, ecc.)",
+			"DocumentazioneTecnica": "Inserisci qui la descrizione estesa del servizio: specifiche, requisiti, limitazioni",
 			"PasteYourPrivateKey": "Incolla qui la tua chiave privata...",
 			"Search": "Cerca...",
 			"SelectCategoria": "Seleziona una categoria",
@@ -3127,15 +3132,17 @@
 			"erogato_soggetto_dominio": "Erogata da soggetto dominio",
 			"ErogatoSoggettoAderente": {
 				"none": "",
-				"plural": "API del servizio erogate dal soggetto aderente",
-				"singular": "API del servizio erogata dal soggetto aderente",
-				"title": "API del servizio erogata dal soggetto aderente"
+				"opzione": "Organizzazione aderente (API di callback o di esito)",
+				"plural": "API esposte dalle organizzazioni aderenti",
+				"singular": "API esposta dalle organizzazioni aderenti",
+				"title": "API esposta dalle organizzazioni aderenti"
 			},
 			"ErogatoSoggettoDominio": {
 				"none": "",
-				"plural": "API del servizio erogate da {{soggetto}}",
-				"singular": "API del servizio erogata da {{soggetto}}",
-				"title": "API del servizio erogata da {{soggetto}}"
+				"opzione": "Organizzazione che eroga il servizio ({{soggetto}})",
+				"plural": "API esposte da {{soggetto}}",
+				"singular": "API esposta da {{soggetto}}",
+				"title": "API esposta da {{soggetto}}"
 			},
 			"referente": "Referente",
 			"referente_adesione": "Referente adesione",
@@ -3789,7 +3796,7 @@
 			"Dashboard": "Dashboard",
 			"DeleteUserClass": "Elimina la Classe Utente",
 			"Descrizione": "Descrizione",
-			"DocumentazioneTecnica": "Documentazione tecnica",
+			"DocumentazioneTecnica": "Descrizione estesa tecnico/funzionale",
 			"Domains": "Domini",
 			"EditAdesione": "Modifica Adesione",
 			"EditApi": "Modifica API",

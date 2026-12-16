@@ -39,6 +39,9 @@
           <div class=""><span class="small text-muted">{{ item.email_aziendale }}</span></div>
         </ng-template>
       </ng-select>
+      @if (model === 'servizi') {
+        <ui-input-help field="referente_non_in_lista" context="SERVICE"></ui-input-help>
+      }
     </div>
   </div>
 

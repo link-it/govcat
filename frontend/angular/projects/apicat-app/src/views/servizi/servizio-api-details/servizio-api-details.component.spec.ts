@@ -630,6 +630,17 @@ describe('ServizioApiDetailsComponent', () => {
       expect(resultAderente.configurazione_collaudo).not.toHaveProperty('rate_limiting');
     });
 
+    it('should trim the description and send only spaces as empty', () => {
+      component._hasSpecifica = false;
+      component._apiProprietaCustomGrouped = null;
+      const body: any = {
+        nome: 'Api1', versione: '1', id_servizio: 's1', ruolo: 'erogato_soggetto_dominio',
+        protocollo: 'rest', descrizione: '  Descrizione API  ', url_collaudo: 'http://c', url_produzione: 'http://p', authTypes: []
+      };
+      expect(component._prepareBodySaveApi(body).descrizione).toBe('Descrizione API');
+      expect(component._prepareBodySaveApi({ ...body, descrizione: '   ' }).descrizione).toBeNull();
+    });
+
     it('should not send the invocation URL selection in creation', () => {
       component._hasSpecifica = false;
       component._apiProprietaCustomGrouped = null;
@@ -1798,11 +1809,30 @@ describe('ServizioApiDetailsComponent', () => {
     it('should create _ruoli array with translated labels', () => {
       component.service = { dominio: { soggetto_referente: { nome: 'SoggettoTest' } } };
       component._initRuoli();
-      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.ROLE.ErogatoSoggettoDominio.title', { soggetto: 'SoggettoTest' });
-      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.ROLE.ErogatoSoggettoAderente.title');
+      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.ROLE.ErogatoSoggettoDominio.opzione', { soggetto: 'SoggettoTest' });
+      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.ROLE.ErogatoSoggettoAderente.opzione');
       expect(component._ruoli).toHaveLength(2);
       expect(component._ruoli[0].value).toBe('erogato_soggetto_dominio');
       expect(component._ruoli[1].value).toBe('erogato_soggetto_aderente');
+    });
+  });
+
+  // =========================================================================
+  // _lunghezzaMinimaDescrizione
+  // =========================================================================
+  describe('_lunghezzaMinimaDescrizione', () => {
+    it('should accept an empty description or one of at least 10 characters', () => {
+      const validator = component._lunghezzaMinimaDescrizione(null);
+      expect(validator(new FormControl(null))).toBeNull();
+      expect(validator(new FormControl('   '))).toBeNull();
+      expect(validator(new FormControl('  0123456789  '))).toBeNull();
+      expect(validator(new FormControl('Breve'))).toEqual({ minLengthTrimmed: { requiredLength: 10, actualLength: 5 } });
+    });
+
+    it('should keep accepting a shorter description already saved until it changes', () => {
+      const validator = component._lunghezzaMinimaDescrizione('Breve');
+      expect(validator(new FormControl('Breve'))).toBeNull();
+      expect(validator(new FormControl('Brevi'))).toEqual({ minLengthTrimmed: { requiredLength: 10, actualLength: 5 } });
     });
   });
 

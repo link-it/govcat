@@ -16,7 +16,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import { NgModule } from '@angular/core';
 
 import { arrayLength } from './array-length/validator';
 import { base64 } from './base64/validator';
@@ -51,6 +50,7 @@ import { cf } from './codice-fiscale/validator';
 import { oneOf } from './one-of/validator';
 import { oneOfLength } from './one-of-length/validator';
 import { notOnlyWhitespace, noLeadingTrailingWhitespace } from './not-only-whitespace/validator';
+import { minLengthTrimmed } from './min-length-trimmed/validator';
 
 export const CustomValidators = {
   arrayLength,
@@ -86,5 +86,6 @@ export const CustomValidators = {
   oneOf,
   oneOfLength,
   notOnlyWhitespace,
-  noLeadingTrailingWhitespace
+  noLeadingTrailingWhitespace,
+  minLengthTrimmed
 };

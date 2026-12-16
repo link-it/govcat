@@ -349,7 +349,7 @@
             }
           </label>
           @if (isEdit && !_showMarkdownPreview) {
-            <textarea class="form-control" [class.gl-field-error-outline]="_hasControlError('descrizione')" name="descrizione" id="descrizione" formControlName="descrizione" rows="8"
+            <textarea class="form-control" [class.gl-field-error-outline]="_hasControlError('descrizione')" name="descrizione" id="descrizione" formControlName="descrizione" rows="8" [placeholder]="'APP.PLACEHOLDER.DocumentazioneTecnica' | translate"
               disablePermission [isNew]="false" [module]="'servizio'" [submodule]="'servizio'" [state]="data?.stato" [grant]="grant"></textarea>
             @if (f['descrizione'].errors?.['maxlength']) { <p class="form-text text-danger"><span class="d-block">{{ 'APP.MESSAGE.VALIDATION.MaxLength' | translate: { length: f['descrizione'].errors?.['maxlength'].requiredLength } }}</span></p> }
           }
@@ -438,6 +438,9 @@
           </div>
         </header>
         <div class="lnk-phase-section-body">
+          @if (isEdit) {
+            <div class="mb-3"><ui-input-help field="opzioni_adesione" context="SERVICE"></ui-input-help></div>
+          }
           <div class="row">
             @if (_hasFlagConsentiNonSottoscrivibile) {
               <div class="col-12">
