@@ -38,10 +38,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
+// Il contenitore globale azzera il font-size (lo ripristina solo sugli span)
 button.folder-caret {
     padding: 0;
     border: 0;
     background: none;
+    font-size: 0.875rem;
     line-height: 1;
 }
 
