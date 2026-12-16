@@ -279,7 +279,7 @@
                     <div class="col-12">
                       @if (_isEdit && !_campiBloccati) {
                         <div class="form-group ruolo mb-3">
-                          <label class="label-bold" for="ruolo">{{ 'APP.LABEL.ruolo' | translate }} <span appMarkAsterisk [formGroup]="_formGroup" [controlName]="'ruolo'"></span></label>
+                          <label class="label-bold" for="ruolo">{{ 'APP.LABEL.ruolo_api' | translate }} <span appMarkAsterisk [formGroup]="_formGroup" [controlName]="'ruolo'"></span></label>
                           <ng-select [class.gl-field-error-outline]="_hasControlError('ruolo')" [errorId]="'ruolo-error'"
                             [items]="_ruoli" bindValue="value" bindLabel="label" labelForId="ruolo"
                             [searchable]="false" [clearable]="false" [placeholder]="'APP.MESSAGE.SelectRole' | translate"
@@ -290,12 +290,13 @@
                               @if (f['ruolo'].errors?.['required']) { <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.FieldRequired' | translate }}</span> }
                             </p>
                           }
+                          <ui-input-help field="ruolo" context="API"></ui-input-help>
                         </div>
                       } @else {
                         <lnk-form-field
                           [type]="'select'"
                           name="ruolo"
-                          [label]="'APP.LABEL.ruolo' | translate"
+                          [label]="'APP.LABEL.ruolo_api' | translate"
                           [selectOptions]="_ruoli"
                           [formGroup]="_formGroup"
                           [value]="(servizioApi?.ruolo === EROGATO_SOGGETTO_DOMINIO) ? _labelDominio : _labelAderente"
@@ -375,6 +376,9 @@
                           <p class="form-text text-danger" id="descrizione-error" aria-live="polite">
                             @if (f['descrizione'].errors && f['descrizione'].errors['required']) {
                               <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.FieldRequired' | translate }}</span>
+                            }
+                            @if (f['descrizione'].errors && f['descrizione'].errors['minLengthTrimmed']) {
+                              <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.MinLength' | translate: { length: f['descrizione'].errors['minLengthTrimmed'].requiredLength } }}</span>
                             }
                             @if (f['descrizione'].errors && f['descrizione'].errors['maxlength']) {
                               <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.MaxLength' | translate: { length: f['descrizione'].errors['maxlength'].requiredLength } }}</span>

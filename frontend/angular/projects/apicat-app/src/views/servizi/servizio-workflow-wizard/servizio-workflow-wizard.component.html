@@ -329,6 +329,7 @@
               </div>
               @if (openAll) {
                 <div class="lnk-phase-section-body">
+                  <p class="form-text text-muted mb-2"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'APP.LABEL_HELP.SERVICE.allegati_descrittori' | translate }}</p>
                   @if (canAddAllegato() && !_addAllegatoOpen) {
                     <div class="d-flex justify-content-end mb-2">
                       <button type="button" class="lnk-btn lnk-btn-sm" (click)="openAddAllegato()">

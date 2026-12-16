@@ -21,12 +21,13 @@ import { Observable, of, Subject, Subscription } from 'rxjs';
 import { catchError, debounceTime, map, switchMap } from 'rxjs/operators';
 import { HttpParams } from '@angular/common/http';
 import { Router, ActivatedRoute } from '@angular/router';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, UntypedFormArray, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, UntypedFormArray, ValidatorFn, Validators } from '@angular/forms';
 
 import { TranslateService } from '@ngx-translate/core';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 
 import { MenuAction, ConfigService, Tools, EventsManagerService, EventType, AllegatoComponent, COMPONENTS_IMPORTS, YesnoDialogBsComponent } from '@linkit/components';
+import { CustomValidators } from '@linkit/validators';
 import { UtilsLib } from '@app/lib/utils/utils.lib';
 import { OpenAPIService } from '@app/services/openAPI.service';
 import { UtilService } from '@app/services/utils.service';
@@ -636,7 +637,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
     /** Aggiorna l'etichetta del ruolo "dominio" con il soggetto dell'API (le fruizioni citano l'ente erogatore). */
     private _aggiornaLabelRuolo() {
         if (this.service?.fruizione || !this._ruoli?.length) { return; }
-        const _label = this.translate.instant('APP.ROLE.ErogatoSoggettoDominio.title', { soggetto: this._soggettoApiNome() });
+        const _label = this.translate.instant('APP.ROLE.ErogatoSoggettoDominio.opzione', { soggetto: this._soggettoApiNome() });
         if (_label === this._labelDominio) { return; }
         this._labelDominio = _label;
         this._ruoli = this._ruoli.map((r: any) => (r.value === this.EROGATO_SOGGETTO_DOMINIO) ? { ...r, label: _label } : r);
@@ -708,6 +709,12 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         this._loadServiceApi();
     }
 
+    /** Descrizione facoltativa ma, se compilata, di almeno 10 caratteri: il valore gia` salvato resta valido finche' non cambia. */
+    _lunghezzaMinimaDescrizione(salvata: string | null): ValidatorFn {
+        const _minima = CustomValidators.minLengthTrimmed(10);
+        return (control: AbstractControl) => (salvata && control.value === salvata) ? null : _minima(control);
+    }
+
     _hasControlError(name: string) {
         return !!(this.f[name].errors && this.f[name].touched);
     }
@@ -756,7 +763,8 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
                     case 'descrizione':
                         value = data[key] ? data[key] : null;
                         _group[key] = new FormControl(value, [
-                            Validators.maxLength(255)
+                            Validators.maxLength(255),
+                            this._lunghezzaMinimaDescrizione(value)
                         ]);
                         break;
                     case 'versione':
@@ -887,7 +895,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
             versione: body.versione || '1',
             id_servizio: body.id_servizio,
             ruolo: body.ruolo,
-            descrizione: body.descrizione || null,
+            descrizione: body.descrizione?.trim() || null,
             codice_asset: body.codice_asset,
             configurazione_collaudo: configurazioneCollaudo,
             configurazione_produzione: configurazioneProduzione,
@@ -1018,7 +1026,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
                 ...((this._mostraSceltaSoggetto && body.id_soggetto) ? { id_soggetto: body.id_soggetto } : {}),
             },
             dati_generici: {
-                descrizione: body.descrizione || null,
+                descrizione: body.descrizione?.trim() || null,
                 codice_asset: body.codice_asset || null,
             },
         };
@@ -1094,7 +1102,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         // si legge dal controllo perche' da disabilitato manca nel valore del form
         if (!_body.dati_generici) {
             _body.dati_generici = {
-                descrizione: body.descrizione || null,
+                descrizione: body.descrizione?.trim() || null,
                 codice_asset: this._formGroup.get('codice_asset')?.value || null
             };
         }
@@ -1195,8 +1203,8 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         const _soggettoDominio = this.service?.fruizione
             ? (this.service?.soggetto_erogatore?.organizzazione?.nome ?? this.service?.dominio?.soggetto_referente?.nome)
             : this._soggettoApiNome();
-        this._labelDominio = this.translate.instant('APP.ROLE.ErogatoSoggettoDominio.title', { soggetto: _soggettoDominio });
-        this._labelAderente = this.translate.instant('APP.ROLE.ErogatoSoggettoAderente.title');
+        this._labelDominio = this.translate.instant('APP.ROLE.ErogatoSoggettoDominio.opzione', { soggetto: _soggettoDominio });
+        this._labelAderente = this.translate.instant('APP.ROLE.ErogatoSoggettoAderente.opzione');
         this._ruoli = [
             { value: this.EROGATO_SOGGETTO_DOMINIO, label: this._labelDominio, key: this.EROGATO_SOGGETTO_DOMINIO },
             { value: this.EROGATO_SOGGETTO_ADERENTE, label: this._labelAderente, key: this.EROGATO_SOGGETTO_ADERENTE }

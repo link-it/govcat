@@ -691,6 +691,9 @@
                         }
                         <ui-input-help field="referente_tecnico" context="SERVICE"></ui-input-help>
                       </div>
+                      <div class="col-12">
+                        <ui-input-help field="referente_non_in_lista" context="SERVICE"></ui-input-help>
+                      </div>
                     </div>
                   }
                   <div class="form-group descrizione_sintetica">
@@ -977,6 +980,9 @@
                     <div class="text-break mb-sm-4 mb-lg-1" markdown>{{ 'APP.SERVICES.TITLE.AdhesionInformations_sub' | translate }}</div>
                   </div>
                   <div class="" [class.col-lg-8]="!_singleColumn" [class.col-lg-9]="_singleColumn">
+                    @if (_isEdit && (_hasFlagConsentiNonSottoscrivibile || _hasAdesioniMultiple) && (_updateData | mapper:_isGestoreMapper)) {
+                      <div class="mb-3"><ui-input-help field="opzioni_adesione" context="SERVICE"></ui-input-help></div>
+                    }
                     <div class="row adesione_disabilitata">
                       @if (_hasFlagConsentiNonSottoscrivibile && (_updateData | mapper:_isGestoreMapper)) {
                         <div class="col-6">

@@ -1,3 +1,21 @@
+2026-12-16  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 526: "Base Url interna" diventa "Base URL di backend" nel form dell'API e nei
+	  messaggi sui campi mancanti.
+	Issue 524: descrizione dell'API facoltativa ma, se compilata, di almeno 10 caratteri
+	  senza gli spazi iniziali e finali; le descrizioni più corte già salvate restano valide.
+	Issue 522: il campo "Ruolo" dell'API diventa "Chi espone l'API", con nuove opzioni e
+	  testo d'aiuto; titoli delle liste di API allineati ("API esposte da ...").
+	Issue 520: le opzioni di adesione spiegano anche il caso senza opzioni e parlano di
+	  organizzazione aderente; allineato l'aiuto della multi adesione del dominio.
+	Issue 515: nota negli Allegati del servizio: i descrittori delle API si caricano
+	  nella sezione API.
+	Issue 514: "Documentazione tecnica" diventa "Descrizione estesa tecnico/funzionale",
+	  con il nuovo placeholder.
+	Issue 513: nota sotto i referenti del servizio su cosa fare se la persona non
+	  compare nella lista.
+
 2026-12-15  Giovanni De Luca <giovanni.deluca@link.it>
 
 	* [GovwayAPICatalogo]
