@@ -461,6 +461,7 @@
               [workflowStati]="workflowStati"
               [i18nPrefix]="'APP.SERVICES.WIZARD.SUBSTEP'"
               [forceActiveCodes]="substepDaRiaprire"
+              [openCodes]="_substepApertiDaLink"
               [title]="procedureTitle">
               <ng-template let-sub>
                 @if (sub.code === 'in_compilazione') {
@@ -511,7 +512,7 @@
                         @let isRowOpen = _configApiId === api.id_api;
                         @let isRowEdit = isRowOpen && _configApiStartEdit;
                         @let isRowView = isRowOpen && !_configApiStartEdit;
-                        <div class="api-row" [class.is-editing]="isRowEdit" [class.is-viewing]="isRowView">
+                        <div class="api-row" [attr.id]="'api-' + api.id_api" [class.is-editing]="isRowEdit" [class.is-viewing]="isRowView">
                           <div class="approval-card">
                             <div class="av av-file"><i class="bi bi-code-slash"></i></div>
                             <div class="body">

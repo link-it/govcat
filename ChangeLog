@@ -17,6 +17,8 @@
 	  compare nella lista.
 	Fix: nelle modali "Aggiungi referente" di servizio e adesione l'aiuto sotto Ruolo
 	  descriveva la tipologia del servizio; ora spiega referente e referente tecnico.
+	Issue 411: "Apri l'API" nel dettaglio del registro operazioni apre l'API nel wizard
+	  del servizio, in sola lettura nella fase delle API, invece del dettaglio classico.
 
 2026-12-15  Giovanni De Luca <giovanni.deluca@link.it>
 

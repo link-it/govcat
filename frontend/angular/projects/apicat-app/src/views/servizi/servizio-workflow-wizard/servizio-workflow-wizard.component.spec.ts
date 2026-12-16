@@ -31,6 +31,56 @@ describe('ServizioWorkflowWizardComponent - fase iniziale', () => {
     expect(build({ stato: 'bozza', skip_collaudo: true })._selectedFase).toBe('produzione');
     expect(build({ stato: 'richiesto_collaudo' })._selectedFase).toBe('collaudo');
   });
+
+  it('should open a phase with the API list when an API is requested', () => {
+    const conApi = (data: any): string => {
+      const component: any = Object.create(ServizioWorkflowWizardComponent.prototype);
+      component.stepWizard = STEP_WIZARD_SERVIZIO_FALLBACK;
+      component.data = data;
+      component._requestedFase = null;
+      component._apiRichiesta = 'a1';
+      component._initSelectedFase();
+      return component._selectedFase;
+    };
+    expect(conApi({ stato: 'bozza' })).toBe('collaudo');
+    expect(conApi({ stato: 'bozza', skip_collaudo: true })).toBe('produzione');
+    expect(conApi({ stato: 'pubblicato_produzione' })).toBe('produzione');
+  });
+});
+
+describe('ServizioWorkflowWizardComponent - API richiesta dal link', () => {
+  const build = (lista: any[]): any => {
+    const component: any = Object.create(ServizioWorkflowWizardComponent.prototype);
+    component.servizioApiList = lista;
+    component._apiRichiesta = 'a2';
+    component._substepApertiDaLink = [];
+    component._createApiOpen = true;
+    component._configApiId = null;
+    component._apiAllegatiOpenId = 'a1';
+    return component;
+  };
+
+  it('should show the requested API read only, opening the compilation step', () => {
+    vi.useFakeTimers();
+    const component = build([{ id_api: 'a1' }, { id_api: 'a2' }]);
+    component._apriApiRichiesta();
+    vi.runAllTimers();
+    vi.useRealTimers();
+    expect(component._configApiId).toBe('a2');
+    expect(component._configApiTab).toBe('info_generali');
+    expect(component._configApiStartEdit).toBe(false);
+    expect(component._createApiOpen).toBe(false);
+    expect(component._apiAllegatiOpenId).toBeNull();
+    expect(component._substepApertiDaLink).toEqual(['in_compilazione']);
+    expect(component._apiRichiesta).toBeNull();
+  });
+
+  it('should ignore an API that is not in the service', () => {
+    const component = build([{ id_api: 'a1' }]);
+    component._apriApiRichiesta();
+    expect(component._configApiId).toBeNull();
+    expect(component._apiRichiesta).toBe('a2');
+  });
 });
 
 describe('ServizioWorkflowWizardComponent - ritorno dalle pagine collegate', () => {

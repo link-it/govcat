@@ -175,7 +175,7 @@
           <div class="d-flex flex-wrap gap-2 mt-3">
             @for (c of _collegamenti; track c.etichetta) {
               <button type="button" class="btn btn-default btn-sm gl-button supports-new-tab no-icon"
-                (click)="apri($event, c.rotta)" (auxclick)="apri($event, c.rotta)">
+                (click)="apri($event, c.rotta, c.query)" (auxclick)="apri($event, c.rotta, c.query)">
                 {{ c.etichetta | translate }}<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
               </button>
             }
