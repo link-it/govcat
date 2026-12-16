@@ -1828,6 +1828,7 @@
 				"id_logico": "Identificativo univoco dell'adesione, utile per distinguere più adesioni della stessa organizzazione allo stesso servizio.",
 				"referente": "Indica il responsabile organizzativo di questa adesione (es. responsabile CED, referente aziendale). Riceverà le comunicazioni istituzionali relative al servizio.",
 				"referente_tecnico": "Indica chi gestirà l'integrazione tecnica e supporterà nella compilazione dell'adesione (es. fornitore software, system integrator). Può coincidere con il referente se è la stessa persona. Riceverà le comunicazioni di natura tecnica.",
+				"tipo_referente": "Il referente è il responsabile organizzativo dell'adesione; il referente tecnico ne cura l'integrazione tecnica e riceve le comunicazioni tecniche.",
 				"FORM": {
 					"POPOVER": {
 						"id_servizio-": "Descrizione campo **id_servizio** con più righe e testo markdown.\n- Item 1\n- item 2",
@@ -1857,6 +1858,7 @@
 				"classi": "Classi utente abilitate a vedere il servizio quando la visibilità è «riservato»: solo gli utenti appartenenti alle classi indicate potranno accedervi.",
 				"referente": "Responsabile organizzativo del servizio: riceverà le comunicazioni istituzionali e approverà le adesioni.",
 				"referente_tecnico": "Responsabile tecnico del servizio: gestisce gli aspetti di integrazione e riceve le comunicazioni tecniche.",
+				"tipo_referente": "Il referente è il responsabile organizzativo del servizio e approva le adesioni; il referente tecnico ne cura l'integrazione e riceve le comunicazioni tecniche.",
 				"referente_non_in_lista": "Se il referente o il referente tecnico non compare nella lista, deve prima accedere al Catalogo per registrarsi. Poi l'amministratore della sua organizzazione, un gestore o un coordinatore deve abilitarlo come operatore API dell'organizzazione.",
 				"descrizione_sintetica": "Breve descrizione del servizio (una o due frasi) mostrata nella lista del catalogo.",
 				"tags": "Parole chiave per categorizzare il servizio e agevolarne la ricerca. Premi Invio per aggiungere ogni tag.",

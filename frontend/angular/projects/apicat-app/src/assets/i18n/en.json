@@ -1828,6 +1828,7 @@
 				"id_logico": "Unique identifier for the subscription, useful to distinguish multiple subscriptions from the same organization to the same service.",
 				"referente": "Specify the organizational responsible for this subscription (e.g. IT manager, company contact). Will receive institutional communications about the service.",
 				"referente_tecnico": "Specify who will manage the technical integration and support the subscription setup (e.g. software vendor, system integrator). Can be the same person as the referent. Will receive technical communications.",
+				"tipo_referente": "The referent is the organizational owner of the subscription; the technical referent handles its technical integration and receives technical communications.",
 				"FORM": {
 					"POPOVER": {
 						"id_servizio-": "Field description **service_id** field description with multiple lines and markdown text.\n- Item 1\n- item 2",
@@ -1857,6 +1858,7 @@
 				"classi": "User classes allowed to see the service when visibility is «restricted»: only users belonging to the selected classes can access it.",
 				"referente": "Organizational owner of the service: receives institutional communications and approves subscriptions.",
 				"referente_tecnico": "Technical owner of the service: handles integration aspects and receives technical communications.",
+				"tipo_referente": "The referent is the organizational owner of the service and approves subscriptions; the technical referent handles its integration and receives technical communications.",
 				"referente_non_in_lista": "If the referent or the technical referent is not in the list, they must first sign in to the Catalogue to register. Then the administrator of their organization, a manager or a coordinator must enable them as API operator of the organization.",
 				"descrizione_sintetica": "Short description of the service (one or two sentences) shown in the catalog list.",
 				"tags": "Keywords to categorize the service and make it easier to find. Press Enter to add each tag.",

@@ -15,6 +15,8 @@
 	  con il nuovo placeholder.
 	Issue 513: nota sotto i referenti del servizio su cosa fare se la persona non
 	  compare nella lista.
+	Fix: nelle modali "Aggiungi referente" di servizio e adesione l'aiuto sotto Ruolo
+	  descriveva la tipologia del servizio; ora spiega referente e referente tecnico.
 
 2026-12-15  Giovanni De Luca <giovanni.deluca@link.it>
 
