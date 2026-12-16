@@ -365,7 +365,8 @@
 				"ApriApi": "Open the API",
 				"ApriOrganizzazione": "Open the organization",
 				"ApriClasseUtente": "Open the user class",
-				"ApriTassonomia": "Open the taxonomy"
+				"ApriTassonomia": "Open the taxonomy",
+				"ApriGruppo": "Open the group"
 			},
 			"SECTION": {
 				"Chi": "Who",
@@ -1321,6 +1322,17 @@
 				"Add": "Add group",
 				"Edit": "Edit group",
 				"Root": "Root"
+			},
+			"SECTION": {
+				"EditSubtitle": "Fill in the group data.",
+				"ViewSubtitle": "Group data.",
+				"GeneraleTag": "GROUP",
+				"GeneraleTitle": "General information",
+				"GeneraleDesc": "Position in the tree, name, descriptions and logo of the group."
+			},
+			"MESSAGE": {
+				"HaFigli": "The group contains other groups: to delete it, first move or delete the groups it contains.",
+				"NessunLogo": "No logo"
 			}
 		},
 		"HTTP": {
@@ -1584,6 +1596,7 @@
 			"Operazione": "Operation",
 			"Ora": "Hour",
 			"orario": "Hourly",
+			"OtherActions": "Other actions",
 			"Organization": "Organization",
 			"OrganizationExternalID": "Organization External ID",
 			"OrganizationID": "Organization ID",
@@ -3796,6 +3809,7 @@
 			"Configurations": "Configurations",
 			"Connettivita": "Connectivity",
 			"Dashboard": "Dashboard",
+			"DeleteGroup": "Delete the group",
 			"DeleteUserClass": "Delete User Class",
 			"Descrizione": "",
 			"DocumentazioneTecnica": "Extended technical/functional description",

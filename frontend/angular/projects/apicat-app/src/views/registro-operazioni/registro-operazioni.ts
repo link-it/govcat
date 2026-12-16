@@ -70,7 +70,7 @@ export const ESITI = ['ok', 'ko'];
 export const AMBIENTI = ['collaudo', 'produzione'];
 
 /** Oggetti della configurazione con un registro filtrato per `tipo_risorsa` + `id_risorsa`. */
-export type ContestoRisorsa = 'dominio' | 'client' | 'soggetto' | 'utente';
+export type ContestoRisorsa = 'dominio' | 'client' | 'soggetto' | 'utente' | 'gruppo';
 
 /** Pagina da cui si apre il registro come pagina figlia (`data.registro` della rotta). */
 export type ContestoRegistro = 'servizio' | 'adesione' | 'organizzazione' | ContestoRisorsa;
@@ -83,7 +83,8 @@ export const RISORSE_REGISTRO: Record<ContestoRisorsa, { tipo: string; titolo: s
   dominio: { tipo: 'domini', titolo: 'APP.LABEL.Domain', apri: 'APP.AUDIT_OPS.BUTTON.ApriDominio' },
   client: { tipo: 'client', titolo: 'APP.TITLE.Client', apri: 'APP.AUDIT_OPS.BUTTON.ApriClient' },
   soggetto: { tipo: 'soggetti', titolo: 'APP.TITLE.Subjects', apri: 'APP.AUDIT_OPS.BUTTON.ApriSoggetto' },
-  utente: { tipo: 'utenti', titolo: 'APP.TITLE.Users', apri: 'APP.AUDIT_OPS.BUTTON.ApriUtente' }
+  utente: { tipo: 'utenti', titolo: 'APP.TITLE.Users', apri: 'APP.AUDIT_OPS.BUTTON.ApriUtente' },
+  gruppo: { tipo: 'gruppi', titolo: 'APP.TITLE.Groups', apri: 'APP.AUDIT_OPS.BUTTON.ApriGruppo' }
 };
 
 /** Altri oggetti della configurazione con una pagina di dettaglio, aperti dal dettaglio dell'operazione. */

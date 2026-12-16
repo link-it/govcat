@@ -56,6 +56,11 @@
 	  del servizio, in sola lettura nella fase delle API, invece del dettaglio classico.
 	Fix: negli alberi dei gruppi e delle categorie la freccia per chiudere i rami era
 	  invisibile (dimensione del carattere azzerata dallo stile globale).
+	Issue 411: pagina di dettaglio del gruppo (visualizzazione, modifica, creazione ed
+	  eliminazione) con il registro operazioni del gruppo; la lista apre la pagina al
+	  posto della modale.
+	Fix: il tooltip spiega perché non si può eliminare un gruppo che ne contiene altri,
+	  sia nella lista sia nel menu altre azioni.
 
 2026-12-15  Giovanni De Luca <giovanni.deluca@link.it>
 

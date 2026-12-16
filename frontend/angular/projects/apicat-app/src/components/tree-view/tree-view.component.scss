@@ -38,6 +38,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
+button[aria-disabled="true"] {
+    cursor: not-allowed;
+}
+
 // Il contenitore globale azzera il font-size (lo ripristina solo sugli span)
 button.folder-caret {
     padding: 0;

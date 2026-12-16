@@ -44,6 +44,8 @@ describe('registro-operazioni', () => {
     expect(filtroContesto('client', 'c1')).toEqual({ tipo_risorsa: 'client', id_risorsa: 'c1' });
     expect(filtroContesto('soggetto', 's1')).toEqual({ tipo_risorsa: 'soggetti', id_risorsa: 's1' });
     expect(filtroContesto('utente', 'u1')).toEqual({ tipo_risorsa: 'utenti', id_risorsa: 'u1' });
+    expect(filtroContesto('gruppo', 'g1')).toEqual({ tipo_risorsa: 'gruppi', id_risorsa: 'g1' });
+    expect(contestoRisorsa('gruppi')).toBe('gruppo');
     expect(contestoRisorsa('soggetti')).toBe('soggetto');
     expect(contestoRisorsa('servizi')).toBeNull();
   });
@@ -101,7 +103,7 @@ describe('registro-operazioni', () => {
   it('should show the scope tabs only in the full log and in the log of an organization', () => {
     expect(tabAmbitiContesto(null)).toEqual(['', 'catalogo', 'pdnd', 'monitoraggio', 'configurazione_govway']);
     expect(tabAmbitiContesto('organizzazione')).toEqual(tabAmbitiContesto(null));
-    for (const contesto of ['servizio', 'adesione', 'dominio', 'client', 'soggetto', 'utente'] as const) {
+    for (const contesto of ['servizio', 'adesione', 'dominio', 'client', 'soggetto', 'utente', 'gruppo'] as const) {
       expect(tabAmbitiContesto(contesto)).toEqual([]);
     }
   });
