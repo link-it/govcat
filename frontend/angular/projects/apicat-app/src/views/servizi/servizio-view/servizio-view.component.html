@@ -71,7 +71,7 @@
             [showMonitoring]="(_updateData | mapper:_canManagementMapper) && (_updateData | mapper:_canJoinMapper) && (_updateData | mapper:_canMonitoraggioMapper)"
             [showManagement]="_updateData | mapper:_canManagementMapper"
             [returnWeb]="false"
-            [showRegistro]="true"
+            [showRegistro]="_registroVisibile"
             (action)="onActionMonitor($event)">
           </app-monitor-dropdown>
         }

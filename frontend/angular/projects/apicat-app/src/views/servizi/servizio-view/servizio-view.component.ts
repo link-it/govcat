@@ -29,7 +29,7 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { ConfigService, EventsManagerService, MenuAction, EventType, Tools, COMPONENTS_IMPORTS, YesnoDialogBsComponent } from '@linkit/components';
 import { apiHasPdndProfile, isApiPdndConfigured, isSoggettoInPdndConfig, getPdndProducerIds } from '../pdnd-menu.util';
 import { soggettoMonitoraggio, soggettoServizio } from '../monitoraggio-soggetti';
-import { vedeOperazioniAltrui } from '@app/views/registro-operazioni/registro-operazioni';
+import { gestioneServizioVisibile } from '../gestione-servizio';
 import { PdndMenuDialogComponent } from '../pdnd-menu-dialog/pdnd-menu-dialog.component';
 import { ServizioRateLimitingDialogComponent } from '../servizio-rate-limiting/servizio-rate-limiting-dialog.component';
 import { puoGestireRateLimiting } from '../rate-limiting';
@@ -1380,10 +1380,7 @@ export class ServizioViewComponent implements OnInit, OnChanges, AfterContentChe
     }
 
     _canManagementMapper = (): boolean => {
-        const _canManagement = this.authenticationService.canManagement('servizio', 'servizio', this.data.stato, this._grant?.ruoli);
-        const _isPackage = this.data?.package || false;
-        const _isGestore = this.authenticationService.isGestore(this._grant?.ruoli);
-        return _isPackage ? _isGestore : _canManagement;
+        return gestioneServizioVisibile(this.authenticationService, this.data, this._grant?.ruoli);
     }
 
     /** Nota del servizio in vetrina: abilitata dalla configurazione per i ruoli dell'utente e valorizzata. */
@@ -1395,9 +1392,9 @@ export class ServizioViewComponent implements OnInit, OnChanges, AfterContentChe
         return this.authenticationService.canMonitoraggio(this._grant?.ruoli);
     }
 
-    /** Il menu "tre punti" offre il registro delle operazioni del servizio anche senza le comunicazioni. */
+    /** Voce "Audit" del menu "tre punti", con la stessa visibilità di "Gestione". */
     get _registroVisibile(): boolean {
-        return !!this.data && vedeOperazioniAltrui(this.authenticationService);
+        return this._canManagementMapper();
     }
 
     _canManagementComunicazioniMapper = (): boolean => {

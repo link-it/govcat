@@ -77,6 +77,7 @@ import { LocaleNumberPipe } from '@app/pipes/locale-number.pipe';
 import { LnkReferenteCardComponent } from '@app/components/lnk-ui/referente-card/referente-card.component';
 import { motivoNonEliminabile } from '../servizio-non-eliminabile';
 import { etichettaVisibilitaServizio } from '../servizio-visibilita';
+import { gestioneServizioVisibile } from '../gestione-servizio';
 
 declare const saveAs: any;
 
@@ -788,6 +789,11 @@ export class ServizioWorkflowWizardComponent implements OnInit {
         } else if (typeof el.scrollIntoView === 'function') {
             el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
+    }
+
+    /** Voce "Audit" del menu "tre punti", con la stessa visibilità di "Gestione". */
+    get _registroVisibile(): boolean {
+        return gestioneServizioVisibile(this.authenticationService, this.data, this._grant?.ruoli);
     }
 
     /** Permesso di modifica delle informazioni generali. */

@@ -47,6 +47,8 @@ import { catchError } from 'rxjs/operators';
 import { servizioNonAccessibile } from '@app/views/servizi/servizio-accessibile';
 import { ComponentAuthTypeEnum } from '@app/model/componentAuthTypeEnum';
 import { Grant } from '@app/model/grant';
+import { SEGMENTO_REGISTRO } from '@app/views/registro-operazioni/registro-operazioni';
+import { configuraAdesioneVisibile } from '../configura-adesione';
 
 import * as _ from 'lodash';
 declare const saveAs: any;
@@ -383,15 +385,18 @@ export class AdesioneViewComponent implements OnInit {
 
   updateBottomActions() {
     this._bottomActions = [];
-    const _statiFinali = ['pubblicato_produzione', 'pubblicato_produzione_senza_collaudo'];
-    const _isStatoFinale = _statiFinali.includes(this.adesione?.stato || '');
-    const _grant = this.grant?.ruoli || [];
-    const _isGestore = this.authenticationService.isGestore(_grant);
-    const _canSempreModificareReferenti = this.authenticationService._isDatoSempreModificabile('adesione', 'referenti', _grant);
-    if (!_isStatoFinale || _isGestore || _canSempreModificareReferenti) {
-      // Ultima voce del menu, come "Gestione" nella vetrina del servizio
+    if (configuraAdesioneVisibile(this.authenticationService, this.adesione, this.grant?.ruoli || [])) {
+      // Ultime voci del menu, come "Audit" e "Gestione" nella vetrina del servizio
       this._bottomActions = [
         new MenuAction({ type: 'divider', enabled: true }),
+        new MenuAction({
+          type: 'menu',
+          title: 'APP.AUDIT_OPS.MENU.RegistroAdesione',
+          icon: 'journal-text',
+          subTitle: '',
+          action: SEGMENTO_REGISTRO,
+          enabled: true
+        }),
         new MenuAction({
           type: 'menu',
           title: 'APP.ADESIONI.TITLE.Configure',
@@ -465,6 +470,9 @@ export class AdesioneViewComponent implements OnInit {
         break;
       case 'gestione':
         this._navigateRelative(mouseEvent, ['..']);
+        break;
+      case SEGMENTO_REGISTRO:
+        this._navigateRelative(mouseEvent, ['..', SEGMENTO_REGISTRO]);
         break;
       case 'comunicazioni':
       default:

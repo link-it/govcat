@@ -138,16 +138,6 @@ export function registroRisorsaVisibile(auth: RuoliRegistro, contesto: ContestoR
   return vedeOperazioniAltrui(auth) && puoAprireRisorsa(auth, contesto);
 }
 
-/**
- * Rotta del registro come pagina figlia dell'entità: l'adesione aperta dentro un servizio
- * (`/servizi/:sid/adesioni/:id`) resta in quel percorso, così il breadcrumb mantiene il servizio.
- */
-export function rottaRegistroContesto(contesto: 'servizio' | 'adesione', id: string, urlCorrente: string = ''): any[] {
-  if (contesto === 'servizio') { return ['/servizi', id, SEGMENTO_REGISTRO]; }
-  const _servizio = /^\/servizi\/([^/?#]+)\/adesioni\//.exec(urlCorrente || '');
-  return _servizio ? ['/servizi', _servizio[1], 'adesioni', id, SEGMENTO_REGISTRO] : ['/adesioni', id, SEGMENTO_REGISTRO];
-}
-
 /** Giorni del periodo proposto all'apertura della vista. */
 export const GIORNI_DEFAULT = 7;
 

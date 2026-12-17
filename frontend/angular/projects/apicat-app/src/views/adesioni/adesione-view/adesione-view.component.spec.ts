@@ -417,14 +417,14 @@ describe('AdesioneViewComponent', () => {
 
   // --- updateBottomActions ---
 
-  it('updateBottomActions should add configura as the last action when stato is not final', () => {
+  it('updateBottomActions should add audit and configura as the last actions when stato is not final', () => {
     component.adesione = createMockAdesione({ stato: 'bozza' });
     component.grant = { ruoli: [] } as any;
 
     component.updateBottomActions();
 
-    expect(component._bottomActions.map((a: any) => a.type)).toEqual(['divider', 'menu']);
-    expect(component._bottomActions[1].action).toBe('configura');
+    expect(component._bottomActions.map((a: any) => a.type)).toEqual(['divider', 'menu', 'menu']);
+    expect(component._bottomActions.map((a: any) => a.action).slice(1)).toEqual(['registro-operazioni', 'configura']);
   });
 
   it('updateBottomActions should add configura action for gestore even on final stato', () => {
@@ -458,6 +458,11 @@ describe('AdesioneViewComponent', () => {
   it('onActionMonitor gestione should navigate relative to parent', () => {
     component.onActionMonitor({ action: 'gestione' });
     expect(mockRouter.navigate).toHaveBeenCalledWith(['..'], expect.anything());
+  });
+
+  it('onActionMonitor registro-operazioni should open the audit of the subscription', () => {
+    component.onActionMonitor({ action: 'registro-operazioni' });
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['..', 'registro-operazioni'], expect.anything());
   });
 
   it('onActionMonitor comunicazioni should navigate to comunicazioni and set localStorage', () => {

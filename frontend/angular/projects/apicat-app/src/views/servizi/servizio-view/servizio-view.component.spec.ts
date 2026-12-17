@@ -1398,6 +1398,15 @@ describe('ServizioViewComponent', () => {
 
       expect(component._canManagementMapper()).toBe(false);
     });
+
+    it('should drive the audit item of the menu', () => {
+      component.data = { stato: 'pubblicato', package: false };
+      component._grant = { ruoli: ['referente'], identificativo: 'lettura', generico: 'lettura', specifica: 'lettura', referenti: 'lettura', collaudo: 'lettura', produzione: 'lettura' };
+      mockAuthenticationService.canManagement.mockReturnValue(true);
+      expect(component._registroVisibile).toBe(true);
+      mockAuthenticationService.canManagement.mockReturnValue(false);
+      expect(component._registroVisibile).toBe(false);
+    });
   });
 
   describe('_canMonitoraggioMapper', () => {
