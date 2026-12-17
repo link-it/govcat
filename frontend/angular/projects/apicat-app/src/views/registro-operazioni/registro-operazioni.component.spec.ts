@@ -134,8 +134,13 @@ describe('RegistroOperazioniComponent', () => {
     expect(r.source._risorsa).toBe('');
   });
 
-  it('should show all the scope tabs in the full log', () => {
+  it('should show all the scope tabs in the full log, GovWay configuration only with the automatic configuration', () => {
+    const configurazione = Tools.Configurazione;
+    Tools.Configurazione = { adesione: { configurazione_automatica: [{ stato_iniziale: 'autorizzato_collaudo' }] } } as any;
     expect(crea().tabAmbiti).toEqual(['', 'catalogo', 'pdnd', 'monitoraggio', 'configurazione_govway']);
+    Tools.Configurazione = { adesione: {} } as any;
+    expect(crea().tabAmbiti).toEqual(['', 'catalogo', 'pdnd', 'monitoraggio']);
+    Tools.Configurazione = configurazione;
   });
 
   it('should filter by the selected scope tab', () => {

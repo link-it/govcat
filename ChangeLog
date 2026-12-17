@@ -23,6 +23,8 @@
 	Issue 411: nei dati tecnici del dettaglio dell'audit i parametri della query string, decodificati
 	  uno per riga (tooltip e copia con il valore originale); i contenuti dell'operazione non sono
 	  mostrati per le letture.
+	Issue 411: la tab "Configurazione GovWay" dell'audit compare solo con la configurazione automatica
+	  delle adesioni attiva.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

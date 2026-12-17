@@ -112,9 +112,18 @@ export function contestoRisorsa(tipo: string | null | undefined): ContestoRisors
 /** Pagine d'origine con le tab degli ambiti, oltre al registro completo: gli altri registri sono già filtrati sull'oggetto. */
 const CONTESTI_CON_TAB: ContestoRegistro[] = ['organizzazione'];
 
-/** Tab della lista: tutte le operazioni e una per ambito, solo nel registro completo e in quello dell'organizzazione. */
-export function tabAmbitiContesto(contesto: ContestoRegistro | null | undefined): string[] {
-  return (!contesto || CONTESTI_CON_TAB.includes(contesto)) ? ['', ...AMBITI] : [];
+/** La configurazione automatica di GovWay è attiva: almeno uno stato dell'adesione è configurato dal batch. */
+export function configurazioneAutomaticaAttiva(configurazione: any): boolean {
+  return (configurazione?.adesione?.configurazione_automatica?.length || 0) > 0;
+}
+
+/**
+ * Tab della lista: tutte le operazioni e una per ambito, solo nel registro completo e in quello dell'organizzazione.
+ * Senza la configurazione automatica non c'è la tab "Configurazione GovWay".
+ */
+export function tabAmbitiContesto(contesto: ContestoRegistro | null | undefined, configurazioneAutomatica: boolean = true): string[] {
+  if (contesto && !CONTESTI_CON_TAB.includes(contesto)) { return []; }
+  return ['', ...AMBITI.filter((ambito: string) => ambito !== 'configurazione_govway' || configurazioneAutomatica)];
 }
 
 /** Segmento delle rotte figlie del registro (`/servizi/:id/registro-operazioni`, ...). */

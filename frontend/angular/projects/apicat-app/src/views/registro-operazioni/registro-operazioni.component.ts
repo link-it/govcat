@@ -37,7 +37,7 @@ import { LnkButtonComponent } from '@app/components/lnk-ui/button/button.compone
 import {
   AMBIENTI, ContestoRegistro, ContestoRisorsa, ESITI, ItemAudit, ORIGINI, RISORSE_REGISTRO, TIPI_OPERAZIONE,
   chiaveValore, etichettaTipoRisorsa, filtroContesto, messaggiErrore, periodoDefault, periodoQuery,
-  registroNelMenuAmministrazione, tabAmbitiContesto, titoloRiga, vedeOperazioniAltrui
+  registroNelMenuAmministrazione, tabAmbitiContesto, titoloRiga, vedeOperazioniAltrui, configurazioneAutomaticaAttiva
 } from './registro-operazioni';
 import { RegistroOperazioneDialogComponent } from './registro-operazione-dialog/registro-operazione-dialog.component';
 
@@ -78,8 +78,13 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
   readonly origini = ORIGINI;
   readonly tipiOperazione = TIPI_OPERAZIONE;
   readonly esiti = ESITI;
-  /** Tab della lista: tutte le operazioni e una per ambito possibile nella pagina d'origine. */
-  readonly tabAmbiti: string[];
+  /**
+   * Tab della lista: tutte le operazioni e una per ambito possibile nella pagina d'origine.
+   * Si calcola a ogni lettura: aprendo direttamente la pagina, la configurazione remota arriva dopo.
+   */
+  get tabAmbiti(): string[] {
+    return tabAmbitiContesto(this._contesto, configurazioneAutomaticaAttiva(Tools.Configurazione));
+  }
   readonly ambitoAttivo = signal<string>('');
   readonly ambienti = AMBIENTI;
 
@@ -146,7 +151,6 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
     this._idOrgManage = this.route.snapshot.data?.['fromOrgManage'] ? this._parametro('id') : null;
     this._filtroFisso = filtroContesto(this._contesto, this._idContesto);
     this._risorsaFissa = !!this._filtroFisso['tipo_risorsa'];
-    this.tabAmbiti = tabAmbitiContesto(this._contesto);
     this._bsDateConfig = {
       ...this._bsDateConfig,
       todayButtonLabel: this.translate.instant('APP.BUTTON.Today'),

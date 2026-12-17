@@ -6,7 +6,7 @@ import localeEnGb from '@angular/common/locales/en-GB';
 import {
   altriDettagli, cambiStato, contenutoFile, digestBreve, dimensioneLeggibile, fileNelPayload, parametriQuery, contestoRisorsa, erroreDettaglio, filtroContesto, messaggiErrore, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   analisiContenutiAttiva, chiaveValore, datiBatch, etichettaCampo, etichettaEntita, etichettaOperazione, etichettaTipoRisorsa, nomeLeggibile, righeParametri, tabAmbitiContesto, testoValore, etichettaOperazioneInvocataPdnd, isCodiceErrore, operazioniPdnd, periodoDefault,
-  periodoQuery, registroNelMenuAmministrazione, registroRisorsaVisibile, righeQuoteApi, righeRateLimiting, testoErrore, titoloRiga, vedeOperazioniAltrui
+  periodoQuery, registroNelMenuAmministrazione, registroRisorsaVisibile, configurazioneAutomaticaAttiva, righeQuoteApi, righeRateLimiting, testoErrore, titoloRiga, vedeOperazioniAltrui
 } from './registro-operazioni';
 
 describe('registro-operazioni', () => {
@@ -112,6 +112,16 @@ describe('registro-operazioni', () => {
     for (const contesto of ['servizio', 'adesione', 'dominio', 'client', 'soggetto', 'utente', 'gruppo'] as const) {
       expect(tabAmbitiContesto(contesto)).toEqual([]);
     }
+  });
+
+  it('should hide the GovWay configuration tab without the automatic configuration', () => {
+    expect(tabAmbitiContesto(null, false)).toEqual(['', 'catalogo', 'pdnd', 'monitoraggio']);
+    expect(tabAmbitiContesto('organizzazione', false)).toEqual(['', 'catalogo', 'pdnd', 'monitoraggio']);
+    expect(tabAmbitiContesto('servizio', false)).toEqual([]);
+    expect(configurazioneAutomaticaAttiva({ adesione: { configurazione_automatica: [{ stato_iniziale: 'autorizzato_collaudo' }] } })).toBe(true);
+    expect(configurazioneAutomaticaAttiva({ adesione: { configurazione_automatica: [] } })).toBe(false);
+    expect(configurazioneAutomaticaAttiva({ adesione: {} })).toBe(false);
+    expect(configurazioneAutomaticaAttiva(null)).toBe(false);
   });
 
   describe('contenuti', () => {
