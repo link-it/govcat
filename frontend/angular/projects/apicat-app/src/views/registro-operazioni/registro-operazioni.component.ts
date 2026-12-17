@@ -93,6 +93,10 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
 
   /** Pagina figlia di un servizio, di un'adesione, di un'organizzazione o di un oggetto: filtro fisso e breadcrumb della pagina d'origine. */
   readonly _contesto: ContestoRegistro | null;
+  /** Sezione di una pagina che ha già intestazione e breadcrumb (gestione organizzazione). */
+  readonly _incorporato: boolean;
+  /** Registro di un oggetto aperto dalla gestione organizzazione: id dell'organizzazione per il breadcrumb. */
+  private readonly _idOrgManage: string | null;
   private readonly _idContesto: string | null;
   private readonly _filtroFisso: Record<string, string>;
   /** Registro di un oggetto: tipo e identificativo dell'oggetto sono fissi, non filtri. */
@@ -137,7 +141,9 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
     this._vedeAltri = vedeOperazioniAltrui(this.authenticationService);
     this._filtroUtente = this.authenticationService.isGestore() || this.authenticationService.isCoordinatore();
     this._contesto = this.route.snapshot.data?.['registro'] || null;
-    this._idContesto = this._contesto ? this.route.snapshot.paramMap.get('id') : null;
+    this._incorporato = !!this.route.snapshot.data?.['incorporato'];
+    this._idContesto = this._contesto ? this._parametro(this.route.snapshot.data?.['registroParam'] || 'id') : null;
+    this._idOrgManage = this.route.snapshot.data?.['fromOrgManage'] ? this._parametro('id') : null;
     this._filtroFisso = filtroContesto(this._contesto, this._idContesto);
     this._risorsaFissa = !!this._filtroFisso['tipo_risorsa'];
     this.tabAmbiti = tabAmbitiContesto(this._contesto);
@@ -204,10 +210,15 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
     ];
   }
 
-  /** Entità della pagina d'origine (null se non letta). */
+  /** Parametro della rotta o di una rotta padre (la sezione incorporata non eredita `:id`). */
+  private _parametro(nome: string): string | null {
+    return [...this.route.snapshot.pathFromRoot].reverse().map((r) => r.paramMap.get(nome)).find((v) => v !== null) ?? null;
+  }
+
+  /** Entità della pagina d'origine (null se non letta o se serve solo al breadcrumb, nascosto nella sezione incorporata). */
   private _caricaContesto(): Observable<any> {
-    if (!this._contesto || !this._idContesto) { return of(null); }
-    const _modelli: Record<string, string> = { servizio: 'servizi', adesione: 'adesioni', organizzazione: 'organizzazioni' };
+    if (!this._contesto || !this._idContesto || this._incorporato) { return of(null); }
+    const _modelli: Record<string, string> = { servizio: 'servizi', adesione: 'adesioni' };
     const _model = RISORSE_REGISTRO[this._contesto as ContestoRisorsa]?.tipo || _modelli[this._contesto];
     return this.apiService.getDetails(_model, this._idContesto).pipe(catchError(() => of(null)));
   }
@@ -239,16 +250,20 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
           _registro
         ];
       }
-      case 'organizzazione':
-        return [
-          { label: 'APP.ORGANIZATION_MANAGE.Title', url: '', type: 'title', iconBs: 'buildings' },
-          { label: entita?.nome || _id, url: `/organizzazione-manage/${_id}`, type: 'link' },
-          _registro
-        ];
       default: {
         const _risorsa = RISORSE_REGISTRO[this._contesto as ContestoRisorsa];
         if (!_risorsa) { return this.breadcrumbs; }
         const _nome = entita?.cognome ? `${entita.nome} ${entita.cognome}` : entita?.nome;
+        if (this._idOrgManage) {
+          const _sezione = `/organizzazione-manage/${this._idOrgManage}/${_risorsa.tipo}`;
+          const _etichette: Record<string, string> = { domini: 'APP.ORGANIZATION_MANAGE.TabDomini', utenti: 'APP.ORGANIZATION_MANAGE.TabUtenti' };
+          return [
+            { label: 'APP.ORGANIZATION_MANAGE.Title', url: '', type: 'title', iconBs: 'buildings' },
+            { label: _etichette[_risorsa.tipo] || _risorsa.titolo, url: _sezione, type: 'link' },
+            { label: _nome || _id, url: `${_sezione}/${_id}`, type: 'link' },
+            _registro
+          ];
+        }
         return [
           { label: 'APP.TITLE.Configurations', url: '', type: 'title', iconBs: 'gear' },
           { label: _risorsa.titolo, url: `/${_risorsa.tipo}`, type: 'link' },

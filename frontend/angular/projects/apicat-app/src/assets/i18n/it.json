@@ -20,11 +20,12 @@
 		},
 		"ORGANIZATION_MANAGE": {
 			"Title": "Gestione organizzazione",
-			"HelpText": "Da questa sezione puoi gestire utenti e domini dell'organizzazione.",
-			"AddTooltip": "Aggiungi un utente all'organizzazione",
+			"Sezioni": "Sezioni della gestione organizzazione",
 			"TabUtenti": "Utenti",
 			"TabDomini": "Domini",
-			"TabUtentiPending": "Utenti da gestire"
+			"FiltroAssociati": "Associati",
+			"FiltroDaGestire": "Da gestire",
+			"DaGestireCount": "Utenti da gestire: {{n}}"
 		},
 		"RUOLI": {
 			"AmministratoreOrganizzazione": "Amministratore organizzazione",

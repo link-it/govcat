@@ -167,7 +167,10 @@ describe('DominioReferentiComponent', () => {
       const c = crea('/organizzazione-manage/org1/domini/d1/referenti');
       expect(c._fromOrgManage).toBe(true);
       expect(c._orgManageId).toBe('org1');
-      expect(c.breadcrumbs.map((b: any) => b.url)).toEqual(['', '/organizzazioni', '/organizzazione-manage/org1?tab=domini', '/organizzazione-manage/org1/domini/d1', '']);
+      expect(c.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([
+        ['APP.ORGANIZATION_MANAGE.Title', ''], ['APP.ORGANIZATION_MANAGE.TabDomini', '/organizzazione-manage/org1/domini'],
+        ['Interno', '/organizzazione-manage/org1/domini/d1'], ['APP.TITLE.ServiceReferents', '']
+      ]);
     });
 
     it('should lead back to the domain in "I miei domini"', () => {
@@ -187,8 +190,8 @@ describe('DominioReferentiComponent', () => {
 
     it('should navigate the breadcrumb urls, with query params as a whole', () => {
       const c = crea();
-      c.onBreadcrumb({ url: '/organizzazione-manage/org1?tab=domini' });
-      expect(router.navigateByUrl).toHaveBeenCalledWith('/organizzazione-manage/org1?tab=domini');
+      c.onBreadcrumb({ url: '/organizzazione-manage/org1/utenti?filtro=da_gestire' });
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/organizzazione-manage/org1/utenti?filtro=da_gestire');
       c.onBreadcrumb({ url: '/domini' });
       expect(router.navigate).toHaveBeenCalledWith(['/domini']);
       c.onBreadcrumb({ url: '' });

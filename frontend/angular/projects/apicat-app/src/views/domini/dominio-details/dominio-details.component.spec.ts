@@ -933,6 +933,14 @@ describe('DominioDetailsComponent', () => {
       expect(component._spin).toBe(false);
     });
   });
+  it('should open the audit of the domain inside the organization management when opened from there', () => {
+    component.id = 'd1' as any;
+    expect(component.rottaRegistro).toEqual(['/domini', 'd1', 'registro-operazioni']);
+    component._fromOrgManage = true;
+    component._orgManageId = 'o1';
+    expect(component.rottaRegistro).toEqual(['/organizzazione-manage', 'o1', 'domini', 'd1', 'audit']);
+  });
+
   describe('contesto "I miei domini"', () => {
     let auth: any;
 

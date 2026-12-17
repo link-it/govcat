@@ -98,9 +98,8 @@ export class DominioReferentiComponent implements OnInit {
     const _title = this.dominio ? `${this.dominio.nome}` : `${this.id || ''}`;
     if (this._fromOrgManage && this._orgManageId) {
       this.breadcrumbs = [
-        { label: '', url: '', type: 'title', iconBs: 'gear' },
-        { label: 'APP.MENU.Organizations', url: `/organizzazioni`, type: 'link' },
-        { label: 'APP.LABEL.Domain', url: `/organizzazione-manage/${this._orgManageId}?tab=domini`, type: 'link' },
+        { label: 'APP.ORGANIZATION_MANAGE.Title', url: '', type: 'title', iconBs: 'buildings' },
+        { label: 'APP.ORGANIZATION_MANAGE.TabDomini', url: `/organizzazione-manage/${this._orgManageId}/domini`, type: 'link' },
         { label: _title, url: `/organizzazione-manage/${this._orgManageId}/domini/${this.id}`, type: 'link' },
         { label: 'APP.TITLE.ServiceReferents', url: ``, type: 'link' }
       ];
@@ -212,7 +211,7 @@ export class DominioReferentiComponent implements OnInit {
   }
 
   onBreadcrumb(event: any) {
-    // Gli URL con query param (es. `?tab=domini`) vanno navigati per intero
+    // Gli URL con query param (es. `?filtro=da_gestire`) vanno navigati per intero
     const url: string = event?.url || '';
     if (url.includes('?')) {
       this.router.navigateByUrl(url);

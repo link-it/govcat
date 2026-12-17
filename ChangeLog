@@ -7,6 +7,9 @@
 	  "Configura"; nell'adesione è anche in vetrina e nel menu tre punti del wizard.
 	Issue 411: nel dettaglio dell'audit i file sono mostrati con dimensione, algoritmo e
 	  digest abbreviato (tooltip e copia del digest completo), sia nelle modifiche sia nel body.
+	Issue 411: la gestione organizzazione è divisa nelle sezioni Utenti, Domini e Audit
+	  (navigazione a segmenti, una rotta per sezione); "Da gestire" diventa un filtro di Utenti.
+	  L'Audit di domini e utenti e i referenti dei domini mantengono il breadcrumb dell'organizzazione.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

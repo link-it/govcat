@@ -16,10 +16,12 @@
 -- You should have received a copy of the GNU General Public License
 -- along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
-<div id="route-section" class="registro-operazioni">
-  <div class="alert-wrapper gp-force-block-formatting-context">
-    <ui-breadcrumb [breadcrumbs]="breadcrumbs" [mainHeading]="true" (onClick)="onBreadcrumb($event)"></ui-breadcrumb>
-  </div>
+<div [attr.id]="_incorporato ? null : 'route-section'" class="registro-operazioni">
+  @if (!_incorporato) {
+    <div class="alert-wrapper gp-force-block-formatting-context">
+      <ui-breadcrumb [breadcrumbs]="breadcrumbs" [mainHeading]="true" (onClick)="onBreadcrumb($event)"></ui-breadcrumb>
+    </div>
+  }
   @if (tabAmbiti.length) {
     <div class="top-area">
       <div class="tabs gp-tabs d-flex flex-grow-1 p-0 m-0 mobile-separator issuable-state-filters">

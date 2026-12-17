@@ -30,7 +30,7 @@ import { CustomValidators } from '@linkit/validators';
 
 import { Dominio } from './dominio';
 import { ROTTA_MIEI_DOMINI } from '../miei-domini/miei-domini';
-import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro-operazioni';
+import { registroRisorsaVisibile, vedeOperazioniAltrui } from '@app/views/registro-operazioni/registro-operazioni';
 
 import { concat, Observable, of, Subject } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs/operators';
@@ -195,6 +195,13 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
    *  `_fromOrgManage = true`. Vuoto altrimenti. */
   _orgManageId: string | null = null;
 
+  /** Audit del dominio: nella gestione organizzazione resta nel suo contesto (breadcrumb dell'organizzazione). */
+  get rottaRegistro(): any[] {
+    return (this._fromOrgManage && this._orgManageId)
+      ? ['/organizzazione-manage', this._orgManageId, 'domini', this.id, 'audit']
+      : ['/domini', this.id, 'registro-operazioni'];
+  }
+
   ngOnInit() {
     this._registroVisibile = registroRisorsaVisibile(this.authenticationService, 'dominio');
     this.appConfig = this.configService.getConfiguration();
@@ -210,6 +217,8 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     // con `:id` che resta l'org di contesto); la legacy usa `:id`.
     this._fromOrgManage = !!this.route.snapshot.data?.['fromOrgManage'];
     this._fromReferente = !!this.route.snapshot.data?.['fromReferente'];
+    // Nella gestione organizzazione il dominio è già raggiungibile: basta vedere le operazioni altrui
+    if (this._fromOrgManage) { this._registroVisibile = vedeOperazioniAltrui(this.authenticationService); }
 
     this.route.params.subscribe(params => {
       if (this._fromOrgManage) {
@@ -559,12 +568,10 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
         if (response) {
           this.apiService.deleteElement(this.model, this.dominio.id_dominio).subscribe({
             next: (response) => {
-              // Issue 229 evolutiva multi-org/domini — dopo delete,
-              // tornare alla lista d'origine (org-manage tab Domini
-              // oppure lista globale). Query param `tab=domini`
-              // segnala al component di pre-selezionare la tab.
+              // Dopo delete si torna alla lista d'origine (sezione
+              // Domini della gestione organizzazione o lista globale).
               if (this._fromOrgManage && this._orgManageId) {
-                this.router.navigate(['organizzazione-manage', this._orgManageId], { queryParams: { tab: 'domini' } });
+                this.router.navigate(['organizzazione-manage', this._orgManageId, 'domini']);
               } else {
                 this.router.navigate([this.model]);
               }
@@ -693,15 +700,11 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       _title = this.translate.instant('APP.TITLE.New');
     }
     if (this._fromOrgManage && this._orgManageId) {
-      // Issue 229 evolutiva multi-org/domini — breadcrumb
-      // alternativo quando il dominio e` aperto dalla pagina di
-      // gestione organizzazione: ritorno tab "Domini" della
-      // stessa org invece della lista globale. Il query param
-      // `tab=domini` viene letto da `organizzazione-manage` per
-      // pre-selezionare la tab corretta.
+      // Dominio aperto dalla gestione organizzazione: il breadcrumb
+      // riporta alla sezione Domini invece che alla lista globale.
       this.breadcrumbs = [
         { label: 'APP.ORGANIZATION_MANAGE.Title', url: '', type: 'title', iconBs: 'buildings' },
-        { label: 'APP.ORGANIZATION_MANAGE.TabDomini', url: `/organizzazione-manage/${this._orgManageId}?tab=domini`, type: 'link' },
+        { label: 'APP.ORGANIZATION_MANAGE.TabDomini', url: `/organizzazione-manage/${this._orgManageId}/domini`, type: 'link' },
         { label: `${_title}`, url: '', type: 'title' }
       ];
       return;
@@ -748,12 +751,9 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     this._errorMsg = '';
     if (this._isNew) {
       if (this._useRoute) {
-        // Issue 229 evolutiva multi-org/domini — cancel di una
-        // nuova creazione: rientra al contesto d'origine. Query
-        // param `tab=domini` segnala al component di pre-selezionare
-        // la tab.
+        // Annullata la creazione: si rientra al contesto d'origine.
         if (this._fromOrgManage && this._orgManageId) {
-          this.router.navigate(['organizzazione-manage', this._orgManageId], { queryParams: { tab: 'domini' } });
+          this.router.navigate(['organizzazione-manage', this._orgManageId, 'domini']);
         } else {
           this.router.navigate([this.model]);
         }
@@ -767,11 +767,8 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
 
   onBreadcrumb(event: any) {
     if (this._useRoute) {
-      // Issue 229 evolutiva multi-org/domini — il breadcrumb
-      // verso `/organizzazione-manage/:id?tab=domini` include un
-      // query param: `router.navigate([url])` non lo parserizza
-      // (passa la stringa intera come path segment). Usiamo
-      // `navigateByUrl` che gestisce path + query nativamente.
+      // Un URL con query param va navigato per intero: `router.navigate([url])`
+      // lo tratterebbe come segmento del path.
       const url: string = event?.url || '';
       if (url.includes('?')) {
         this.router.navigateByUrl(url);
