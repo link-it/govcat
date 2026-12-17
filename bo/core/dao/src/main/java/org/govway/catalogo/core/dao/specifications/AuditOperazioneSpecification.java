@@ -40,10 +40,11 @@ import org.springframework.data.jpa.domain.Specification;
 /**
  * Ricerca nel registro di audit (Issue 411).
  *
- * Oltre ai filtri richiesti, applica la visibilita` dell'utente in sessione: se e` indicato
- * {@link #visibilitaIdUtente} e/o {@link #visibilitaIdOrganizzazione}, una riga e` visibile se e`
- * stata eseguita dall'utente oppure se riguarda l'organizzazione (organizzazione di sessione,
- * erogatrice o aderente). Senza nessuno dei due la visibilita` non e` ristretta.
+ * Oltre ai filtri richiesti, applica la visibilita` dell'utente in sessione: se e` indicato almeno
+ * uno dei campi visibilita*, una riga e` visibile se soddisfa almeno una delle condizioni indicate:
+ * eseguita dall'utente, riguardante l'organizzazione (organizzazione di sessione, erogatrice o
+ * aderente), riguardante il servizio (con o senza le sue adesioni) o l'adesione su cui l'utente ha
+ * un ruolo. Senza nessuno la visibilita` non e` ristretta.
  */
 public class AuditOperazioneSpecification implements Specification<AuditOperazioneEntity> {
 
@@ -69,6 +70,10 @@ public class AuditOperazioneSpecification implements Specification<AuditOperazio
 
 	private Optional<String> visibilitaIdUtente = Optional.empty();
 	private Optional<String> visibilitaIdOrganizzazione = Optional.empty();
+	private Optional<String> visibilitaIdServizio = Optional.empty();
+	/** Con {@link #visibilitaIdServizio}: visibili anche le operazioni sulle adesioni del servizio. */
+	private boolean visibilitaServizioConAdesioni;
+	private Optional<String> visibilitaIdAdesione = Optional.empty();
 
 	@Override
 	public Predicate toPredicate(Root<AuditOperazioneEntity> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
@@ -92,10 +97,14 @@ public class AuditOperazioneSpecification implements Specification<AuditOperazio
 		ambiente.ifPresent(v -> predLst.add(cb.equal(root.get(AuditOperazioneEntity_.ambiente), v)));
 		idOperazione.ifPresent(v -> predLst.add(cb.equal(root.get(AuditOperazioneEntity_.idOperazione), v)));
 
-		if(visibilitaIdUtente.isPresent() || visibilitaIdOrganizzazione.isPresent()) {
-			List<Predicate> visibilita = new ArrayList<>();
-			visibilitaIdUtente.ifPresent(v -> visibilita.add(cb.equal(root.get(AuditOperazioneEntity_.idUtente), v)));
-			visibilitaIdOrganizzazione.ifPresent(v -> visibilita.add(perOrganizzazione(root, cb, v)));
+		List<Predicate> visibilita = new ArrayList<>();
+		visibilitaIdUtente.ifPresent(v -> visibilita.add(cb.equal(root.get(AuditOperazioneEntity_.idUtente), v)));
+		visibilitaIdOrganizzazione.ifPresent(v -> visibilita.add(perOrganizzazione(root, cb, v)));
+		visibilitaIdServizio.ifPresent(v -> visibilita.add(visibilitaServizioConAdesioni
+				? cb.equal(root.get(AuditOperazioneEntity_.idServizio), v)
+				: cb.and(cb.equal(root.get(AuditOperazioneEntity_.idServizio), v), cb.isNull(root.get(AuditOperazioneEntity_.idAdesione)))));
+		visibilitaIdAdesione.ifPresent(v -> visibilita.add(cb.equal(root.get(AuditOperazioneEntity_.idAdesione), v)));
+		if(!visibilita.isEmpty()) {
 			predLst.add(cb.or(visibilita.toArray(new Predicate[] {})));
 		}
 
@@ -263,5 +272,29 @@ public class AuditOperazioneSpecification implements Specification<AuditOperazio
 
 	public void setIdOperazione(Optional<String> idOperazione) {
 		this.idOperazione = idOperazione;
+	}
+
+	public Optional<String> getVisibilitaIdServizio() {
+		return visibilitaIdServizio;
+	}
+
+	public void setVisibilitaIdServizio(Optional<String> visibilitaIdServizio) {
+		this.visibilitaIdServizio = visibilitaIdServizio;
+	}
+
+	public boolean isVisibilitaServizioConAdesioni() {
+		return visibilitaServizioConAdesioni;
+	}
+
+	public void setVisibilitaServizioConAdesioni(boolean visibilitaServizioConAdesioni) {
+		this.visibilitaServizioConAdesioni = visibilitaServizioConAdesioni;
+	}
+
+	public Optional<String> getVisibilitaIdAdesione() {
+		return visibilitaIdAdesione;
+	}
+
+	public void setVisibilitaIdAdesione(Optional<String> visibilitaIdAdesione) {
+		this.visibilitaIdAdesione = visibilitaIdAdesione;
 	}
 }

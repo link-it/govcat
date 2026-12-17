@@ -618,6 +618,10 @@ paths:
         l'amministratore di organizzazione (header X-Organization-Context) le operazioni proprie e quelle
         eseguite nel contesto della sua organizzazione o sui suoi servizi e adesioni, gli altri utenti solo
         le proprie.
+        Filtrando per un servizio (id_servizio) o un'adesione (id_adesione) chi vi ha un ruolo vede anche le
+        operazioni degli altri utenti: sul servizio (non package) le operazioni sul servizio e sulle sue API
+        e, per referenti e referenti tecnici del servizio o del dominio, anche quelle sulle sue adesioni;
+        sull'adesione tutte le sue operazioni, in ogni stato.
       operationId: "listAudit"
       parameters:
       - $ref: "#/components/parameters/data_da_query_optional"
@@ -668,7 +672,8 @@ paths:
         Dettaglio di un'operazione del registro di audit: i dati della lista e i contenuti dell'operazione
         (contenuti), salvati secondo la modalita` di analisi configurata (audit.analisi_contenuti) al
         momento dell'operazione.
-        La visibilita` e` quella della lista: un'operazione che l'utente in sessione non vede risponde 404.
+        La visibilita` e` quella della lista filtrata per il servizio e l'adesione dell'operazione:
+        un'operazione che l'utente in sessione non vede risponde 404.
       operationId: "getAudit"
       responses:
         "200":

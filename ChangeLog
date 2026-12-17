@@ -13,6 +13,12 @@
 	  ContenutoFileAudit diventa {"dimensione": N, "algoritmo": "SHA-256", "digest": "<hex>"}
 	  al posto di {"dimensione": N, "sha256": "<hex>"}, così ogni riga resta verificabile anche
 	  dopo un cambio di algoritmo.
+	Issue 411: nel registro di audit filtrato per un servizio o un'adesione chi vi ha un ruolo
+	  vede anche le operazioni degli altri utenti, non più solo le proprie: sul servizio (non
+	  package) quelle sul servizio e sulle sue API e, per referenti e referenti tecnici del
+	  servizio o del dominio, anche quelle sulle adesioni; sull'adesione tutte le sue operazioni.
+	  Il registro senza filtri resta invariato; il dettaglio GET /audit/{id_operazione} segue la
+	  stessa regola.
 
 2026-12-16  Giovanni De Luca <giovanni.deluca@link.it>
 

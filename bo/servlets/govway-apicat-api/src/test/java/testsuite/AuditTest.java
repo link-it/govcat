@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
 
 import java.time.OffsetDateTime;
 import java.util.Date;
@@ -32,6 +33,18 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import org.govway.catalogo.authorization.AdesioneAuthorization;
+import org.govway.catalogo.authorization.ServizioAuthorization;
+import org.govway.catalogo.core.orm.entity.AdesioneEntity;
+import org.govway.catalogo.core.orm.entity.ServizioEntity;
+import org.govway.catalogo.core.services.AdesioneService;
+import org.govway.catalogo.core.services.ServizioService;
+import org.govway.catalogo.servlets.model.Grant;
+import org.springframework.test.util.AopTestUtils;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.InfoProfilo;
@@ -141,6 +154,9 @@ public class AuditTest {
 
 	private String operazione;
 
+	/** Dipendenze del controller sostituite da mock nel test, da ripristinare. */
+	private final Map<String, Object> originali = new HashMap<>();
+
 	@BeforeEach
 	public void setUp() {
 		MockitoAnnotations.initMocks(this);
@@ -154,6 +170,9 @@ public class AuditTest {
 
 	@AfterEach
 	public void tearDown() {
+		Object controller = AopTestUtils.getTargetObject(this.auditController);
+		this.originali.forEach((campo, valore) -> ReflectionTestUtils.setField(controller, campo, valore));
+		this.originali.clear();
 		SecurityContextHolder.clearContext();
 	}
 
@@ -332,6 +351,64 @@ public class AuditTest {
 		assertThrows(NotFoundException.class, () -> this.auditController.getAudit(UUID.randomUUID()));
 	}
 
+	/**
+	 * Audit di un servizio: chi vi ha un ruolo da referente vede le operazioni di tutti sul servizio e
+	 * sulle sue adesioni; il registro senza filtro resta limitato alle proprie operazioni.
+	 */
+	@Test
+	public void referenteServizioVedeTutteLeOperazioniDelServizio() {
+		Scenario sc = new Scenario();
+		conRuoli(sc, List.of(Ruolo.REFERENTE), false, List.of());
+		autentica(UTENTE_ORGANIZZAZIONE);
+
+		assertEquals(Set.of(sc.servizio.getIdOperazione(), sc.adesione.getIdOperazione(), sc.propria.getIdOperazione()),
+				ids(cerca(sc.idServizio, null)));
+		assertEquals(Set.of(sc.propria.getIdOperazione()), ids(cerca()));
+		assertEquals(sc.adesione.getIdOperazione(), dettaglio(sc.adesione));
+	}
+
+	/** Il solo richiedente del servizio vede le operazioni sul servizio, non quelle sulle adesioni. */
+	@Test
+	public void richiedenteServizioNonVedeLeAdesioni() {
+		Scenario sc = new Scenario();
+		conRuoli(sc, List.of(Ruolo.RICHIEDENTE), false, List.of());
+		autentica(UTENTE_ORGANIZZAZIONE);
+
+		assertEquals(Set.of(sc.servizio.getIdOperazione(), sc.propria.getIdOperazione()), ids(cerca(sc.idServizio, null)));
+		assertEquals(sc.servizio.getIdOperazione(), dettaglio(sc.servizio));
+		assertThrows(NotFoundException.class, () -> dettaglio(sc.adesione));
+	}
+
+	/** Senza ruolo sul servizio, o per un package, si vedono solo le proprie operazioni. */
+	@Test
+	public void senzaRuoloOPackageSoloLeProprieOperazioni() {
+		Scenario sc = new Scenario();
+		conRuoli(sc, List.of(), false, List.of());
+		autentica(UTENTE_ORGANIZZAZIONE);
+		assertEquals(Set.of(sc.propria.getIdOperazione()), ids(cerca(sc.idServizio, null)));
+		assertThrows(NotFoundException.class, () -> dettaglio(sc.servizio));
+
+		conRuoli(sc, List.of(Ruolo.REFERENTE), true, List.of());
+		assertEquals(Set.of(sc.propria.getIdOperazione()), ids(cerca(sc.idServizio, null)));
+		assertThrows(NotFoundException.class, () -> dettaglio(sc.servizio));
+	}
+
+	/** Chi ha un ruolo sull'adesione ne vede tutte le operazioni, non quelle del solo servizio. */
+	@Test
+	public void ruoloSullAdesioneVedeTutteLeSueOperazioni() {
+		Scenario sc = new Scenario();
+		conRuoli(sc, List.of(), false, List.of(Ruolo.RICHIEDENTE));
+		autentica(UTENTE_ORGANIZZAZIONE);
+
+		assertEquals(Set.of(sc.adesione.getIdOperazione()), ids(cerca(null, sc.idAdesione)));
+		assertEquals(sc.adesione.getIdOperazione(), dettaglio(sc.adesione));
+		assertThrows(NotFoundException.class, () -> dettaglio(sc.servizio));
+
+		conRuoli(sc, List.of(), false, List.of());
+		assertTrue(cerca(null, sc.idAdesione).isEmpty());
+		assertThrows(NotFoundException.class, () -> dettaglio(sc.adesione));
+	}
+
 	/** Senza audit.analisi_contenuti nel file la configurazione esposta riporta il default effettivo. */
 	@Test
 	public void analisiContenutiDisabilitataPerDefault() {
@@ -342,6 +419,69 @@ public class AuditTest {
 	public void utenteAnonimoNonAutorizzato() {
 		when(this.authentication.getPrincipal()).thenReturn(null);
 		assertThrows(NotAuthorizedException.class, this::cerca);
+	}
+
+	/** Operazioni di altri utenti su un servizio, su una sua adesione e su un altro servizio, piu` una propria. */
+	private final class Scenario {
+		final UUID idServizio = UUID.randomUUID();
+		final UUID idAdesione = UUID.randomUUID();
+		final AuditOperazioneEntity servizio = suServizio(this.idServizio, null, idUtente(UTENTE_GESTORE));
+		final AuditOperazioneEntity adesione = suServizio(this.idServizio, this.idAdesione, idUtente(UTENTE_GESTORE));
+		final AuditOperazioneEntity altroServizio = suServizio(UUID.randomUUID(), null, idUtente(UTENTE_GESTORE));
+		final AuditOperazioneEntity propria = suServizio(this.idServizio, null, idUtente(UTENTE_ORGANIZZAZIONE));
+	}
+
+	private AuditOperazioneEntity suServizio(UUID idServizio, UUID idAdesione, String idUtente) {
+		AuditOperazioneEntity o = nuova(idUtente, ESITO.OK);
+		o.setIdServizio(idServizio.toString());
+		o.setIdAdesione(idAdesione != null ? idAdesione.toString() : null);
+		assertTrue(this.auditService.registra(o));
+		return o;
+	}
+
+	/**
+	 * Ruoli dell'utente sul servizio e sull'adesione dello scenario: servizi, adesioni e autorizzazioni
+	 * del controller sostituiti da mock fino alla fine del test.
+	 */
+	private void conRuoli(Scenario sc, List<Ruolo> ruoliServizio, boolean isPackage, List<Ruolo> ruoliAdesione) {
+		ServizioEntity servizio = new ServizioEntity();
+		servizio.setIdServizio(sc.idServizio.toString());
+		servizio.set_package(isPackage);
+		AdesioneEntity adesione = new AdesioneEntity();
+		adesione.setIdAdesione(sc.idAdesione.toString());
+
+		ServizioService servizi = mock(ServizioService.class);
+		when(servizi.find(sc.idServizio)).thenReturn(Optional.of(servizio));
+		AdesioneService adesioni = mock(AdesioneService.class);
+		when(adesioni.findByIdAdesione(sc.idAdesione.toString())).thenReturn(Optional.of(adesione));
+		ServizioAuthorization autServizio = mock(ServizioAuthorization.class);
+		when(autServizio.getGrant(servizio)).thenReturn(new Grant().ruoli(ruoliServizio));
+		AdesioneAuthorization autAdesione = mock(AdesioneAuthorization.class);
+		when(autAdesione.getGrant(adesione)).thenReturn(new Grant().ruoli(ruoliAdesione));
+
+		sostituisci("servizioService", servizi);
+		sostituisci("adesioneService", adesioni);
+		sostituisci("servizioAuthorization", autServizio);
+		sostituisci("adesioneAuthorization", autAdesione);
+	}
+
+	private void sostituisci(String campo, Object mock) {
+		Object controller = AopTestUtils.getTargetObject(this.auditController);
+		this.originali.putIfAbsent(campo, ReflectionTestUtils.getField(controller, campo));
+		ReflectionTestUtils.setField(controller, campo, mock);
+	}
+
+	private List<ItemAudit> cerca(UUID idServizio, UUID idAdesione) {
+		return this.auditController.listAudit(null, null, null, null, null, null, null, this.operazione, null, null, idServizio,
+				idAdesione, null, null, null, null, 0, 50, null).getBody().getContent();
+	}
+
+	private static Set<String> ids(List<ItemAudit> righe) {
+		return righe.stream().map(i -> i.getIdOperazione().toString()).collect(Collectors.toSet());
+	}
+
+	private String dettaglio(AuditOperazioneEntity o) {
+		return this.auditController.getAudit(UUID.fromString(o.getIdOperazione())).getBody().getIdOperazione().toString();
 	}
 
 	private List<ItemAudit> cerca() {
