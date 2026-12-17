@@ -324,14 +324,14 @@
 		},
 		"AUDIT_OPS": {
 			"TITLE": {
-				"RegistroOperazioni": "Operations log",
+				"RegistroOperazioni": "Audit",
 				"LeMieOperazioni": "My operations"
 			},
 			"PLACEHOLDER": {
 				"Search": "Search by user (principal) or filter the operations..."
 			},
 			"LABEL": {
-				"Filtri": "Log filters",
+				"Filtri": "Audit filters",
 				"Data": "Date",
 				"DataDa": "From",
 				"DataA": "To",
@@ -348,12 +348,12 @@
 				"IdRisorsa": "Target identifier"
 			},
 			"MENU": {
-				"RegistroServizio": "Operations log",
-				"RegistroAdesione": "Operations log"
+				"RegistroServizio": "Audit",
+				"RegistroAdesione": "Audit"
 			},
 			"MESSAGE": {
 				"OperazioneHelp": "Exact name of the operation, for example updateStatoAdesione.",
-				"RisorsaCancellata": "Operations stay in the log even after the target is deleted."
+				"RisorsaCancellata": "Operations stay in the audit even after the target is deleted."
 			},
 			"BUTTON": {
 				"ApriServizio": "Open the service",
@@ -626,7 +626,7 @@
 				"adesioni": "Subscription",
 				"adesioni-export": "Subscriptions export",
 				"api": "API",
-				"audit": "Operations log",
+				"audit": "Audit",
 				"aziende-esterne": "External company",
 				"classi-utente": "User class",
 				"client": "Client",
@@ -1960,7 +1960,7 @@
 			"OpenInNewWindow": "Open in new window",
 			"Organizations": "Organizations",
 			"Pdnd": "PDND",
-			"RegistroOperazioni": "Operations log",
+			"RegistroOperazioni": "Audit",
 			"Services": "Services",
 			"ServicesApi": "API",
 			"Settings": "Settings",

@@ -64,7 +64,7 @@ export class WorkflowComponent implements OnInit {
 
   /** Voce "Storico degli stati" in fondo al menu, se abilitata nella configurazione. */
   _storicoAttivo: boolean = false;
-  /** Voce "Registro operazioni dell'adesione" per chi vede anche le operazioni degli altri utenti (per il servizio è nel menu "tre punti"). */
+  /** Voce "Audit" dell'adesione per chi vede anche le operazioni degli altri utenti (per il servizio è nel menu "tre punti"). */
   _registroAttivo: boolean = false;
 
   constructor(

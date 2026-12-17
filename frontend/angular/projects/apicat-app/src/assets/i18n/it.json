@@ -324,14 +324,14 @@
 		},
 		"AUDIT_OPS": {
 			"TITLE": {
-				"RegistroOperazioni": "Registro operazioni",
+				"RegistroOperazioni": "Audit",
 				"LeMieOperazioni": "Le mie operazioni"
 			},
 			"PLACEHOLDER": {
 				"Search": "Cerca per utente (principal) o filtra le operazioni..."
 			},
 			"LABEL": {
-				"Filtri": "Filtri del registro",
+				"Filtri": "Filtri dell'audit",
 				"Data": "Data",
 				"DataDa": "Dal",
 				"DataA": "Al",
@@ -348,12 +348,12 @@
 				"IdRisorsa": "Identificativo dell'oggetto"
 			},
 			"MENU": {
-				"RegistroServizio": "Registro operazioni",
-				"RegistroAdesione": "Registro operazioni"
+				"RegistroServizio": "Audit",
+				"RegistroAdesione": "Audit"
 			},
 			"MESSAGE": {
 				"OperazioneHelp": "Nome esatto dell'operazione, ad esempio updateStatoAdesione.",
-				"RisorsaCancellata": "Le operazioni restano nel registro anche dopo la cancellazione dell'oggetto."
+				"RisorsaCancellata": "Le operazioni restano nell'audit anche dopo la cancellazione dell'oggetto."
 			},
 			"BUTTON": {
 				"ApriServizio": "Apri il servizio",
@@ -626,7 +626,7 @@
 				"adesioni": "Adesione",
 				"adesioni-export": "Esportazione delle adesioni",
 				"api": "API",
-				"audit": "Registro operazioni",
+				"audit": "Audit",
 				"aziende-esterne": "Azienda esterna",
 				"classi-utente": "Classe utente",
 				"client": "Client",
@@ -1960,7 +1960,7 @@
 			"OpenInNewWindow": "Apri in una nuova finestra",
 			"Organizations": "Organizzazioni",
 			"Pdnd": "PDND",
-			"RegistroOperazioni": "Registro operazioni",
+			"RegistroOperazioni": "Audit",
 			"Services": "Servizi",
 			"ServicesApi": "API",
 			"Settings": "Impostazioni",
@@ -2378,7 +2378,7 @@
 				"NoDeleteReferent": "Non è possibile eliminare il referente.",
 				"NoMessageError": "Non ci sono messaggi di errore.",
 				"AUD": {
-					"404": "Operazione [{{idOperazione}}] non trovata nel registro"
+					"404": "Operazione [{{idOperazione}}] non trovata nell'audit"
 				},
 				"NTF": {
 					"400": {
