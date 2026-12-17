@@ -239,9 +239,9 @@ class AuditModificheTest {
 
 		List<Map<String, Object>> lst = modifiche(m);
 		assertTrue(((List<?>) lst.get(0).get("campi")).contains(Map.of("campo", "raw_data", "dopo",
-				"[14 byte, sha256:e02589bb1d473868dcf7b3aa04606ea7f19b148b307abc35f62cc83860ad2a1a]")), lst.toString());
-		assertEquals(List.of(Map.of("campo", "immagine", "dopo", "[4 byte, sha256:0f4636c78f65d3639ece5a064b5ae753e3408614a14fb18ab4d7540d2c248543]"),
-				Map.of("campo", "altro", "dopo", "[3 byte, sha256:59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138]")),
+				file(14, "e02589bb1d473868dcf7b3aa04606ea7f19b148b307abc35f62cc83860ad2a1a"))), lst.toString());
+		assertEquals(List.of(Map.of("campo", "immagine", "dopo", file(4, "0f4636c78f65d3639ece5a064b5ae753e3408614a14fb18ab4d7540d2c248543")),
+				Map.of("campo", "altro", "dopo", file(3, "59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138"))),
 				lst.get(1).get("campi"));
 	}
 
@@ -261,8 +261,8 @@ class AuditModificheTest {
 		List<?> campi = (List<?>) modifiche(m).get(0).get("campi");
 		assertEquals(3, campi.size(), campi.toString());
 		assertEquals(Map.of("campo", "immagine",
-				"prima", "[2 byte, sha256:c79b932e1e1da3c0e098e5ad2c422937eb904a76cf61d83975a74a68fbb04b99]",
-				"dopo", "[2 byte, sha256:a12871fee210fb8619291eaea194581cbd2531e4b23759d225f6806923f63222]"), campi.get(0));
+				"prima", file(2, "c79b932e1e1da3c0e098e5ad2c422937eb904a76cf61d83975a74a68fbb04b99"),
+				"dopo", file(2, "a12871fee210fb8619291eaea194581cbd2531e4b23759d225f6806923f63222")), campi.get(0));
 		assertEquals(Map.of("campo", "password", "prima", AuditModifiche.MASCHERATO, "dopo", AuditModifiche.MASCHERATO), campi.get(1));
 	}
 
@@ -287,6 +287,11 @@ class AuditModificheTest {
 		m.creazione(estensioneClient(11L, "password"), 11L, new Object[] { "password", "nuova" }, proprieta, tipi(Set.of()));
 
 		assertEquals(2, modifiche(m).size());
+	}
+
+	/** Rappresentazione attesa di un contenuto binario o di un file. */
+	private static Map<String, Object> file(long dimensione, String sha256) {
+		return Map.of("dimensione", dimensione, "sha256", sha256);
 	}
 
 	private static EstensioneClientEntity estensioneClient(Long id, String nome) {

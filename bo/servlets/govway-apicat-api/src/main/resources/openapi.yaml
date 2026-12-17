@@ -6570,7 +6570,8 @@ components:
           il catalogo (es. le scritture verso la PDND).
         - payload: richiesta cosi` come ricevuta: parametri della query (parametri) e body JSON (payload),
           anche per le operazioni fallite. I file in base64 (content, document, immagine) sono sostituiti
-          dalla loro dimensione e i valori riservati (password, secret, ...) mascherati.
+          da dimensione e digest SHA-256 (ContenutoFileAudit) e i valori riservati (password, secret, ...)
+          mascherati.
       type: object
       required:
         - modalita
@@ -6587,7 +6588,7 @@ components:
           type: object
           additionalProperties: true
         payload:
-          description: "Modalita` payload: body JSON della richiesta cosi` come ricevuto (anche i campi non previsti e i null inviati); i file in base64 sono sostituiti da [contenuto di N byte omesso, sha256:<hex>] con il digest dei byte decodificati; se il body non e` JSON valido, il testo ricevuto (troncato) o, se binario, la stringa [body di N byte, sha256:<hex>]"
+          description: "Modalita` payload: body JSON della richiesta cosi` come ricevuto (anche i campi non previsti e i null inviati); i file in base64 sono sostituiti da un oggetto ContenutoFileAudit calcolato sui byte decodificati (la stringa [contenuto di N byte omesso] se non sono base64 valido); se il body non e` JSON valido, il testo ricevuto (troncato) o, se binario, un oggetto ContenutoFileAudit"
         troncato:
           description: "true se i contenuti superavano la dimensione massima e sono stati ridotti (modifiche oltre la centesima omesse, payload sostituito dalla sola dimensione)"
           type: boolean
@@ -6623,7 +6624,7 @@ components:
           description: "Nome del campo in snake_case"
           type: string
         prima:
-          description: "Valore prima dell'operazione: testo, numero, booleano o, per le collezioni, nulla. I riferimenti ad altre entita` sono riportati con il loro nome o identificativo, i testi salvati come byte come testo, i contenuti binari e i file con dimensione e digest SHA-256 ([N byte, sha256:<hex>]), i valori riservati mascherati. Il campo compare anche se prima e dopo si leggono uguali quando il valore e` cambiato ma non e` visualizzabile (riservato, troncato o binario della stessa dimensione)"
+          description: "Valore prima dell'operazione: testo, numero, booleano o, per le collezioni, nulla. I riferimenti ad altre entita` sono riportati con il loro nome o identificativo, i testi salvati come byte come testo, i contenuti binari e i file (es. raw_data dei documenti) con un oggetto ContenutoFileAudit (dimensione e digest SHA-256) al posto del contenuto, i valori riservati mascherati. Il campo compare anche se prima e dopo si leggono uguali quando il valore e` cambiato ma non e` visualizzabile (riservato o troncato)"
         dopo:
           description: "Valore dopo l'operazione, con le stesse regole di prima"
         aggiunti:
@@ -6636,6 +6637,20 @@ components:
           type: array
           items:
             type: string
+    ContenutoFileAudit:
+      description: "Rappresentazione di un contenuto binario o di un file nei contenuti dell'operazione, al posto del contenuto stesso: il digest identifica il file e si verifica con gli strumenti standard (es. sha256sum sul file scaricato)"
+      type: object
+      required:
+        - dimensione
+      properties:
+        dimensione:
+          description: "Dimensione del contenuto in byte"
+          type: integer
+          format: int64
+        sha256:
+          description: "Digest SHA-256 dei byte del contenuto, in esadecimale minuscolo"
+          type: string
+          pattern: "^[0-9a-f]{64}$"
     AzioneModificaAuditEnum:
       type: string
       enum:

@@ -87,8 +87,8 @@ class AuditContenutiTest {
 		assertEquals(AuditModifiche.MASCHERATO, p.at("/dati_specifici/password").asText());
 		assertEquals(AuditModifiche.MASCHERATO, p.at("/dati_specifici/client_secret").asText());
 		assertEquals("spec.yaml", p.at("/documento/filename").asText());
-		assertEquals("[contenuto di 4 byte omesso, sha256:e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677]",
-				p.at("/documento/content").asText());
+		assertEquals(4, p.at("/documento/content/dimensione").asLong());
+		assertEquals("e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677", p.at("/documento/content/sha256").asText());
 		assertEquals(AuditModifiche.MASCHERATO, p.at("/proprieta_custom/0/valore").asText());
 		assertEquals("http://x", p.at("/proprieta_custom/1/valore").asText());
 		assertTrue(p.get("descrizione").asText().endsWith("... [troncato]"));
@@ -115,14 +115,29 @@ class AuditContenutiTest {
 		assertEquals("0.10", p.get("importo").decimalValue().toPlainString());
 	}
 
-	/** Un body che non e` JSON resta come testo, uno binario con la sola dimensione, uno vuoto non c'e`. */
+	/** Un body che non e` JSON resta come testo, uno binario con dimensione e digest, uno vuoto non c'e`. */
 	@Test
 	void payloadNonJson() {
 		assertEquals("{\"stato\": ", this.contenuti.toPayload("{\"stato\": ".getBytes(StandardCharsets.UTF_8)).asText());
 		assertEquals("{\"a\":1} x", this.contenuti.toPayload("{\"a\":1} x".getBytes(StandardCharsets.UTF_8)).asText());
-		assertEquals("[body di 3 byte, sha256:942e1e2a66a427b6551732f758bc314f22b9cdec9365a3425c9184de299392b5]",
-				this.contenuti.toPayload(new byte[] { (byte) 0xFF, 0, 1 }).asText());
+		JsonNode binario = this.contenuti.toPayload(new byte[] { (byte) 0xFF, 0, 1 });
+		assertEquals(3, binario.get("dimensione").asLong());
+		assertEquals("942e1e2a66a427b6551732f758bc314f22b9cdec9365a3425c9184de299392b5", binario.get("sha256").asText());
 		assertNull(this.contenuti.toPayload(new byte[0]));
+	}
+
+	/** Nel JSON salvato il file e` un oggetto con dimensione e digest. */
+	@Test
+	void fileNelJsonSalvatoComeOggetto() throws Exception {
+		Raccolta raccolta = new Raccolta(AnalisiContenutiAuditEnum.PAYLOAD);
+		ReflectionTestUtils.setField(raccolta, "payload",
+				this.contenuti.toPayload("{\"documento\":{\"filename\":\"a.txt\",\"content\":\"QUJDRA==\"}}".getBytes(StandardCharsets.UTF_8)));
+
+		Map<?, ?> c = JSON.readValue(this.contenuti.crea(raccolta, new MockHttpServletRequest(), ESITO.OK), Map.class);
+
+		assertEquals(Map.of("filename", "a.txt", "content",
+				Map.of("dimensione", 4, "sha256", "e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677")),
+				((Map<?, ?>) c.get("payload")).get("documento"));
 	}
 
 	/** I null inviati arrivano nel JSON salvato. */

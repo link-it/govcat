@@ -72,6 +72,10 @@ final class AuditModifiche {
 	static final String MODIFICA = "modifica";
 	static final String ELIMINAZIONE = "eliminazione";
 
+	/** Proprieta` della rappresentazione di un contenuto binario o di un file, vedi {@link #contenutoFile(byte[])}. */
+	static final String DIMENSIONE = "dimensione";
+	static final String SHA256 = "sha256";
+
 	/** Valore che sostituisce i dati riservati. */
 	static final String MASCHERATO = "******";
 
@@ -387,7 +391,8 @@ final class AuditModifiche {
 	/**
 	 * Valore di un campo da riportare: testo, numero o booleano; un'entita` collegata e` riportata
 	 * con il suo nome (o identificativo), un testo salvato come byte come testo, un contenuto binario
-	 * o un file con la dimensione e il digest SHA-256, un dato riservato mascherato.
+	 * o un file con {@link #contenutoFile(byte[]) dimensione e digest SHA-256}, un dato riservato
+	 * mascherato.
 	 */
 	private static Object valore(Object entita, String proprieta, Object valore, boolean riferimento) {
 		if(valore == null) {
@@ -402,11 +407,13 @@ final class AuditModifiche {
 		if(valore instanceof byte[] b) {
 			// testo salvato come byte (es. descrizione dell'API, risorse dei profili) o contenuto binario
 			String testo = CONTENUTI_FILE.contains(Hibernate.getClassLazy(entita).getName() + "." + proprieta) ? null : testo(b);
-			return testo != null ? tronca(testo) : "[" + b.length + " byte, " + digest(b) + "]";
+			return testo != null ? tronca(testo) : contenutoFile(b);
 		}
 		if(valore instanceof Blob blob) {
 			try {
-				return "[" + blob.length() + " byte]";
+				Map<String, Object> m = new LinkedHashMap<>();
+				m.put(DIMENSIONE, blob.length());
+				return m;
 			} catch(Exception e) {
 				return "[contenuto binario]";
 			}
@@ -452,12 +459,21 @@ final class AuditModifiche {
 	}
 
 	/**
-	 * Digest SHA-256 di un contenuto nel formato {@code sha256:<hex minuscolo>}: identifica il file
+	 * Rappresentazione di un contenuto binario o di un file al posto del contenuto stesso:
+	 * {@code {"dimensione": <byte>, "sha256": "<hex minuscolo>"}}. Il digest identifica il file
 	 * senza riportarlo e si verifica con gli strumenti standard (es. sha256sum).
 	 */
-	static String digest(byte[] contenuto) {
+	static Map<String, Object> contenutoFile(byte[] contenuto) {
+		Map<String, Object> m = new LinkedHashMap<>();
+		m.put(DIMENSIONE, (long) contenuto.length);
+		m.put(SHA256, sha256(contenuto));
+		return m;
+	}
+
+	/** Digest SHA-256 di un contenuto in esadecimale minuscolo. */
+	static String sha256(byte[] contenuto) {
 		try {
-			return "sha256:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(contenuto));
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(contenuto));
 		} catch(NoSuchAlgorithmException e) {
 			// SHA-256 e` obbligatorio in ogni JVM
 			throw new IllegalStateException(e);
