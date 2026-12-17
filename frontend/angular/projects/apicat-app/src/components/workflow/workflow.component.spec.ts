@@ -7,17 +7,14 @@ describe('WorkflowComponent', () => {
     getRequiredProfiles: vi.fn().mockImplementation((e: any) => [...new Set((e?.client_richiesti || []).map((c: any) => c?.profilo).filter(Boolean))]),
     canChangeStatus: vi.fn().mockReturnValue(false),
     isGestore: vi.fn().mockReturnValue(false),
-    isCoordinatore: vi.fn().mockReturnValue(false),
-    isAmministratoreOrganizzazione: vi.fn().mockReturnValue(false),
     canArchiviare: vi.fn().mockReturnValue(false),
   } as any;
 
   const mockConfigService = { getConfiguration: vi.fn().mockReturnValue({ AppConfig: {} }) } as any;
   const mockModalService = { show: vi.fn() } as any;
-  const mockRouter = { navigate: vi.fn() } as any;
 
   beforeEach(() => {
-    component = new WorkflowComponent(mockAuthService, mockConfigService, mockModalService, mockRouter);
+    component = new WorkflowComponent(mockAuthService, mockConfigService, mockModalService);
     vi.clearAllMocks();
     mockConfigService.getConfiguration.mockReturnValue({ AppConfig: {} });
   });
@@ -135,42 +132,4 @@ describe('WorkflowComponent', () => {
     });
   });
 
-  describe('registro operazioni', () => {
-    const avvia = (module: string, data: any) => {
-      component.module = module;
-      component.data = data;
-      component.workflow = { cambi_stato: [] };
-      component.config = { options: { status: { values: {} } } };
-      component.ngOnInit();
-    };
-
-    it('should add the item of the subscription only for who sees the operations of the others', () => {
-      mockAuthService.isGestore.mockReturnValue(false);
-      avvia('adesione', { id_adesione: 'a1', stato: 'bozza' });
-      expect(component._registroAttivo).toBe(false);
-      mockAuthService.isAmministratoreOrganizzazione.mockReturnValue(true);
-      avvia('adesione', { id_adesione: 'a1', stato: 'bozza' });
-      expect(component._registroAttivo).toBe(true);
-      avvia('adesione', { stato: 'bozza' });
-      expect(component._registroAttivo).toBe(false);
-      avvia('servizio', { id_servizio: 's1', stato: 'bozza' });
-      expect(component._registroAttivo).toBe(false);
-      mockAuthService.isAmministratoreOrganizzazione.mockReturnValue(false);
-    });
-
-    it('should open the log as a child page of the subscription', () => {
-      mockAuthService.isGestore.mockReturnValue(true);
-      avvia('servizio', { id_servizio: 's1', stato: 'bozza' });
-      component.apriRegistro();
-      expect(mockRouter.navigate).not.toHaveBeenCalled();
-      avvia('adesione', { id_adesione: 'a1', stato: 'bozza' });
-      mockRouter.url = '/adesioni/a1';
-      component.apriRegistro();
-      expect(mockRouter.navigate).toHaveBeenLastCalledWith(['/adesioni', 'a1', 'registro-operazioni']);
-      mockRouter.url = '/servizi/s1/adesioni/a1';
-      component.apriRegistro();
-      expect(mockRouter.navigate).toHaveBeenLastCalledWith(['/servizi', 's1', 'adesioni', 'a1', 'registro-operazioni']);
-      mockAuthService.isGestore.mockReturnValue(false);
-    });
-  });
 });

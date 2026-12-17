@@ -71,6 +71,8 @@ import { NotificationBarComponent } from '@app/views/notifications/notification-
 import { AdesioneRateLimitingComponent } from './adesione-rate-limiting/adesione-rate-limiting.component';
 import { AdesioneRateLimitingVerificaComponent } from './adesione-rate-limiting-verifica/adesione-rate-limiting-verifica.component';
 import { rateLimitingMockAttivo } from '@app/views/servizi/rate-limiting.mock';
+import { SEGMENTO_REGISTRO } from '@app/views/registro-operazioni/registro-operazioni';
+import { configuraAdesioneVisibile } from '../configura-adesione';
 
 export enum AccordionType {
     GENERAL_INFO = 'accordion-general-info',
@@ -278,6 +280,15 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
      * "Elimina adesione", aggiunta solo per il gestore.
      */
     _bottomActions: MenuAction[] = [];
+
+    private readonly _AUDIT_ACTION = new MenuAction({
+        type: 'menu',
+        title: 'APP.AUDIT_OPS.MENU.RegistroAdesione',
+        icon: 'journal-text',
+        subTitle: '',
+        action: SEGMENTO_REGISTRO,
+        enabled: true
+    });
 
     private readonly _DELETE_ADESIONE_ACTION = new MenuAction({
         type: 'menu',
@@ -862,14 +873,15 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
         });
         this._otherActions = Object.assign([], _otherActions);
 
-        // Voci "in fondo" del dropdown: l'eliminazione adesione e'
-        // sempre l'ultima voce e visibile solo per il gestore.
-        // Divider di separazione dalle voci interne del componente.
-        this._bottomActions = _isGestore
-            ? [
-                new MenuAction({ type: 'divider', enabled: true }),
-                { ...this._DELETE_ADESIONE_ACTION }
-            ]
+        // Voci "in fondo" del dropdown: l'audit, con la stessa visibilita` di "Configura",
+        // e l'eliminazione dell'adesione, sempre ultima e solo per il gestore.
+        const _audit = configuraAdesioneVisibile(this.authenticationService, this.adesione, this.grant?.ruoli || []);
+        const _voci: MenuAction[] = [
+            ...(_audit ? [{ ...this._AUDIT_ACTION }] : []),
+            ...(_isGestore ? [{ ...this._DELETE_ADESIONE_ACTION }] : [])
+        ];
+        this._bottomActions = _voci.length
+            ? [new MenuAction({ type: 'divider', enabled: true }), ..._voci]
             : [];
     }
     
@@ -2345,6 +2357,9 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
         }
         if(event.action == 'delete_adesione') {
             this._confirmDeleteAdesione();
+        }
+        if(event.action == SEGMENTO_REGISTRO) {
+            this.router.navigate([SEGMENTO_REGISTRO], { relativeTo: this.route });
         }
     }
 

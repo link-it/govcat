@@ -3,6 +3,8 @@
 	* [Frontend]
 	Issue 411: il "Registro operazioni" diventa "Audit" in menu, titoli, breadcrumb e
 	  bottoni (italiano e inglese).
+	Issue 411: la voce "Audit" di servizi e adesioni compare a chi vede "Gestione" o
+	  "Configura"; nell'adesione è anche in vetrina e nel menu tre punti del wizard.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

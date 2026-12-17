@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import {
-  altriDettagli, cambiStato, contestoRisorsa, erroreDettaglio, filtroContesto, messaggiErrore, rottaRegistroContesto, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
+  altriDettagli, cambiStato, contestoRisorsa, erroreDettaglio, filtroContesto, messaggiErrore, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   analisiContenutiAttiva, chiaveValore, datiBatch, etichettaCampo, etichettaEntita, etichettaOperazione, etichettaTipoRisorsa, nomeLeggibile, righeParametri, tabAmbitiContesto, testoValore, etichettaOperazioneInvocataPdnd, isCodiceErrore, operazioniPdnd, periodoDefault,
   periodoQuery, registroNelMenuAmministrazione, registroRisorsaVisibile, righeQuoteApi, righeRateLimiting, testoErrore, titoloRiga, vedeOperazioniAltrui
 } from './registro-operazioni';
@@ -29,14 +29,11 @@ describe('registro-operazioni', () => {
     expect(vedeOperazioniAltrui(ruoli())).toBe(false);
   });
 
-  it('should filter and route the log opened from a service, a subscription or an organization', () => {
+  it('should filter the log opened from a service, a subscription or an organization', () => {
     expect(filtroContesto('servizio', 's1')).toEqual({ id_servizio: 's1' });
     expect(filtroContesto('organizzazione', 'o1')).toEqual({ id_organizzazione: 'o1' });
     expect(filtroContesto(null, 's1')).toEqual({});
     expect(filtroContesto('adesione', null)).toEqual({});
-    expect(rottaRegistroContesto('servizio', 's1', '/qualsiasi')).toEqual(['/servizi', 's1', 'registro-operazioni']);
-    expect(rottaRegistroContesto('adesione', 'a1', '/adesioni/a1?x=1')).toEqual(['/adesioni', 'a1', 'registro-operazioni']);
-    expect(rottaRegistroContesto('adesione', 'a1', '/servizi/s1/adesioni/a1')).toEqual(['/servizi', 's1', 'adesioni', 'a1', 'registro-operazioni']);
   });
 
   it('should filter the log of a configuration object on its type and id', () => {

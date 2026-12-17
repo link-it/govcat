@@ -24,7 +24,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { AuthenticationService } from '@app/services/authentication.service';
 import { OpenAPIService } from '@app/services/openAPI.service';
 import { apiConAuditInAmbienti, auditAbilitato, MENU_AUDIT_ATTIVO } from '@app/views/servizi/transazioni/audit';
-import { SEGMENTO_REGISTRO, vedeOperazioniAltrui } from '@app/views/registro-operazioni/registro-operazioni';
+import { SEGMENTO_REGISTRO } from '@app/views/registro-operazioni/registro-operazioni';
 
 import { ConfigService, MenuAction } from '@linkit/components';
 
@@ -77,7 +77,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
   @Input() currentAction: string | null = null;
   /** Voce per tornare alla vetrina del servizio, insieme alla gestione. */
   @Input() showVetrina: boolean = false;
-  /** Voce "Audit" del servizio, per chi vede anche le operazioni degli altri utenti. */
+  /** Voce "Audit" del servizio: la visibilità (la stessa di "Gestione") la decide la pagina. */
   @Input() showRegistro: boolean = false;
 
   @Output() action: EventEmitter<any> = new EventEmitter();
@@ -156,7 +156,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
     const _verifiche = _monitoraggio && this._showVerifiche && this.currentAction !== 'verifiche';
     const _vociMonitoraggio = _transazioni || _statistiche || _audit || _verifiche;
     const _comunicazioni = this.showComunications && this._showCommunicationsMenuConfig && this.currentAction !== 'comunicazioni';
-    const _registro = this.showRegistro && this.currentAction !== SEGMENTO_REGISTRO && vedeOperazioniAltrui(this.authenticationService);
+    const _registro = this.showRegistro && this.currentAction !== SEGMENTO_REGISTRO;
     const _menuActions = [
       // new MenuAction({
       //   type: 'label',

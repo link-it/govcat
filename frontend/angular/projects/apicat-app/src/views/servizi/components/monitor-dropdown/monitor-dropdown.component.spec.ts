@@ -17,10 +17,7 @@ describe('MonitorDropdwnComponent', () => {
       verifiche_abilitate: true,
       ruoli_abilitati: []
     }),
-    hasRole: vi.fn().mockReturnValue(false),
-    isGestore: vi.fn().mockReturnValue(false),
-    isCoordinatore: vi.fn().mockReturnValue(false),
-    isAmministratoreOrganizzazione: vi.fn().mockReturnValue(false)
+    hasRole: vi.fn().mockReturnValue(false)
   } as any;
 
   const mockConfigService = {
@@ -173,15 +170,12 @@ describe('MonitorDropdwnComponent', () => {
       expect(abilitata('vetrina')).toBe(false);
     });
 
-    it('should show the operations log of the service under the communications, with the same permissions', () => {
+    it('should show the operations log of the service under the communications, when the page asks for it', () => {
       const registro = () => component._menuActions.find((m: any) => m.action === 'registro-operazioni');
       component.showComunications = true;
       component.ngOnInit();
       expect(registro()?.enabled).toBe(false);
       component.showRegistro = true;
-      component.initMenu();
-      expect(registro()?.enabled).toBe(false);
-      mockAuthenticationService.isAmministratoreOrganizzazione.mockReturnValue(true);
       component.initMenu();
       expect(registro()?.enabled).toBe(true);
       const azioni = component._menuActions.map((m: any) => m.action);
@@ -189,11 +183,9 @@ describe('MonitorDropdwnComponent', () => {
       component.currentAction = 'registro-operazioni';
       component.initMenu();
       expect(registro()?.enabled).toBe(false);
-      mockAuthenticationService.isAmministratoreOrganizzazione.mockReturnValue(false);
     });
 
     it('should keep the divider after the log when the communications are hidden', () => {
-      mockAuthenticationService.isGestore.mockReturnValue(true);
       component.showComunications = false;
       component.showRegistro = true;
       component.showManagement = true;
@@ -202,7 +194,6 @@ describe('MonitorDropdwnComponent', () => {
       expect(component._menuActions[i].enabled).toBe(true);
       expect(component._menuActions[i + 1].type).toBe('divider');
       expect(component._menuActions[i + 1].enabled).toBe(true);
-      mockAuthenticationService.isGestore.mockReturnValue(false);
     });
 
     it('should exclude the communications item on the communications page', () => {
