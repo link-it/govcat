@@ -454,6 +454,17 @@
               <ng-container *ngTemplateOutlet="copiaTpl; context: { $implicit: item.path, descritto: 'ro-path' }"></ng-container>
             </div>
           }
+          @if (item.query) {
+            <div class="ro-riquadro ro-riquadro-query mb-2">
+              <span class="ro-etichetta-query">{{ 'APP.AUDIT_OPS.FIELD.query' | translate }}</span>
+              <code class="ro-query" id="ro-query" [tooltip]="item.query" container="body">
+                @for (parametro of _parametriQuery; track $index) {
+                  <span class="d-block">{{ parametro }}</span>
+                }
+              </code>
+              <ng-container *ngTemplateOutlet="copiaTpl; context: { $implicit: item.query, descritto: 'ro-query' }"></ng-container>
+            </div>
+          }
           <dl class="ro-campi">
             <div class="ro-campo-intero">
               <dt>{{ 'APP.AUDIT_OPS.LABEL.Operazione' | translate }}</dt>

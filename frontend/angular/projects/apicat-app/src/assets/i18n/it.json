@@ -389,6 +389,7 @@
 				"nome_organizzazione": "Organizzazione",
 				"ruoli_risorsa": "Ruoli sull'oggetto",
 				"richiesta": "Richiesta",
+				"query": "Parametri",
 				"durata": "Durata",
 				"modalita_autenticazione": "Modalità di autenticazione",
 				"token_issuer": "Emittente del token",

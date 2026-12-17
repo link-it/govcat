@@ -389,6 +389,7 @@
 				"nome_organizzazione": "Organization",
 				"ruoli_risorsa": "Roles on the target",
 				"richiesta": "Request",
+				"query": "Query parameters",
 				"durata": "Duration",
 				"modalita_autenticazione": "Authentication mode",
 				"token_issuer": "Token issuer",

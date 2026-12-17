@@ -29,7 +29,7 @@ import {
   altriDettagli, analisiContenutiAttiva, etichettaApriRisorsa, puoAprireSezione, cambiStato, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   chiaveRuoloRisorsa, chiaveValore, datiBatch, etichettaCampo, etichettaEntita, etichettaOperazione, etichettaOperazioneInvocataPdnd,
   etichettaTipoRisorsa, operazioniPdnd, erroreDettaglio, messaggiErrore, righeParametri, righeQuoteApi, righeRateLimiting, testoErrore, testoValore,
-  contenutoFile, digestBreve, dimensioneLeggibile, fileNelPayload
+  contenutoFile, digestBreve, dimensioneLeggibile, fileNelPayload, parametriQuery
 } from '../registro-operazioni';
 import { localeDaLingua } from '@app/pipes/locale-number.pipe';
 import { AuthenticationService } from '@app/services/authentication.service';
@@ -105,7 +105,7 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   /** Pagine collegate all'operazione, aperte in una nuova scheda (il pannello resta disponibile). */
   _collegamenti: { href: string; etichetta: string }[] = [];
 
-  /** Analisi dei contenuti abilitata: i contenuti si leggono dal dettaglio dell'operazione. */
+  /** Analisi dei contenuti abilitata (non per le letture): i contenuti si leggono dal dettaglio dell'operazione. */
   _analisiContenuti: boolean = false;
   readonly _caricamentoContenuti = signal<boolean>(false);
   readonly _erroreContenuti = signal<string>('');
@@ -146,7 +146,7 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     this._batch = _isBatch ? datiBatch(_dettaglio) : [];
     const _altri = altriDettagli(_dettaglio, _isBatch);
     this._altri = _altri ? JSON.stringify(_altri, null, 2) : '';
-    this._analisiContenuti = analisiContenutiAttiva(Tools.Configurazione);
+    this._analisiContenuti = analisiContenutiAttiva(Tools.Configurazione) && _item.tipo_operazione !== 'lettura';
     if (this._analisiContenuti && _item.id_operazione) { this._caricaContenuti(_item.id_operazione); }
   }
 
@@ -233,6 +233,11 @@ export class RegistroOperazioneDialogComponent implements OnInit {
 
   _digestBreve(digest: string): string {
     return digestBreve(digest);
+  }
+
+  /** Parametri della query string della richiesta, decodificati per la lettura. */
+  get _parametriQuery(): string[] {
+    return parametriQuery(this.item?.query);
   }
 
   _valore(campo: string, valore: string | null | undefined): string {
