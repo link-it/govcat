@@ -34,6 +34,9 @@
 	  terziario e stessa distanza dagli altri pulsanti.
 	Fix: nella gestione organizzazione le liste di Utenti, Domini e Audit occupano lo spazio sotto la
 	  scheda dell'organizzazione e non tagliano più gli ultimi elementi.
+	Accessibilità: nei menu tre punti dei dettagli e nella cronologia della ricerca le voci sono
+	  elementi di elenco (tolto role="presentation"); contrasto del chip "Riuscita" nel dettaglio
+	  dell'Audit portato sopra 4.5:1.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

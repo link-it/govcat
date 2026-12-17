@@ -58,7 +58,7 @@
                   </li>
                 }
                 @if (eliminaVisibile) {
-                  <li role="presentation" class="gl-new-dropdown-item">
+                  <li class="gl-new-dropdown-item">
                     <button type="button" class="dropdown-item" [class.gr-disabilitato]="haFigli()" [attr.aria-disabled]="haFigli() || null" [tooltip]="haFigli() ? ('APP.GROUPS.MESSAGE.HaFigli' | translate) : ''" placement="left" [adaptivePosition]="false" container="body" (click)="elimina()">
                       <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
                         <i class="bi bi-trash text-danger" aria-hidden="true"></i>

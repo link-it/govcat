@@ -31,7 +31,7 @@
               <div tabindex="-1" class="dropdown-menu gl-search-box-by-click-menu" [ngStyle]="{'background-color': backColor}">
                 <div class="gl-new-dropdown-inner">
                   <ul class="gl-new-dropdown-contents" aria-labelledby="history_toggle">
-                    <li role="presentation" class="gl-new-dropdown-text gl-search-box-by-click-history-header">
+                    <li class="gl-new-dropdown-text gl-search-box-by-click-history-header">
                       <p class="b-dropdown-text">
                         {{ 'APP.SEARCH.RecentSearches' | translate }}
                         <button title="Close" aria-label="Close" name="close" type="button" class="btn btn-sm gl-search-box-by-click-close-history-button btn-default btn-md gl-button btn-default-tertiary btn-icon">
@@ -39,10 +39,10 @@
                         </button>
                       </p>
                     </li>
-                    <li role="presentation" class="gl-new-dropdown-divider">
+                    <li class="gl-new-dropdown-divider">
                       <hr aria-orientation="horizontal" class="dropdown-divider">
                     </li>
-                    <li role="presentation" class="gl-new-dropdown-item gl-search-box-by-click-history-item">
+                    <li class="gl-new-dropdown-item gl-search-box-by-click-history-item">
                       @for (item of _history; track item) {
                         <button type="button" class="dropdown-item">
                           <!-- <span>{{ item | json }}</span> -->
@@ -65,17 +65,17 @@
                     }
                   </li>
                   @if (!_history?.length) {
-                    <li role="presentation" class="gl-new-dropdown-text gl-search-box-by-click-history-no-searches">
+                    <li class="gl-new-dropdown-text gl-search-box-by-click-history-no-searches">
                       <p class="b-dropdown-text">{{ 'APP.SEARCH.NoRecentSearches' | translate }}</p>
                     </li>
                   }
                   @if (_history?.length) {
-                    <li role="presentation" class="gl-new-dropdown-divider">
+                    <li class="gl-new-dropdown-divider">
                       <hr aria-orientation="horizontal" class="dropdown-divider">
                     </li>
                   }
                   @if (_history?.length) {
-                    <li role="presentation" class="gl-new-dropdown-item">
+                    <li class="gl-new-dropdown-item">
                       <button type="button" class="dropdown-item" (click)="_clearHistory()">
                         <div class="gl-new-dropdown-item-text-wrapper">
                           <p class="gl-new-dropdown-item-text-primary">{{ 'APP.SEARCH.ClearRecentSearches' | translate }}</p>
@@ -166,7 +166,7 @@
         <div class="gl-new-dropdown-inner">
           <ul class="gl-new-dropdown-contents" aria-labelledby="sort_toggle">
             @for (field of sortFields; track field) {
-              <li role="presentation" class="gl-new-dropdown-item">
+              <li class="gl-new-dropdown-item">
                 <button type="button" class="dropdown-item" (click)="_selectSort(field)">
                   <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
                     @if (field.field == sortField) {
