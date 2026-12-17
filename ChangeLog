@@ -5,6 +5,8 @@
 	  bottoni (italiano e inglese).
 	Issue 411: la voce "Audit" di servizi e adesioni compare a chi vede "Gestione" o
 	  "Configura"; nell'adesione è anche in vetrina e nel menu tre punti del wizard.
+	Issue 411: nel dettaglio dell'audit i file sono mostrati con dimensione, algoritmo e
+	  digest abbreviato (tooltip e copia del digest completo), sia nelle modifiche sia nel body.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

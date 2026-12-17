@@ -25,11 +25,13 @@ import moment from 'moment/moment';
 
 import { Tools } from '@linkit/components';
 import {
-  CambioStato, ContenutiAudit, ItemAudit, ModificaEntita, RigaPrimaDopo, RigaQuoteApi,
+  CambioStato, ContenutiAudit, ContenutoFile, ItemAudit, ModificaEntita, RigaPrimaDopo, RigaQuoteApi,
   altriDettagli, analisiContenutiAttiva, etichettaApriRisorsa, puoAprireSezione, cambiStato, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   chiaveRuoloRisorsa, chiaveValore, datiBatch, etichettaCampo, etichettaEntita, etichettaOperazione, etichettaOperazioneInvocataPdnd,
-  etichettaTipoRisorsa, operazioniPdnd, erroreDettaglio, messaggiErrore, righeParametri, righeQuoteApi, righeRateLimiting, testoErrore, testoValore
+  etichettaTipoRisorsa, operazioniPdnd, erroreDettaglio, messaggiErrore, righeParametri, righeQuoteApi, righeRateLimiting, testoErrore, testoValore,
+  contenutoFile, digestBreve, dimensioneLeggibile, fileNelPayload
 } from '../registro-operazioni';
+import { localeDaLingua } from '@app/pipes/locale-number.pipe';
 import { AuthenticationService } from '@app/services/authentication.service';
 import { NavigationService } from '@app/services/navigation.service';
 import { OpenAPIService } from '@app/services/openAPI.service';
@@ -40,6 +42,9 @@ interface CampoVista {
   etichetta: string;
   prima: string;
   dopo: string;
+  /** Valori che sono file (dimensione e digest), resi a parte. */
+  filePrima: ContenutoFile | null;
+  fileDopo: ContenutoFile | null;
   aggiunti: string[];
   rimossi: string[];
   collezione: boolean;
@@ -107,6 +112,10 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   readonly _modifiche = signal<ModificaVista[]>([]);
   readonly _parametri = signal<{ chiave: string; valore: string }[]>([]);
   readonly _payload = signal<string>('');
+  /** Body che è un file (body binario). */
+  readonly _payloadFile = signal<ContenutoFile | null>(null);
+  /** File contenuti nel body, con il percorso del campo. */
+  readonly _filePayload = signal<{ percorso: string; file: ContenutoFile }[]>([]);
 
   ngOnInit(): void {
     const _item = this.item;
@@ -174,6 +183,8 @@ export class RegistroOperazioneDialogComponent implements OnInit {
           etichetta: etichettaCampo(c.campo, _traduci),
           prima,
           dopo,
+          filePrima: contenutoFile(c.prima),
+          fileDopo: contenutoFile(c.dopo),
           aggiunti: (c.aggiunti || []).map((v: any) => testoValore(v, _traduci)),
           rimossi: (c.rimossi || []).map((v: any) => testoValore(v, _traduci)),
           collezione,
@@ -183,8 +194,11 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     })));
     this._parametri.set(righeParametri(contenuti?.parametri));
     const _payload = contenuti?.payload;
-    this._payload.set(_payload == null ? '' : (typeof _payload === 'string' ? _payload : JSON.stringify(_payload, null, 2)));
-    const _vuoti = !this._modifiche().length && !this._parametri().length && !this._payload();
+    const _payloadFile = contenutoFile(_payload);
+    this._payloadFile.set(_payloadFile);
+    this._filePayload.set(_payloadFile ? [] : fileNelPayload(_payload));
+    this._payload.set(_payload == null || _payloadFile ? '' : (typeof _payload === 'string' ? _payload : JSON.stringify(_payload, null, 2)));
+    const _vuoti = !this._modifiche().length && !this._parametri().length && !this._payload() && !_payloadFile;
     this._contenuti.set(_vuoti ? null : contenuti);
   }
 
@@ -208,6 +222,15 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     if (!chiave) { return fallback ?? ''; }
     const _testo = this.translate.instant(chiave);
     return (_testo && _testo !== chiave) ? _testo : (fallback ?? '');
+  }
+
+  /** Dimensione del file nella lingua dell'interfaccia. */
+  _dimensione(file: ContenutoFile): string {
+    return dimensioneLeggibile(file.dimensione, localeDaLingua(this.translate.currentLang || this.translate.getDefaultLang()));
+  }
+
+  _digestBreve(digest: string): string {
+    return digestBreve(digest);
   }
 
   _valore(campo: string, valore: string | null | undefined): string {

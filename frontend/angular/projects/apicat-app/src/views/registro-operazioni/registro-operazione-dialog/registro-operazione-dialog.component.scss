@@ -479,3 +479,26 @@ $ro-ko-bg: #fcf1ef;
 .ro-errore-contenuti {
   color: $ro-ko;
 }
+
+// File riportato con dimensione e digest
+.ro-file {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.25rem;
+}
+
+.ro-file-pezzo {
+  white-space: nowrap;
+}
+
+.ro-digest code {
+  color: inherit;
+}
+
+.ro-digest-completo {
+  display: block;
+  margin-top: 0.25rem;
+  color: inherit;
+  word-break: break-all;
+}

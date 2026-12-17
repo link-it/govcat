@@ -673,7 +673,13 @@
 				"Troncato": "Contenuto troncato: superava la dimensione massima",
 				"ModificheTroncate": "Elenco delle modifiche troncato",
 				"Nessuno": "Nessun contenuto registrato",
-				"NonVisualizzabile": "Valore modificato: la differenza non è visualizzabile (dato riservato, troncato o binario)"
+				"NonVisualizzabile": "Valore modificato: la differenza non è visualizzabile (dato riservato, troncato o binario)",
+				"FilePayload": "File nel body",
+				"DIGEST_TOOLTIP": "Impronta {{algoritmo}} del file: identifica il contenuto caricato",
+				"DIGEST_COPIA": "Copia impronta"
+			},
+			"CAMPO": {
+				"raw_data": "Contenuto del file"
 			},
 			"AZIONE": {
 				"creazione": "Creazione",
