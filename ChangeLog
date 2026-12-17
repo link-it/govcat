@@ -32,6 +32,8 @@
 	  tra parentesi l'organizzazione invece del soggetto.
 	Pulsante "Altre azioni" (tre puntini) dei dettagli allineato a quello del servizio: stile non
 	  terziario e stessa distanza dagli altri pulsanti.
+	Fix: nella gestione organizzazione le liste di Utenti, Domini e Audit occupano lo spazio sotto la
+	  scheda dell'organizzazione e non tagliano più gli ultimi elementi.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

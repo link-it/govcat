@@ -20,6 +20,32 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
   display: block;
 }
 
+// Con lo scroll nel contenuto la pagina occupa l'altezza disponibile: la lista della sezione prende lo
+// spazio sotto la scheda dell'organizzazione, invece dell'altezza fissa pensata per le pagine senza scheda.
+:host-context(.page-content-scroll) .organizzazione-manage {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--sup-header-height, 0px) - var(--header-height, 48px) - var(--footer-height, 0px));
+
+  ::ng-deep {
+    app-organizzazione-utenti,
+    app-organizzazione-domini,
+    app-registro-operazioni,
+    .registro-operazioni {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    #container-scroller {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
+    }
+  }
+}
+
 .organization-manage-header {
   .badge {
     font-size: 0.75rem;
