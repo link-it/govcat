@@ -25,6 +25,8 @@
 	  mostrati per le letture.
 	Issue 411: la tab "Configurazione GovWay" dell'audit compare solo con la configurazione automatica
 	  delle adesioni attiva.
+	Fix: il clic su un gruppo nella vetrina del servizio apre la lista nel gruppo invece di ripristinare
+	  la ricerca fissata aprendo il servizio (resta solo il filtro sugli archiviati).
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

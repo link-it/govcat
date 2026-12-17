@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { of, throwError, Subject, EMPTY } from 'rxjs';
-import { Tools } from '@linkit/components';
+import { of, throwError, Subject } from 'rxjs';
+import { SearchBarFormComponent, Tools } from '@linkit/components';
 import { ServiziComponent } from './servizi.component';
 
 describe('ServiziComponent', () => {
@@ -478,6 +478,24 @@ describe('ServiziComponent', () => {
 
       expect(component._spin).toBe(false);
       expect(component._preventMultiCall).toBe(false);
+    });
+
+    it('should open the group of the URL instead of the search pinned opening a service', () => {
+      const riduci = vi.spyOn(SearchBarFormComponent, 'riduciRicercaFissata').mockImplementation(() => {});
+      vi.spyOn(component, '_resolveGroupHierarchy').mockResolvedValue(undefined as any);
+      mockRoute.snapshot = { queryParams: { gruppo: 'g7' } };
+      component.ngOnInit();
+      expect(riduci).toHaveBeenCalledWith('servizi', ['archiviati']);
+      expect(component._groupsView).toBe(true);
+      expect(component._currIdGruppoPadre).toBe('g7');
+      riduci.mockRestore();
+    });
+
+    it('should keep the pinned search without a group in the URL', () => {
+      const riduci = vi.spyOn(SearchBarFormComponent, 'riduciRicercaFissata');
+      component.ngOnInit();
+      expect(riduci).not.toHaveBeenCalled();
+      riduci.mockRestore();
     });
 
     it('should restore groupsBreadcrumbs from breadcrumbService in ngOnInit', () => {
@@ -2206,7 +2224,7 @@ describe('ServiziComponent', () => {
     it('_getRandomColorMapper should use _getRandomDifferent when colors array is set', () => {
       component.colors = ['#red', '#blue'];
 
-      const result = component._getRandomColorMapper();
+      component._getRandomColorMapper();
 
       expect(mockUtilsLib._getRandomDifferent).toHaveBeenCalledWith(['#red', '#blue'], '');
     });
