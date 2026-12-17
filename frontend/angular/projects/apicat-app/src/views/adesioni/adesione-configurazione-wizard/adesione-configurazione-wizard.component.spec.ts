@@ -479,14 +479,14 @@ describe('AdesioneConfigurazioneWizardComponent', () => {
     expect(component._otherActions[1].enabled).toBe(false);
   });
 
-  it('_updateOtherActions should show the audit with the same visibility of the configuration, before the delete', () => {
+  it('_updateOtherActions should show the audit with the same visibility of the configuration, separated from the delete', () => {
     const azioni = () => component._bottomActions.map((m: any) => m.action || m.type);
     component.adesione = { stato: 'bozza' };
     component._updateOtherActions();
     expect(azioni()).toEqual(['divider', 'registro-operazioni']);
     mockAuthService.isGestore.mockReturnValue(true);
     component._updateOtherActions();
-    expect(azioni()).toEqual(['divider', 'registro-operazioni', 'delete_adesione']);
+    expect(azioni()).toEqual(['divider', 'registro-operazioni', 'divider', 'delete_adesione']);
     mockAuthService.isGestore.mockReturnValue(false);
     component.adesione = { stato: 'pubblicato_produzione' };
     component._updateOtherActions();

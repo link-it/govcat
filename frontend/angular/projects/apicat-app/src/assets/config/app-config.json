@@ -180,6 +180,10 @@
       "enablePollingNotifications": false,
       "showTaxonomies": true,
       "showCommunicationsMenu": true,
+      "Actions": {
+        "management": "button",
+        "backToView": "button"
+      },
       "enableOpenInNewTab": true,
 
       "showVersion": false,

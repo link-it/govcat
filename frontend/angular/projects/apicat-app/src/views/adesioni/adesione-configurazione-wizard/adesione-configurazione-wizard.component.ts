@@ -878,6 +878,7 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
         const _audit = configuraAdesioneVisibile(this.authenticationService, this.adesione, this.grant?.ruoli || []);
         const _voci: MenuAction[] = [
             ...(_audit ? [{ ...this._AUDIT_ACTION }] : []),
+            ...(_audit && _isGestore ? [new MenuAction({ type: 'divider', enabled: true })] : []),
             ...(_isGestore ? [{ ...this._DELETE_ADESIONE_ACTION }] : [])
         ];
         this._bottomActions = _voci.length

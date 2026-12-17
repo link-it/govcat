@@ -16,6 +16,10 @@
 	  gruppo, ...) si aprono in una nuova scheda; il pannello resta aperto.
 	Issue 411: nei dettagli di client, domini, gruppi, soggetti, utenti e classi utente l'Audit
 	  passa nel menu tre punti; aggiunto l'Audit delle classi utente.
+	Gestione/Configura e ritorno alla vetrina di servizi e adesioni come pulsanti fuori dal menu
+	  tre punti, configurabili con AppConfig.Layout.Actions (management, backToView: "button" o "menu",
+	  default "button"). L'eliminazione del servizio passa nel menu, ultima e separata, con il motivo
+	  in tooltip se non eliminabile; nell'adesione separata dall'Audit.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

@@ -244,3 +244,46 @@ describe('ServizioWorkflowWizardComponent - errore di cambio stato (Issue 501)',
     expect(build('info_generali', 'richiesto_collaudo')._faseDellaTransizione()).toBe('collaudo');
   });
 });
+
+describe('ServizioWorkflowWizardComponent - eliminazione nel menu', () => {
+  const build = (data: any, solaLettura = false): any => {
+    const component: any = Object.create(ServizioWorkflowWizardComponent.prototype);
+    component.authenticationService = { isSolaLettura: vi.fn().mockReturnValue(solaLettura) };
+    component.data = data;
+    component._apiListLoaded = true;
+    component.servizioApiList = [{ id_api: 'a1' }];
+    component._aggiornaEliminazione();
+    return component;
+  };
+  const voci = (component: any) => component._bottomActions.map((m: any) => m.action || m.type);
+
+  it('should add the delete as the last item, separated from the others', () => {
+    const component = build({ eliminabile: true });
+    expect(voci(component)).toEqual(['divider', 'delete_servizio']);
+    const elimina = component._bottomActions[1];
+    expect(elimina.danger).toBe(true);
+    expect(elimina.ariaDisabled).toBe(false);
+    expect(elimina.tooltip).toBe('');
+  });
+
+  it('should show the delete inactive with the reason when the service cannot be deleted', () => {
+    const component = build({ eliminabile: false });
+    const elimina = component._bottomActions[1];
+    expect(elimina.ariaDisabled).toBe(true);
+    expect(elimina.danger).toBe(true);
+    expect(elimina.tooltip).toBe(component._motivoNonEliminabile());
+    expect(elimina.tooltip).not.toBe('');
+  });
+
+  it('should not show the delete in read-only mode or without the service', () => {
+    expect(voci(build({ eliminabile: true }, true))).toEqual([]);
+    expect(voci(build(null))).toEqual([]);
+  });
+
+  it('should ask for confirmation on the delete action', () => {
+    const component: any = Object.create(ServizioWorkflowWizardComponent.prototype);
+    component.confirmDeleteServizio = vi.fn();
+    component.onActionMonitor({ action: 'delete_servizio' });
+    expect(component.confirmDeleteServizio).toHaveBeenCalled();
+  });
+});

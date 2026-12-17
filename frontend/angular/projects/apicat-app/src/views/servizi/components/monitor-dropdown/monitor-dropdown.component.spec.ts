@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { of } from 'rxjs';
-import { MonitorDropdwnComponent, senzaDivisoriIsolati } from './monitor-dropdown.component';
+import { modalitaAzioni, MonitorDropdwnComponent, senzaDivisoriIsolati } from './monitor-dropdown.component';
 
 describe('MonitorDropdwnComponent', () => {
   let component: MonitorDropdwnComponent;
@@ -105,6 +105,13 @@ describe('MonitorDropdwnComponent', () => {
     expect(emitSpy).toHaveBeenCalledWith({ action: 'comunicazioni' });
   });
 
+  it('should emit the mouse event of a button together with the action', () => {
+    const emitSpy = vi.spyOn(component.action, 'emit');
+    const event = new MouseEvent('click', { ctrlKey: true });
+    component.onAction({ action: 'gestione' }, event);
+    expect(emitSpy).toHaveBeenCalledWith({ action: 'gestione', event });
+  });
+
   it('should initialize monitoring flags in ngOnInit', () => {
     component.ngOnInit();
     expect(mockAuthenticationService._getConfigModule).toHaveBeenCalledWith('monitoraggio');
@@ -156,6 +163,8 @@ describe('MonitorDropdwnComponent', () => {
 
     it('should show the item of the view together with the management, not with returnWeb', () => {
       mockAuthenticationService._getConfigModule.mockReturnValue({ abilitato: true, statistiche_abilitate: true });
+      mockConfigService.getConfiguration.mockReturnValue({ AppConfig: { Layout: { Actions: { management: 'menu', backToView: 'menu' } } } });
+      component = new MonitorDropdwnComponent(mockRouter, mockAuthenticationService, mockConfigService, mockApiService);
       const abilitata = (azione: string) => component._menuActions.find((m: any) => m.action === azione)?.enabled;
       component.showVetrina = true;
       component.ngOnInit();
@@ -289,6 +298,82 @@ describe('MonitorDropdwnComponent', () => {
       component.ngOnInit();
       expect(audit()).toBe(false);
       expect(mockApiService.getList).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('azioni principali come pulsanti', () => {
+    const conAzioni = (actions: any) => {
+      mockConfigService.getConfiguration.mockReturnValue({ AppConfig: { Layout: { showCommunicationsMenu: true, Actions: actions } } });
+      return new MonitorDropdwnComponent(mockRouter, mockAuthenticationService, mockConfigService, mockApiService);
+    };
+    const azioni = (voci: any[]) => voci.filter((v: any) => v.enabled).map((v: any) => v.action || v.type);
+
+    it('should read the mode of each option, with button by default', () => {
+      expect(modalitaAzioni(null)).toEqual({ gestione: 'button', vetrina: 'button' });
+      expect(modalitaAzioni({ AppConfig: { Layout: { Actions: { management: 'menu', backToView: 'altro' } } } }))
+        .toEqual({ gestione: 'menu', vetrina: 'button' });
+    });
+
+    it('should show the management as a button by default', () => {
+      component.ngOnInit();
+      expect(azioni(component._pulsanti)).toEqual(['gestione']);
+      expect(azioni(component._menuActions)).not.toContain('gestione');
+    });
+
+    it('should keep the management in the menu with the menu mode', () => {
+      const c = conAzioni({ management: 'menu' });
+      c.ngOnInit();
+      expect(c._pulsanti).toEqual([]);
+      expect(azioni(c._menuActions)).toContain('gestione');
+      expect(c._hasMenu).toBe(true);
+    });
+
+    it('should show the management as a button and remove it from the menu', () => {
+      const c = conAzioni({ management: 'button' });
+      c.ngOnInit();
+      expect(azioni(c._pulsanti)).toEqual(['gestione']);
+      expect(azioni(c._menuActions)).not.toContain('gestione');
+      expect(c._hasMenu).toBe(true);
+    });
+
+    it('should handle the return to the view with its own option', () => {
+      const c = conAzioni({ management: 'button', backToView: 'menu' });
+      c.returnWeb = true;
+      c.ngOnInit();
+      expect(c._pulsanti).toEqual([]);
+      expect(azioni(c._menuActions)).toContain('backview');
+      const d = conAzioni({ management: 'menu', backToView: 'button' });
+      d.returnWeb = true;
+      d.ngOnInit();
+      expect(azioni(d._pulsanti)).toEqual(['backview']);
+    });
+
+    it('should move the main actions of the page and hide an empty menu', () => {
+      const c = conAzioni({ management: 'button' });
+      c.showComunications = false;
+      c.showMonitoring = false;
+      c.showManagement = false;
+      c.bottomActions = [
+        { type: 'divider', enabled: true },
+        { type: 'menu', action: 'configura', principale: 'gestione', enabled: true }
+      ];
+      c.ngOnInit();
+      expect(azioni(c._pulsanti)).toEqual(['configura']);
+      expect(azioni(c._menuActions)).toEqual([]);
+      expect(c._hasMenu).toBe(false);
+    });
+
+    it('should not emit the action of an inactive item', () => {
+      const emitSpy = vi.spyOn(component.action, 'emit');
+      component.onAction({ action: 'delete_servizio', ariaDisabled: true });
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not show disabled main actions as buttons', () => {
+      const c = conAzioni({ management: 'button' });
+      c.showManagement = false;
+      c.ngOnInit();
+      expect(c._pulsanti).toEqual([]);
     });
   });
 });
