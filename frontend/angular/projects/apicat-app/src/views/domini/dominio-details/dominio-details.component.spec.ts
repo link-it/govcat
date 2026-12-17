@@ -1059,6 +1059,39 @@ describe('DominioDetailsComponent', () => {
       expect(mockApiService.getList).toHaveBeenLastCalledWith('soggetti', { params: { referente: true, id_organizzazione: 'org2', size: 100 } });
     });
 
+    it('should propose the only subject of the organization as referent and hide the other subjects', () => {
+      component._isEdit = true;
+      component._initForm({ ...new Dominio(dominio) });
+      expect(component._altriSoggettiVisibili).toBe(true);
+      const unico = { id_soggetto: 'u', nome: 'Unico', skip_collaudo: false };
+      mockApiService.getList.mockReturnValue(of({ content: [unico] }));
+      const cambio = vi.spyOn(component, 'onChangeSoggetto');
+      component.onChangeOrganizzazione({ id_organizzazione: 'org2' });
+      expect(component._formGroup.get('soggetto_referente')?.value).toBe('u');
+      expect(cambio).toHaveBeenCalledWith(unico);
+      expect(component._altriSoggetti).toEqual([]);
+      expect(component._altriSoggettiVisibili).toBe(false);
+    });
+
+    it('should not replace a referent already chosen with the only subject', () => {
+      component._isEdit = true;
+      component._initForm({ ...new Dominio(dominio) });
+      mockApiService.getList.mockReturnValue(of({ content: [{ id_soggetto: 'ref', nome: 'Ente' }] }));
+      component._loadSoggettiOrganizzazione();
+      expect(component._formGroup.get('soggetto_referente')?.value).toBe('ref');
+      expect(component._altriSoggettiVisibili).toBe(false);
+    });
+
+    it('should show the other subjects in view mode only when the domain has some', () => {
+      component._isEdit = false;
+      component.dominio = dominio;
+      expect(component._altriSoggettiVisibili).toBe(true);
+      component.dominio = { ...dominio, soggetti: [dominio.soggetto_referente] };
+      expect(component._altriSoggettiVisibili).toBe(false);
+      component.dominio = { ...dominio, soggetti: undefined };
+      expect(component._altriSoggettiVisibili).toBe(false);
+    });
+
     it('should keep the other subjects when the referent is removed', () => {
       component._isEdit = true;
       component._initForm({ ...new Dominio(dominio) });
