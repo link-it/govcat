@@ -198,6 +198,14 @@ describe('UtenteDetailsComponent', () => {
     });
   });
 
+  it('should open the audit of the user inside the organization management when opened from there', () => {
+    component.id = 'u1' as any;
+    expect(component.rottaRegistro).toEqual(['/utenti', 'u1', 'registro-operazioni']);
+    component._fromOrgManage = true;
+    component._fromOrgManageIdOrg = 'o1';
+    expect(component.rottaRegistro).toEqual(['/organizzazione-manage', 'o1', 'utenti', 'u1', 'audit']);
+  });
+
   describe('ngOnChanges', () => {
     it('should update id and load all when id changes', () => {
       const spy = vi.spyOn(component, '_loadAll' as any).mockImplementation(() => {});

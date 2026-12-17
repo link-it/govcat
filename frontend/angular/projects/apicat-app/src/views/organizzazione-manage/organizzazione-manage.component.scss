@@ -25,3 +25,82 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     font-size: 0.75rem;
   }
 }
+
+// Navigazione tra le sezioni come controllo a segmenti, distinto dai tab
+// sottolineati dei filtri interni alle sezioni.
+.org-manage-nav {
+  display: inline-flex;
+  align-self: flex-start;
+  max-width: 100%;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 4px;
+  overflow-x: auto;
+  background: var(--surface-3);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.org-manage-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  // `!important` per prevalere sul colore globale dei link del tema
+  color: var(--ink-2) !important;
+  text-decoration: none;
+  border-radius: 7px;
+  transition: background-color .15s, color .15s, box-shadow .15s;
+
+  &:hover {
+    color: var(--ink) !important;
+    background: var(--surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  &.is-active {
+    color: #fff !important;
+    font-weight: 600;
+    background: var(--ink);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+.org-manage-nav-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--ink-3);
+
+  .is-active & {
+    background: rgba(255, 255, 255, .2);
+    color: #fff;
+  }
+}
+
+.org-manage-nav-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  border: 1px solid var(--warn-border);
+}

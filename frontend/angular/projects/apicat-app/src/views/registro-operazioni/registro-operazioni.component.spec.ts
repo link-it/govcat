@@ -19,6 +19,7 @@ describe('RegistroOperazioniComponent', () => {
   let auth: any;
   let routeData: Record<string, any>;
   let routeParams: Record<string, string>;
+  let parentParams: Record<string, string>;
 
   const riga = (over: any = {}) => ({
     id_operazione: 'o1', data: '2026-12-02T10:00:00Z', origine: 'utente', ambito: 'catalogo',
@@ -30,6 +31,7 @@ describe('RegistroOperazioniComponent', () => {
   beforeEach(() => {
     routeData = {};
     routeParams = {};
+    parentParams = {};
     apiService = {
       getList: vi.fn().mockReturnValue(of({ content: [riga()], page: { totalElements: 1 }, _links: {} })),
       getDetails: vi.fn().mockReturnValue(of({ nome: 'Servizio', versione: 1 }))
@@ -45,7 +47,11 @@ describe('RegistroOperazioniComponent', () => {
     vi.spyOn(Tools, 'OnError').mockImplementation(() => {});
     TestBed.configureTestingModule({
       providers: [
-        { provide: ActivatedRoute, useValue: { snapshot: { get data() { return routeData; }, get paramMap() { return convertToParamMap(routeParams); } } } },
+        { provide: ActivatedRoute, useValue: { snapshot: {
+          get data() { return routeData; },
+          get paramMap() { return convertToParamMap(routeParams); },
+          get pathFromRoot(): any[] { return [{ paramMap: convertToParamMap(parentParams) }, this]; }
+        } } },
         { provide: Router, useValue: { navigate: vi.fn() } },
         { provide: ConfigService, useValue: { getConfig: vi.fn().mockReturnValue(of({ itemRow: {} })) } },
         { provide: OpenAPIService, useValue: apiService },
@@ -166,8 +172,9 @@ describe('RegistroOperazioniComponent', () => {
   });
 
   const avviaContesto = (registro: string, id: string, data: any = {}) => {
-    routeData = { registro, ...data };
-    routeParams = { id };
+    const { idDominio, uid, ...altri } = data;
+    routeData = { registro, ...altri };
+    routeParams = { ...(id ? { id } : {}), ...(idDominio ? { idDominio } : {}), ...(uid ? { uid } : {}) };
     const c = crea();
     c.ngOnInit();
     vi.useFakeTimers();
@@ -206,11 +213,28 @@ describe('RegistroOperazioniComponent', () => {
     expect(c.breadcrumbs[3].label).toBe('Ente');
   });
 
-  it('should keep the breadcrumb of the organization management, with the id when the name cannot be read', () => {
-    apiService.getDetails.mockReturnValue(throwError(() => ({ status: 404 })));
-    const c = avviaContesto('organizzazione', 'o1');
+  it('should filter on the organization of the parent route when embedded in the organization management', () => {
+    parentParams = { id: 'o1' };
+    const c = avviaContesto('organizzazione', '', { incorporato: true });
+    expect(c._incorporato).toBe(true);
     expect(apiService.getList.mock.calls[0][1].params.id_organizzazione).toBe('o1');
-    expect(c.breadcrumbs[1]).toEqual(expect.objectContaining({ label: 'o1', url: '/organizzazione-manage/o1' }));
+    expect(c.tabAmbiti.length).toBeGreaterThan(1);
+    expect(apiService.getDetails).not.toHaveBeenCalled();
+  });
+
+  it('should keep the breadcrumb of the organization management for its domains and users', () => {
+    apiService.getDetails.mockReturnValue(of({ nome: 'Interno' }));
+    parentParams = { id: 'o1' };
+    let c = avviaContesto('dominio', '', { registroParam: 'idDominio', fromOrgManage: true, idDominio: 'd1' });
+    expect(apiService.getDetails).toHaveBeenCalledWith('domini', 'd1');
+    expect(apiService.getList.mock.calls[0][1].params).toEqual(expect.objectContaining({ tipo_risorsa: 'domini', id_risorsa: 'd1' }));
+    expect(c.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([
+      ['APP.ORGANIZATION_MANAGE.Title', ''], ['APP.ORGANIZATION_MANAGE.TabDomini', '/organizzazione-manage/o1/domini'],
+      ['Interno', '/organizzazione-manage/o1/domini/d1'], ['APP.AUDIT_OPS.TITLE.LeMieOperazioni', '']
+    ]);
+    apiService.getDetails.mockReturnValue(of({ nome: 'Mario', cognome: 'Rossi' }));
+    c = avviaContesto('utente', '', { registroParam: 'uid', fromOrgManage: true, uid: 'u1' });
+    expect(c.breadcrumbs.map((b: any) => b.url)).toEqual(['', '/organizzazione-manage/o1/utenti', '/organizzazione-manage/o1/utenti/u1', '']);
   });
 
   it('should filter on the configuration object and keep the breadcrumb of its section', () => {

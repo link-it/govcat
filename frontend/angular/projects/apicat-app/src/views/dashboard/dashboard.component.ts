@@ -487,7 +487,7 @@ export class DashboardComponent implements OnInit {
           } else {
             const orgId = this.authenticationService.getCurrentOrganization()?.id_organizzazione;
             if (orgId) {
-              this.router.navigate(['/organizzazione-manage', orgId], { queryParams: { tab: 'utenti_pending' } });
+              this.router.navigate(['/organizzazione-manage', orgId, 'utenti'], { queryParams: { filtro: 'da_gestire' } });
             }
           }
         }
