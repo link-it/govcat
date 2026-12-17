@@ -36,6 +36,11 @@ export const CLASSI_UTENTE_ROUTES: Routes = [
         canActivate: [solaLetturaGuard],
         data: { breadcrumb: ':id', solaLetturaNuovo: 'id', solaLetturaRedirect: ['/classi-utente'] },
         component: ClasseUtenteDetailsComponent
+      },
+      {
+        path: ':id/registro-operazioni',
+        data: { breadcrumb: 'RegistroOperazioni', registro: 'classe_utente' },
+        loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES)
       }
     ]
   }

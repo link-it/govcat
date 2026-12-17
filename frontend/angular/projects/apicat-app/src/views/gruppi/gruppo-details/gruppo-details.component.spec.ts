@@ -69,7 +69,8 @@ describe('GruppoDetailsComponent', () => {
       isGestore: vi.fn().mockReturnValue(true),
       isCoordinatore: vi.fn().mockReturnValue(false),
       isAmministratoreOrganizzazione: vi.fn().mockReturnValue(false),
-      verificacanPermessiMenuAmministrazione: vi.fn().mockReturnValue({ canRead: true })
+      verificacanPermessiMenuAmministrazione: vi.fn().mockReturnValue({ canRead: true }),
+      hasPermission: vi.fn().mockReturnValue(true)
     };
     vi.spyOn(Tools, 'OnError').mockImplementation(() => {});
     TestBed.configureTestingModule({
@@ -106,6 +107,15 @@ describe('GruppoDetailsComponent', () => {
   it('should hide the operations log to who does not see the operations of others', () => {
     auth.isGestore.mockReturnValue(false);
     expect(crea('g1').registroVisibile).toBe(false);
+  });
+
+  it('should show the delete action with the edit and delete permissions', () => {
+    expect(crea('g1').eliminaVisibile).toBe(true);
+  });
+
+  it('should hide the delete action without the delete permission', () => {
+    auth.hasPermission.mockImplementation((_m: string, azione: string) => azione !== 'delete');
+    expect(crea('g1').eliminaVisibile).toBe(false);
   });
 
   it('should keep the parent when saving the changes', () => {

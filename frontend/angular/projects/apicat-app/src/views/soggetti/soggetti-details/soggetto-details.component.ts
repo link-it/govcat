@@ -82,6 +82,8 @@ export class SoggettoDetailsComponent implements OnInit, OnChanges, AfterContent
   _isNew = false;
   /** Link al registro delle operazioni dell'oggetto. */
   _registroVisibile = false;
+  /** Voce "Elimina" del menu Altre azioni. */
+  _eliminaVisibile = false;
   _formGroup: UntypedFormGroup = new UntypedFormGroup({});
   _soggetto: Soggetto = new Soggetto({});
   _soggettoCreate: SoggettoCreate = new SoggettoCreate({});
@@ -151,6 +153,7 @@ export class SoggettoDetailsComponent implements OnInit, OnChanges, AfterContent
 
   ngOnInit() {
     this._registroVisibile = registroRisorsaVisibile(this.authenticationService, 'soggetto');
+    this._eliminaVisibile = this.authenticationService.hasPermission('soggetti', 'edit') && this.authenticationService.hasPermission('soggetti', 'delete');
     this._trueFalse = ['true', 'false'];
 
     this.route.params.subscribe(params => {

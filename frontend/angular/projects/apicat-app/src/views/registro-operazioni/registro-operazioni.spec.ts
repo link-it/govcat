@@ -50,6 +50,7 @@ describe('registro-operazioni', () => {
     expect(filtroContesto('soggetto', 's1')).toEqual({ tipo_risorsa: 'soggetti', id_risorsa: 's1' });
     expect(filtroContesto('utente', 'u1')).toEqual({ tipo_risorsa: 'utenti', id_risorsa: 'u1' });
     expect(filtroContesto('gruppo', 'g1')).toEqual({ tipo_risorsa: 'gruppi', id_risorsa: 'g1' });
+    expect(filtroContesto('classe_utente', 'cu1')).toEqual({ tipo_risorsa: 'classi-utente', id_risorsa: 'cu1' });
     expect(contestoRisorsa('gruppi')).toBe('gruppo');
     expect(contestoRisorsa('soggetti')).toBe('soggetto');
     expect(contestoRisorsa('servizi')).toBeNull();

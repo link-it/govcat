@@ -72,7 +72,7 @@ export const ESITI = ['ok', 'ko'];
 export const AMBIENTI = ['collaudo', 'produzione'];
 
 /** Oggetti della configurazione con un registro filtrato per `tipo_risorsa` + `id_risorsa`. */
-export type ContestoRisorsa = 'dominio' | 'client' | 'soggetto' | 'utente' | 'gruppo';
+export type ContestoRisorsa = 'dominio' | 'client' | 'soggetto' | 'utente' | 'gruppo' | 'classe_utente';
 
 /** Pagina da cui si apre il registro come pagina figlia (`data.registro` della rotta). */
 export type ContestoRegistro = 'servizio' | 'adesione' | 'organizzazione' | ContestoRisorsa;
@@ -86,13 +86,13 @@ export const RISORSE_REGISTRO: Record<ContestoRisorsa, { tipo: string; titolo: s
   client: { tipo: 'client', titolo: 'APP.TITLE.Client', apri: 'APP.AUDIT_OPS.BUTTON.ApriClient' },
   soggetto: { tipo: 'soggetti', titolo: 'APP.TITLE.Subjects', apri: 'APP.AUDIT_OPS.BUTTON.ApriSoggetto' },
   utente: { tipo: 'utenti', titolo: 'APP.TITLE.Users', apri: 'APP.AUDIT_OPS.BUTTON.ApriUtente' },
-  gruppo: { tipo: 'gruppi', titolo: 'APP.TITLE.Groups', apri: 'APP.AUDIT_OPS.BUTTON.ApriGruppo' }
+  gruppo: { tipo: 'gruppi', titolo: 'APP.TITLE.Groups', apri: 'APP.AUDIT_OPS.BUTTON.ApriGruppo' },
+  classe_utente: { tipo: 'classi-utente', titolo: 'APP.TITLE.UserClasses', apri: 'APP.AUDIT_OPS.BUTTON.ApriClasseUtente' }
 };
 
 /** Altri oggetti della configurazione con una pagina di dettaglio, aperti dal dettaglio dell'operazione. */
 const ALTRE_RISORSE: Record<string, string> = {
   organizzazioni: 'APP.AUDIT_OPS.BUTTON.ApriOrganizzazione',
-  'classi-utente': 'APP.AUDIT_OPS.BUTTON.ApriClasseUtente',
   tassonomie: 'APP.AUDIT_OPS.BUTTON.ApriTassonomia'
 };
 

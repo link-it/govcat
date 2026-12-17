@@ -170,6 +170,16 @@ describe('SoggettoDetailsComponent', () => {
       expect(component._registroVisibile).toBe(true);
     });
 
+    it('should show the delete action only with the edit and delete permissions', () => {
+      component.ngOnInit();
+      expect(component._eliminaVisibile).toBe(true);
+      expect(mockAuthenticationService.hasPermission).toHaveBeenCalledWith('soggetti', 'delete');
+      mockAuthenticationService.hasPermission.mockImplementation((_m: string, azione: string) => azione !== 'delete');
+      component.ngOnInit();
+      expect(component._eliminaVisibile).toBe(false);
+      mockAuthenticationService.hasPermission.mockReturnValue(true);
+    });
+
     it('should load soggetto when route has existing id', () => {
       const mockResponse = {
         id_soggetto: '123',

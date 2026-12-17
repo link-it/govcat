@@ -191,6 +191,11 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
   get _canDeleteDominio(): boolean {
     return !this._fromReferente;
   }
+
+  /** Voce "Elimina" del menu Altre azioni. */
+  get _eliminaVisibile(): boolean {
+    return this._canVedereReferenti && this._canDeleteDominio && this.authenticationService.hasPermission('domini', 'delete');
+  }
   /** Id dell'organizzazione di contesto (parent route) quando
    *  `_fromOrgManage = true`. Vuoto altrimenti. */
   _orgManageId: string | null = null;
