@@ -65,6 +65,6 @@ export const ORGANIZZAZIONE_MANAGE_ROUTES: Routes = [
   {
     path: ':id/registro-operazioni',
     loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES),
-    data: { title: 'Registro operazioni', registro: 'organizzazione' }
+    data: { title: 'Audit', registro: 'organizzazione' }
   }
 ];

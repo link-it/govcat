@@ -77,7 +77,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
   @Input() currentAction: string | null = null;
   /** Voce per tornare alla vetrina del servizio, insieme alla gestione. */
   @Input() showVetrina: boolean = false;
-  /** Voce "Registro operazioni del servizio", per chi vede anche le operazioni degli altri utenti. */
+  /** Voce "Audit" del servizio, per chi vede anche le operazioni degli altri utenti. */
   @Input() showRegistro: boolean = false;
 
   @Output() action: EventEmitter<any> = new EventEmitter();
