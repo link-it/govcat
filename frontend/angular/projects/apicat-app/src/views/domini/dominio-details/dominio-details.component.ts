@@ -383,6 +383,7 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     this.apiService.getList('soggetti', _options).subscribe({
       next: (resp: any) => {
         this._soggettiOrganizzazione = resp?.content || [];
+        this._proponiSoggettoUnico();
         this._aggiornaAltriSoggetti();
       },
       error: () => {
@@ -390,6 +391,24 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
         this._altriSoggetti = [];
       }
     });
+  }
+
+  /** Con un solo soggetto nell'organizzazione il referente è quello: si propone se non è già scelto. */
+  _proponiSoggettoUnico() {
+    const _referente = this._formGroup.get('soggetto_referente');
+    if (this._soggettiOrganizzazione.length !== 1 || !_referente || _referente.value) { return; }
+    const _unico = this._soggettiOrganizzazione[0];
+    _referente.setValue(_unico.id_soggetto);
+    this.onChangeSoggetto(_unico);
+  }
+
+  /**
+   * "Altri soggetti": in modifica nascosto quando l'organizzazione scelta ha un solo soggetto,
+   * in vista quando il dominio non ha altri soggetti.
+   */
+  get _altriSoggettiVisibili(): boolean {
+    if (!this._isEdit) { return this._altriSoggettiDominio.length > 0; }
+    return !this._organizzazioneReferente || this._soggettiOrganizzazione.length !== 1;
   }
 
   /** Altri soggetti selezionabili: i soggetti dell'organizzazione tranne il referente. */

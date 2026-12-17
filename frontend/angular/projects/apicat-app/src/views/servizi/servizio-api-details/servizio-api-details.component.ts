@@ -624,20 +624,27 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         return this.translate.instant('APP.MESSAGE.ERROR.VAL.400.PROFILO.SOGGETTO', { dominio: this.service?.dominio?.nome, profilo: _profili.join(', ') });
     }
 
-    /** Nome del soggetto che l'API avrà: in modifica quello risultante dai profili, altrimenti quello dell'API o il default del dominio. */
-    _soggettoApiNome(): string {
-        const _default = this.service?.dominio?.soggetto_referente?.nome;
+    /** Soggetto che l'API avrà: in modifica quello risultante dai profili, altrimenti quello dell'API o il default del dominio. */
+    _soggettoApi(): any {
+        const _default = this.service?.dominio?.soggetto_referente;
         if (this._isEdit && this._soggettiApi) {
             const _id = this._formGroup?.get('id_soggetto')?.value;
-            return this._soggettiApi.find((s: any) => s.id_soggetto === _id)?.nome || _default;
+            return this._soggettiApi.find((s: any) => s.id_soggetto === _id) || _default;
         }
-        return (!this._isNew && this.servizioApi?.soggetto?.nome) || _default;
+        return (!this._isNew && this.servizioApi?.soggetto) || _default;
     }
 
-    /** Aggiorna l'etichetta del ruolo "dominio" con il soggetto dell'API (le fruizioni citano l'ente erogatore). */
+    /** Organizzazione che eroga l'API: quella del suo soggetto o, in mancanza, del soggetto referente del dominio. */
+    _organizzazioneApiNome(): string {
+        const _soggetto = this._soggettoApi();
+        const _referente = this.service?.dominio?.soggetto_referente;
+        return _soggetto?.organizzazione?.nome || _referente?.organizzazione?.nome || _soggetto?.nome || '';
+    }
+
+    /** Aggiorna l'etichetta del ruolo "dominio" con l'organizzazione dell'API (le fruizioni citano l'ente erogatore). */
     private _aggiornaLabelRuolo() {
         if (this.service?.fruizione || !this._ruoli?.length) { return; }
-        const _label = this.translate.instant('APP.ROLE.ErogatoSoggettoDominio.opzione', { soggetto: this._soggettoApiNome() });
+        const _label = this.translate.instant('APP.ROLE.ErogatoSoggettoDominio.opzione', { soggetto: this._organizzazioneApiNome() });
         if (_label === this._labelDominio) { return; }
         this._labelDominio = _label;
         this._ruoli = this._ruoli.map((r: any) => (r.value === this.EROGATO_SOGGETTO_DOMINIO) ? { ...r, label: _label } : r);
@@ -1197,12 +1204,11 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
     }
 
     _initRuoli() {
-        // Per i servizi intermediati (fruizione) la label del ruolo "dominio"
-        // fa riferimento all'organizzazione erogatrice del servizio; per gli
-        // altri resta il soggetto referente del dominio (comportamento attuale).
+        // L'etichetta del ruolo "dominio" cita l'organizzazione: per i servizi intermediati (fruizione)
+        // quella erogatrice del servizio, per gli altri quella del soggetto dell'API.
         const _soggettoDominio = this.service?.fruizione
-            ? (this.service?.soggetto_erogatore?.organizzazione?.nome ?? this.service?.dominio?.soggetto_referente?.nome)
-            : this._soggettoApiNome();
+            ? (this.service?.soggetto_erogatore?.organizzazione?.nome ?? this._organizzazioneApiNome())
+            : this._organizzazioneApiNome();
         this._labelDominio = this.translate.instant('APP.ROLE.ErogatoSoggettoDominio.opzione', { soggetto: _soggettoDominio });
         this._labelAderente = this.translate.instant('APP.ROLE.ErogatoSoggettoAderente.opzione');
         this._ruoli = [

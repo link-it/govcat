@@ -1807,9 +1807,9 @@ describe('ServizioApiDetailsComponent', () => {
   // =========================================================================
   describe('_initRuoli', () => {
     it('should create _ruoli array with translated labels', () => {
-      component.service = { dominio: { soggetto_referente: { nome: 'SoggettoTest' } } };
+      component.service = { dominio: { soggetto_referente: { nome: 'SoggettoTest', organizzazione: { nome: 'OrganizzazioneTest' } } } };
       component._initRuoli();
-      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.ROLE.ErogatoSoggettoDominio.opzione', { soggetto: 'SoggettoTest' });
+      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.ROLE.ErogatoSoggettoDominio.opzione', { soggetto: 'OrganizzazioneTest' });
       expect(mockTranslate.instant).toHaveBeenCalledWith('APP.ROLE.ErogatoSoggettoAderente.opzione');
       expect(component._ruoli).toHaveLength(2);
       expect(component._ruoli[0].value).toBe('erogato_soggetto_dominio');
@@ -4596,7 +4596,7 @@ const routeWithBc = {
       vi.advanceTimersByTime(300);
       expect(ultimaRichiesta().profili).toEqual(['P1', 'P2']);
       expect(component._formGroup.get('id_soggetto')?.value).toBe('c');
-      expect(component._soggettoApiNome()).toBe('C');
+      expect(component._soggettoApi()?.nome).toBe('C');
     });
 
     it('should keep the current subject in edit when still admitted', () => {
@@ -4638,7 +4638,7 @@ const routeWithBc = {
       (component as any)._aggiornaSoggettiApi();
       vi.advanceTimersByTime(300);
       expect(component._profiliSenzaSoggetto).toBe(true);
-      expect(component._soggettoApiNome()).toBe('A');
+      expect(component._soggettoApi()?.nome).toBe('A');
     });
 
     it('should signal profiles with different invocation URLs in the domain', () => {
@@ -4660,12 +4660,23 @@ const routeWithBc = {
       expect(component._profiliUrlDiscordanti).toBeNull();
     });
 
+    it('should name the organization of the subject of the API in the role label', () => {
+      component._isEdit = false;
+      component.service = { dominio: { soggetto_referente: { nome: 'A', organizzazione: { nome: 'Ente' } } } } as any;
+      component.servizioApi = { soggetto: { ...B, organizzazione: { nome: 'Ente B' } } } as any;
+      expect(component._organizzazioneApiNome()).toBe('Ente B');
+      component.servizioApi = { soggetto: B } as any;
+      expect(component._organizzazioneApiNome()).toBe('Ente');
+      component.service = { dominio: { soggetto_referente: { nome: 'A' } } } as any;
+      expect(component._organizzazioneApiNome()).toBe('B');
+    });
+
     it('should show the subject of the API outside edit, otherwise the domain default', () => {
       component._isEdit = false;
       component.servizioApi = { soggetto: B } as any;
-      expect(component._soggettoApiNome()).toBe('B');
+      expect(component._soggettoApi()?.nome).toBe('B');
       component.servizioApi = {} as any;
-      expect(component._soggettoApiNome()).toBe('A');
+      expect(component._soggettoApi()?.nome).toBe('A');
     });
 
     it('should offer the choice only to the gestore with more subjects in the domain', () => {
