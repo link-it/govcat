@@ -402,7 +402,10 @@ describe('RegistroOperazioneDialogComponent', () => {
     let r = crea(riga);
     expect(r.component._linkOggetto?.etichetta).toBe('APP.AUDIT_OPS.BUTTON.ApriTassonomia');
     expect(rotte(r.el, r.component)).toEqual(['/tassonomie/t1']);
-    expect(crea({ ...riga, tipo_risorsa: 'gruppi' }).component._linkOggetto).toBeNull();
+    expect(crea({ ...riga, tipo_risorsa: 'notifiche' }).component._linkOggetto).toBeNull();
+    r = crea({ ...riga, tipo_risorsa: 'gruppi', id_risorsa: 'g1' });
+    expect(r.component._linkOggetto?.etichetta).toBe('APP.AUDIT_OPS.BUTTON.ApriGruppo');
+    expect(rotte(r.el, r.component)).toEqual(['/gruppi/g1']);
     r = crea({ ...riga, tipo_risorsa: 'organizzazioni', id_risorsa: 'o1' }, { id_organizzazione: 'o1' });
     expect(r.component._linkOggetto).toBeNull();
   });

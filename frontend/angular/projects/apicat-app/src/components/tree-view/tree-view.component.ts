@@ -45,6 +45,8 @@ export class TreeViewComponent implements OnChanges {
     @Input() editTooltip: string = 'EditGroup';
     @Input() addTooltip: string = 'AddGroup';
     @Input() removeTooltip: string = 'RemoveGroup';
+    /** Chiave i18n del tooltip quando la rimozione non e` possibile perche` il ramo ha figli. */
+    @Input() removeDisabledTooltip: string = '';
     @Input() iconOpen: string = 'chevron-down';
     @Input() iconClose: string = 'chevron-right';
     @Input() iconFolder: string = 'folder';
@@ -109,6 +111,20 @@ export class TreeViewComponent implements OnChanges {
                 this.action.emit({action: action, item: item});
             }
         }
+    }
+
+    haFigli(item: any): boolean {
+        return !!(item.hasChildren || item.children || item.figli);
+    }
+
+    /** Un ramo con figli non si rimuove: il click non seleziona la riga e non emette l'azione. */
+    onRemove(event: any, item: any) {
+        if (this.haFigli(item)) {
+            event.stopImmediatePropagation();
+            event.preventDefault();
+            return;
+        }
+        this.onAction(event, 'remove', item);
     }
 
     onActionInternal(event: any) {

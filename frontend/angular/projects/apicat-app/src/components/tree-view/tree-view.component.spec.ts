@@ -73,4 +73,23 @@ describe('TreeViewComponent', () => {
       expect(emit).not.toHaveBeenCalled();
     });
   });
+
+  describe('rimozione', () => {
+    const evento = () => ({ stopImmediatePropagation: vi.fn(), preventDefault: vi.fn() } as any);
+
+    it('should not remove a branch with children, nor select its row', () => {
+      const emit = vi.spyOn(component.action, 'emit');
+      const event = evento();
+      component.onRemove(event, { id_gruppo: 'g1', figli: [{ id_gruppo: 'g2' }] });
+      expect(event.stopImmediatePropagation).toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalled();
+    });
+
+    it('should remove a leaf', () => {
+      const emit = vi.spyOn(component.action, 'emit');
+      const item = { id_gruppo: 'g3' };
+      component.onRemove(evento(), item);
+      expect(emit).toHaveBeenCalledWith({ action: 'remove', item });
+    });
+  });
 });

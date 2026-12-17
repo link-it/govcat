@@ -19,22 +19,29 @@
 import { Routes } from '@angular/router';
 
 import { GruppiComponent } from './gruppi.component';
-// import { GruppoDetailsComponent } from './gruppo-details/gruppo-details.component';
+import { GruppoDetailsComponent } from './gruppo-details/gruppo-details.component';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const GRUPPI_ROUTES: Routes = [
-{
+  {
     path: '',
     children: [
-        {
-            path: '',
-            data: { breadcrumb: 'Gruppi' },
-            component: GruppiComponent
-        },
-        // {
-        //     path: ':id',
-        //     data: { breadcrumb: ':id' },
-        //     component: GruppoDetailsComponent
-        // }
+      {
+        path: '',
+        data: { breadcrumb: 'Gruppi' },
+        component: GruppiComponent
+      },
+      {
+        path: ':id',
+        canActivate: [solaLetturaGuard],
+        data: { breadcrumb: ':id', solaLetturaNuovo: 'id', solaLetturaRedirect: ['/gruppi'] },
+        component: GruppoDetailsComponent
+      },
+      {
+        path: ':id/registro-operazioni',
+        data: { breadcrumb: 'RegistroOperazioni', registro: 'gruppo' },
+        loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES)
+      }
     ]
-}
+  }
 ];

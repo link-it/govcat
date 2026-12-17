@@ -365,7 +365,8 @@
 				"ApriApi": "Apri l'API",
 				"ApriOrganizzazione": "Apri l'organizzazione",
 				"ApriClasseUtente": "Apri la classe utente",
-				"ApriTassonomia": "Apri la tassonomia"
+				"ApriTassonomia": "Apri la tassonomia",
+				"ApriGruppo": "Apri il gruppo"
 			},
 			"SECTION": {
 				"Chi": "Chi",
@@ -1321,6 +1322,17 @@
 				"Add": "Aggiungi gruppo",
 				"Edit": "Modifica gruppo",
 				"Root": "Root"
+			},
+			"SECTION": {
+				"EditSubtitle": "Compila i dati del gruppo.",
+				"ViewSubtitle": "Dati del gruppo.",
+				"GeneraleTag": "GRUPPO",
+				"GeneraleTitle": "Informazioni generali",
+				"GeneraleDesc": "Posizione nell'albero, nome, descrizioni e logo del gruppo."
+			},
+			"MESSAGE": {
+				"HaFigli": "Il gruppo contiene altri gruppi: per eliminarlo, sposta o elimina prima i gruppi contenuti.",
+				"NessunLogo": "Nessun logo"
 			}
 		},
 		"HTTP": {
@@ -1584,6 +1596,7 @@
 			"Operazione": "Operazione",
 			"Ora": "Ora",
 			"orario": "Orario",
+			"OtherActions": "Altre azioni",
 			"Organization": "Organizzazione",
 			"OrganizationExternalID": "ID esterno dell'organizzazione",
 			"OrganizationID": "ID Organizzazione",
@@ -3796,6 +3809,7 @@
 			"Configurations": "Configurazioni",
 			"Connettivita": "Connettività",
 			"Dashboard": "Dashboard",
+			"DeleteGroup": "Elimina il gruppo",
 			"DeleteUserClass": "Elimina la Classe Utente",
 			"Descrizione": "Descrizione",
 			"DocumentazioneTecnica": "Descrizione estesa tecnico/funzionale",

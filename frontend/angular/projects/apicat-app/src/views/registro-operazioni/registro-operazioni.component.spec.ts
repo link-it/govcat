@@ -226,6 +226,17 @@ describe('RegistroOperazioniComponent', () => {
     ]);
   });
 
+  it('should filter on the group and keep the breadcrumb of the groups', () => {
+    apiService.getDetails.mockReturnValue(of({ nome: 'WAAS' }));
+    const c = avviaContesto('gruppo', 'g1');
+    expect(apiService.getDetails).toHaveBeenCalledWith('gruppi', 'g1');
+    const params = apiService.getList.mock.calls[0][1].params;
+    expect([params.tipo_risorsa, params.id_risorsa]).toEqual(['gruppi', 'g1']);
+    expect(c.breadcrumbs.map((b: any) => [b.label, b.url]).slice(0, 3)).toEqual([
+      ['APP.TITLE.Configurations', ''], ['APP.TITLE.Groups', '/gruppi'], ['WAAS', '/gruppi/g1']
+    ]);
+  });
+
   it('should use the id in the breadcrumb when the object cannot be read', () => {
     apiService.getDetails.mockReturnValue(throwError(() => ({ status: 404 })));
     const c = avviaContesto('dominio', 'd1');

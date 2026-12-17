@@ -103,8 +103,9 @@
             </button>
           }
           @if (isEditable && isRemovable && !selectable) {
-            <button aria-label="Remove" type="button" class="btn btn-default btn-md gl-button btn-icon ms-1" (click)="onAction($event, 'remove', item)" [tooltip]="'APP.TOOLTIP.' + removeTooltip | translate" container="body" [disabled]="item.hasChildren || item.children || item.figli">
-              <i class="bi bi-trash text-danger" [ngStyle]="{'opacity': (item.hasChildren || item.children || item.figli) ? '0.5' : '1.0'}"></i>
+            <!-- aria-disabled, non disabled: il bottone resta raggiungibile e il tooltip spiega perche` non si puo` rimuovere -->
+            <button aria-label="Remove" type="button" class="btn btn-default btn-md gl-button btn-icon ms-1" [attr.aria-disabled]="haFigli(item) || null" (click)="onRemove($event, item)" [tooltip]="((haFigli(item) && removeDisabledTooltip) ? removeDisabledTooltip : 'APP.TOOLTIP.' + removeTooltip) | translate" container="body">
+              <i class="bi bi-trash text-danger" [ngStyle]="{'opacity': haFigli(item) ? '0.5' : '1.0'}"></i>
             </button>
           }
           <!-- <button aria-label="Add" type="button" class="btn btn-default btn-md gl-button btn-icon ms-1" (click)="onAction($event, 'select', item)" [tooltip]="'APP.TOOLTIP.Select' | translate" container="body" *ngIf="selectable">
@@ -128,6 +129,7 @@
     [editTooltip]="editTooltip"
     [addTooltip]="addTooltip"
     [removeTooltip]="removeTooltip"
+    [removeDisabledTooltip]="removeDisabledTooltip"
     [iconOpen]="iconOpen"
     [iconClose]="iconClose"
     [iconFolder]="iconFolder"

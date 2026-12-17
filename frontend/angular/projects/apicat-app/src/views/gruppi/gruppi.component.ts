@@ -18,58 +18,25 @@
  */
 import { AfterContentChecked, AfterViewInit, Component, HostListener, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { AbstractControl, FormControl, FormGroup, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Observable } from 'rxjs';
-import { CustomValidators } from '@linkit/validators';
+import { UntypedFormGroup, ReactiveFormsModule } from '@angular/forms';
 
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { InfiniteScrollDirective } from 'ngx-infinite-scroll';
 
 import { Tools, ConfigService, SearchBarFormComponent, COMPONENTS_IMPORTS } from '@linkit/components';
-import { ModalGroupChoiceComponent } from '@app/components/modal-group-choice/modal-group-choice.component';
 
 import { OpenAPIService } from '@services/openAPI.service';
 import { UtilService } from '@app/services/utils.service';
 import { AuthenticationService } from '@app/services/authentication.service';
 
 import { HasPermissionDirective } from '@app/directives/has-permission/has-permission.directive';
-import { MarkAsteriskDirective } from '@app/directives/mark-asterisk/mark-asterisk.directive';
-import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.directive';
 import { AutoFillScrollDirective } from '@app/lib/directives/auto-fill-scroll.directive';
-import { PhotoBase64Component } from '@app/lib/ui/photo-base64/photo-base64.component';
 import { MapperPipe } from '@app/lib/pipes/mapper.pipe';
-import { HttpImgSrcPipe } from '@app/lib/pipes/http-img-src.pipe';
 import { TreeViewComponent } from '@app/components/tree-view/tree-view.component';
+import { ROTTA_GRUPPI } from './gruppo-details/gruppo-details.component';
 
 import { Page } from '../../models/page';
 import { CardType } from '@app/lib/ui/card/card.component';
-import { CARD_IMAGE_ASPECT_RATIO } from '@app/components/lnk-ui/card/card.component';
-
-export interface Gruppo {
-    id_gruppo: string;
-    nome: string;
-    tipo: string;
-    descrizione_sintetica: string;
-    descrizione: string;
-    immagine: Immagine;
-    figli: Gruppo[];
-    path_gruppo: ItemPathGruppo[];
-}
-
-interface ItemPathGruppo {
-    id_gruppo: string;
-    nome: string;
-}
-
-interface Immagine {
-    uuid: string;
-    versione: number;
-    content_type: string;
-    filename: string;
-    storico: Immagine[];
-}
 
 @Component({
     selector: 'app-gruppi',
@@ -82,12 +49,8 @@ interface Immagine {
         InfiniteScrollDirective,
         ...COMPONENTS_IMPORTS,
         HasPermissionDirective,
-        MarkAsteriskDirective,
-        TrimOnBlurDirective,
         AutoFillScrollDirective,
-        PhotoBase64Component,
         MapperPipe,
-        HttpImgSrcPipe,
         TreeViewComponent
     ]
 })
@@ -96,7 +59,6 @@ export class GruppiComponent implements OnInit, AfterViewInit, AfterContentCheck
     readonly model: string = 'gruppi'; // <<==== parametro di routing per la _loadXXXXX
 
     @ViewChild('searchBarForm') searchBarForm!: SearchBarFormComponent;
-    @ViewChild('editTemplate') editTemplate!: any;
 
     Tools = Tools;
 
@@ -107,9 +69,6 @@ export class GruppiComponent implements OnInit, AfterViewInit, AfterContentCheck
     _paging: Page = new Page({});
     _links: any = {};
 
-    _isNew: boolean = false;
-    _isEdit: boolean = false;
-    _editCurrent: any = null;
     _currentGroup: any = null;
 
     _hasFilter: boolean = false;
@@ -120,8 +79,6 @@ export class GruppiComponent implements OnInit, AfterViewInit, AfterContentCheck
 
     _spin: boolean = true;
     desktop: boolean = false;
-
-    _useRoute : boolean = false;
 
     _message: string = 'APP.MESSAGE.NoResults';
     _messageHelp: string = 'APP.MESSAGE.NoResultsHelp';
@@ -153,26 +110,11 @@ export class GruppiComponent implements OnInit, AfterViewInit, AfterContentCheck
     CardType = CardType;
 
     apiUrl: string = '';
-    _imagePlaceHolder: string = './assets/images/logo-placeholder-16x9.svg';
-    /** Proporzione del logo come nella card del catalogo. */
-    readonly _logoRatio: number = CARD_IMAGE_ASPECT_RATIO;
-    _maxImageSize: number = (Tools.Configurazione?.gruppo?.max_image_size || 2) * 1024 * 1024;
 
-    _modalEditRef!: BsModalRef;
-    _modalConfirmRef!: BsModalRef;
-
-    _editFormGroup: FormGroup = new FormGroup({});
-    _data: any = null;
-
-    _saving: boolean = false;
     _deleting: boolean = false;
-
-    _rootName: string = this.translate.instant('APP.LABEL.RootGroup');
 
     constructor(
         private readonly router: Router,
-        private readonly modalService: BsModalService,
-        private readonly translate: TranslateService,
         private readonly configService: ConfigService,
         public tools: Tools,
         private readonly apiService: OpenAPIService,
@@ -227,7 +169,6 @@ export class GruppiComponent implements OnInit, AfterViewInit, AfterContentCheck
 
     _loadGruppi(query: any = null, url: string = '') {
         this._setErrorMessages(false);
-        this.clearGroup(null);
         if (!url) { this._links = null; }
         
         let aux: any;
@@ -282,15 +223,7 @@ export class GruppiComponent implements OnInit, AfterViewInit, AfterContentCheck
     }
 
     _onNew() {
-        if (!this._useRoute) {
-            this._editGruppo();
-        }
-    }
-
-    _onEdit(event: any, data: any) {
-        if (!this._useRoute) {
-            this._editGruppo(data);
-        }
+        this.router.navigate([ROTTA_GRUPPI, 'new']);
     }
 
     _onSubmit(form: any) {
@@ -332,137 +265,19 @@ export class GruppiComponent implements OnInit, AfterViewInit, AfterContentCheck
     onAction(event: any) {
         switch(event.action) {
             case 'add':
-                this._currentGroup = event.item;
-                this._editGruppo();
+                this.router.navigate([ROTTA_GRUPPI, 'new'], { queryParams: { padre: event.item.id_gruppo } });
                 break;
             case 'edit':
-                this._currentGroup = null;
-                this._editGruppo(event.item);
-            break;
+                this.router.navigate([ROTTA_GRUPPI, event.item.id_gruppo], { state: { modifica: true } });
+                break;
+            case 'link':
+                this.router.navigate([ROTTA_GRUPPI, event.item.id_gruppo]);
+                break;
             case 'remove':
                 this._currentGroup = event.item;
                 this._confirmDelection(event.item);
             break;
         }
-    }
-
-    _onCloseEdit(event: any) {
-        this._isEdit = false;
-        this._isNew = false;
-        this._editCurrent = null;
-        this._currentGroup = null;
-    }
-
-    get f(): { [key: string]: AbstractControl } {
-        return this._editFormGroup.controls;
-    }
-
-    _initEditForm(data: any = null) {
-        this._isEdit = true;
-        const _gruppoPadre: Gruppo | null = this._editCurrent ? this.findParentOfGroup(this.gruppi, this._editCurrent.id_gruppo) : this._currentGroup;
-        const _padre = _gruppoPadre ? _gruppoPadre.id_gruppo : null;
-        const _padre_label = _gruppoPadre ? _gruppoPadre.nome : this._rootName;
-        const _nome = data ? data.nome : null;
-        const _tipo = data ? data.tipo : 'API';
-        const _descrizione = data ? data.descrizione : null;
-        const _descrizione_sintetica = data ? data.descrizione_sintetica : null;
-        this._editFormGroup = new FormGroup({
-            id_gruppo_padre: new FormControl(_padre, []),
-            id_gruppo_padre_label: new FormControl(_padre_label, []),
-            nome: new FormControl(_nome, [Validators.required, CustomValidators.notOnlyWhitespace, Validators.maxLength(255)]),
-            tipo: new FormControl(_tipo, [Validators.required, CustomValidators.notOnlyWhitespace, Validators.maxLength(255)]),
-            descrizione: new FormControl(_descrizione, [Validators.maxLength(255)]),
-            descrizione_sintetica: new FormControl(_descrizione_sintetica, [Validators.maxLength(255)]),
-            immagine: new FormControl(data?.immagine, []),
-        });
-    }
-
-    _editGruppo(data: any = null) {
-        let _open: boolean = true;
-        const _data: any = data || null;
-        this._editCurrent = _data;
-        this._data = _data;
-        this._isNew = (this._editCurrent === null);
-        if (this._isNew) {
-            this._initEditForm();
-            this._showDialog();
-        } else {
-            this.apiService.getDetails(this.model, this._editCurrent.id_gruppo).subscribe({
-                next: (response: any) => {
-                    this._data = response;
-                    this._initEditForm(response);
-                    this._showDialog();
-                },
-                error: (error: any) => {
-                    this._error = true;
-                    this._errorMsg = this.utils.GetErrorMsg(error);
-                    _open = false;
-                }
-            });
-        }
-    }
-
-    _showDialog() {
-        this.__resetError();
-        this._modalEditRef = this.modalService.show(this.editTemplate, {
-            ignoreBackdropClick: false,
-            // class: 'modal-half'
-        });
-    }
-
-    saveModal(body: any) {
-        this.__resetError();
-        this._saving = true;
-        let _resultObject: Observable<any>;
-        const _body = this._prepareBodyGruppo(body);
-        if (this._isNew) {
-            _resultObject = this.apiService.postElement(this.model, _body);
-        } else {
-            _resultObject = this.apiService.putElement(this.model, this._editCurrent.id_gruppo, _body);
-        }
-        _resultObject.subscribe({
-            next: (response: any) => {
-                this._saving = false;
-                if (this._editCurrent?.id_gruppo) {
-                    HttpImgSrcPipe.invalidateCache(`/gruppi/${this._editCurrent.id_gruppo}/immagine`);
-                }
-                this._modalEditRef.hide();
-                this._onCloseEdit(null);
-                this._loadGruppi();
-            },
-            error: (error: any) => {
-                this._saving = false;
-                this._error = true;
-                this._errorMsg = this.utils.GetErrorMsg(error);
-            }
-        });
-    }
-
-    _prepareBodyGruppo(body: any) {
-        let _immagine: any = {};
-
-        if (body.immagine?.uuid) {
-            _immagine.tipo_documento = 'uuid';
-            _immagine.uuid = body.immagine.uuid;
-        } else {
-            _immagine = body.immagine;
-        }
-
-        const _newBody: any = {
-            padre: body.id_gruppo_padre,
-            nome: body.nome || '',
-            tipo: body.tipo || '',
-            descrizione_sintetica: body.descrizione_sintetica || undefined,
-            descrizione: body.descrizione || undefined,
-            immagine: _immagine
-        };
-
-        return _newBody;
-    }
-
-    closeModal(){
-        this._modalEditRef.hide();
-        this._onCloseEdit(null);
     }
 
     _confirmDelection(data: any) {
@@ -485,109 +300,12 @@ export class GruppiComponent implements OnInit, AfterViewInit, AfterContentCheck
         });
     }
 
-    _hasControlError(name: string) {
-        return !!(this.f[name] && this.f[name].errors && this.f[name].touched);
-    }
-
-    _onImageLoaded(event: any) {
-        if (event) {
-            const _split = event.split(',');
-            const _type = _split[0].split(';')[0].replace('data:', '');
-            const _content = _split[1];
-        
-            const _immagine: any = {
-                content_type: _type,
-                content: _content
-            };
-            if (!this._isNew) {
-                _immagine.tipo_documento = 'nuovo';
-            }
-            this._editFormGroup.get('immagine')?.setValue(_immagine);
-        } else {
-            this._editFormGroup.get('immagine')?.setValue(null);
-        }
-    }
-
     __resetError() {
         this._error = false;
         this._errorMsg = '';
     }
 
-    _getLogoMapper = (data: any): string => {
-        return data?.immagine ? `${this.apiUrl}/gruppi/${data.id_gruppo}/immagine`: '';
-    }
-
     _hasPermissioMapper = (menu: string, grant: string): boolean => {
         return this.authenticationService.hasPermission(menu, grant);
-    }
-
-    modalChoiceRef!: BsModalRef;
-
-    openChoiceGroupModal(event: any) {
-        const initialState = {
-            gruppi: [],
-            selected: [],
-            notSelectable: this._editCurrent ? this.flattenGroup(this._editCurrent) : [],
-        };
-        this.modalChoiceRef = this.modalService.show(ModalGroupChoiceComponent, {
-            ignoreBackdropClick: true,
-            // class: 'modal-lg-custom',
-            initialState: initialState
-        });
-        this.modalChoiceRef.content.onClose.subscribe(
-            (result: any) => {
-                this._currentGroup = result[0];
-                this._editFormGroup.patchValue({
-                    id_gruppo_padre: result[0].id_gruppo,
-                    id_gruppo_padre_label: result[0].nome
-                })
-            }
-        );
-    }
-
-    clearGroup($event: any) {
-        this._currentGroup = null;
-        this._editFormGroup.patchValue({
-            id_gruppo_padre: null,
-            id_gruppo_padre_label: this._rootName
-        });
-    }
-
-    // Groups utilities
-    
-    findGroupById(groups: Gruppo[] | undefined, uuid: string): Gruppo | null {
-        if (!groups) return null;
-
-        for (const group of groups) {
-            if (group.id_gruppo === uuid) return group;
-            const found = this.findGroupById(group.figli, uuid);
-            if (found) return found;
-        }
-        return null;
-    }
-
-    findParentOfGroup(groups: Gruppo[] | undefined, uuid: string): Gruppo | null {
-        if (!groups) return null;
-
-        for (const group of groups) {
-            if (group.figli?.some(child => child.id_gruppo === uuid)) {
-                return group;
-            }
-            const found = this.findParentOfGroup(group.figli, uuid);
-            if (found) return found;
-        }
-        return null;
-    }
-
-    flattenGroup(group: Gruppo): Gruppo[] {
-        const result: Gruppo[] = [group];
-
-        if (group.figli) {
-            for (const child of group.figli) {
-                result.push(...this.flattenGroup(child));
-            }
-        }
-
-        return result;
     }
 }
