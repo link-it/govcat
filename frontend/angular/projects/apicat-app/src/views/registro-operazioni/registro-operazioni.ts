@@ -33,6 +33,8 @@ export interface ItemAudit {
   operazione: string;
   metodo_http?: string;
   path?: string;
+  /** Query string della richiesta così come ricevuta (codificata, senza `?`). */
+  query?: string;
   ambiente?: string;
   tipo_risorsa?: string;
   id_risorsa?: string;
@@ -498,6 +500,29 @@ export function dimensioneLeggibile(byte: number, locale: string): string {
 /** Digest abbreviato ai primi e agli ultimi 6 caratteri. */
 export function digestBreve(digest: string): string {
   return digest.length > 13 ? `${digest.slice(0, 6)}…${digest.slice(-6)}` : digest;
+}
+
+/** Decodifica di un pezzo della query string, con il testo originale se la codifica non è valida. */
+function decodificaQuery(testo: string): string {
+  try {
+    return decodeURIComponent(testo);
+  } catch {
+    return testo;
+  }
+}
+
+/**
+ * Parametri leggibili della query string, uno per elemento (`nome=valore`): nomi e valori si decodificano
+ * separatamente, così un `&` o un `=` codificato in un valore non crea falsi parametri.
+ */
+export function parametriQuery(query: string | null | undefined): string[] {
+  if (!query) { return []; }
+  return query.split('&').filter(Boolean).map((parametro: string) => {
+    const _uguale = parametro.indexOf('=');
+    return _uguale < 0
+      ? decodificaQuery(parametro)
+      : `${decodificaQuery(parametro.slice(0, _uguale))}=${decodificaQuery(parametro.slice(_uguale + 1))}`;
+  });
 }
 
 /** File contenuti nel body, con il percorso del campo (`documento.content`, `allegati[0].content`). */

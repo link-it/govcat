@@ -20,6 +20,9 @@
 	  tre punti, configurabili con AppConfig.Layout.Actions (management, backToView: "button" o "menu",
 	  default "button"). L'eliminazione del servizio passa nel menu, ultima e separata, con il motivo
 	  in tooltip se non eliminabile; nell'adesione separata dall'Audit.
+	Issue 411: nei dati tecnici del dettaglio dell'audit i parametri della query string, decodificati
+	  uno per riga (tooltip e copia con il valore originale); i contenuti dell'operazione non sono
+	  mostrati per le letture.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

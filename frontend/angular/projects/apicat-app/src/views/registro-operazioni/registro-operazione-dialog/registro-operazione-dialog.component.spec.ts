@@ -124,6 +124,21 @@ describe('RegistroOperazioneDialogComponent', () => {
       'APP.AUDIT_OPS.FIELD.stato_http', 'APP.AUDIT_OPS.FIELD.durata']);
   });
 
+  it('should show the decoded query parameters, copying the original query string', () => {
+    const query = 'data_da=2026-12-01T00%3A00%3A00Z&esito=ko';
+    const { component, el } = crea({ ...base, metodo_http: 'GET', path: '/monitor/v1/lista-transazioni', query });
+    const righe = Array.from(el.querySelectorAll('#ro-query span')).map((s) => s.textContent);
+    expect(righe).toEqual(['data_da=2026-12-01T00:00:00Z', 'esito=ko']);
+    expect(el.querySelector('.ro-etichetta-query')?.textContent).toBe('APP.AUDIT_OPS.FIELD.query');
+    const copia = vi.spyOn(component, 'copia').mockImplementation(() => {});
+    (el.querySelector('.ro-riquadro-query .ro-copia') as HTMLButtonElement).click();
+    expect(copia).toHaveBeenCalledWith(query);
+  });
+
+  it('should not show the query parameters when the request has none', () => {
+    expect(crea({ ...base, metodo_http: 'GET', path: '/api/v1/servizi' }).el.querySelector('#ro-query')).toBeNull();
+  });
+
   it('should label the type of the target', () => {
     const { el } = crea(base);
     expect(el.querySelector('.ro-chip-tipo')?.textContent).toContain('Adesione');
@@ -153,6 +168,13 @@ describe('RegistroOperazioneDialogComponent', () => {
       Tools.Configurazione = {} as any;
       crea(base);
       expect(api.getDetails).not.toHaveBeenCalled();
+    });
+
+    it('should not show nor read the contents of a read operation', () => {
+      attiva();
+      const { el } = crea({ ...base, tipo_operazione: 'lettura' });
+      expect(api.getDetails).not.toHaveBeenCalled();
+      expect(el.querySelector('section[aria-labelledby="ro-contenuti"]')).toBeNull();
     });
 
     it('should show the changes of each entity', () => {

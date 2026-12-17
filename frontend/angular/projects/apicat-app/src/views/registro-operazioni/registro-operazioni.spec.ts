@@ -4,7 +4,7 @@ import localeIt from '@angular/common/locales/it';
 import localeEnGb from '@angular/common/locales/en-GB';
 
 import {
-  altriDettagli, cambiStato, contenutoFile, digestBreve, dimensioneLeggibile, fileNelPayload, contestoRisorsa, erroreDettaglio, filtroContesto, messaggiErrore, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
+  altriDettagli, cambiStato, contenutoFile, digestBreve, dimensioneLeggibile, fileNelPayload, parametriQuery, contestoRisorsa, erroreDettaglio, filtroContesto, messaggiErrore, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   analisiContenutiAttiva, chiaveValore, datiBatch, etichettaCampo, etichettaEntita, etichettaOperazione, etichettaTipoRisorsa, nomeLeggibile, righeParametri, tabAmbitiContesto, testoValore, etichettaOperazioneInvocataPdnd, isCodiceErrore, operazioniPdnd, periodoDefault,
   periodoQuery, registroNelMenuAmministrazione, registroRisorsaVisibile, righeQuoteApi, righeRateLimiting, testoErrore, titoloRiga, vedeOperazioniAltrui
 } from './registro-operazioni';
@@ -165,6 +165,16 @@ describe('registro-operazioni', () => {
       expect(digestBreve(sha256)).toBe('9f3c5e…abe1a0');
       expect(digestBreve('1a2b3c' + 'f'.repeat(116) + 'dd9f0e')).toBe('1a2b3c…dd9f0e');
       expect(digestBreve('abc')).toBe('abc');
+    });
+
+    it('should decode the query string one parameter at a time', () => {
+      expect(parametriQuery('data_da=2026-12-01T00%3A00%3A00Z&esito=ko&page=0'))
+        .toEqual(['data_da=2026-12-01T00:00:00Z', 'esito=ko', 'page=0']);
+      expect(parametriQuery('stato=a&stato=b&vuoto=&solo')).toEqual(['stato=a', 'stato=b', 'vuoto=', 'solo']);
+      expect(parametriQuery('q=a%26b%3Dc&secret=******')).toEqual(['q=a&b=c', 'secret=******']);
+      expect(parametriQuery('nome=50%&q=caf%C3%A8')).toEqual(['nome=50%', 'q=cafè']);
+      expect(parametriQuery(undefined)).toEqual([]);
+      expect(parametriQuery('')).toEqual([]);
     });
 
     it('should find the files in the body with the path of the field', () => {
