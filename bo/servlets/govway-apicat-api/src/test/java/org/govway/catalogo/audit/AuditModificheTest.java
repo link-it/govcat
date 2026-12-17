@@ -225,7 +225,7 @@ class AuditModificheTest {
 				Map.of("campo", "resources", "dopo", "GET /a,POST /b")), modifiche(m).get(0).get("campi"));
 	}
 
-	/** Contenuti binari e file (anche se testuali) riportati con dimensione e digest SHA-256. */
+	/** Contenuti binari e file (anche se testuali) riportati con dimensione e digest (SHA-256 predefinito). */
 	@Test
 	void contenutiBinariEFileConLaSolaDimensione() {
 		DocumentoEntity documento = new DocumentoEntity();
@@ -290,8 +290,22 @@ class AuditModificheTest {
 	}
 
 	/** Rappresentazione attesa di un contenuto binario o di un file. */
+	/** Il digest usa l'algoritmo configurato, riportato nel valore. */
+	@Test
+	void digestConAlgoritmoConfigurato() {
+		DocumentoEntity documento = new DocumentoEntity();
+		documento.setId(7L);
+		AuditModifiche m = new AuditModifiche(new AuditDigest("SHA-512"));
+		m.creazione(documento, 7L, new Object[] { "openapi: 3.0.0".getBytes(StandardCharsets.UTF_8) },
+				new String[] { "rawData" }, tipi(Set.of()));
+
+		assertEquals(List.of(Map.of("campo", "raw_data", "dopo", Map.of("dimensione", 14L, "algoritmo", "SHA-512", "digest",
+				"55fd000d33ee1cbc1bcda54a91840345704b7ebd35a644e7bc23e440c83a9326bade6f0011e5f83e7830b2360742b0bd0117dccb78d90143079c7c6f45330079"))),
+				modifiche(m).get(0).get("campi"));
+	}
+
 	private static Map<String, Object> file(long dimensione, String sha256) {
-		return Map.of("dimensione", dimensione, "sha256", sha256);
+		return Map.of("dimensione", dimensione, "algoritmo", "SHA-256", "digest", sha256);
 	}
 
 	private static EstensioneClientEntity estensioneClient(Long id, String nome) {

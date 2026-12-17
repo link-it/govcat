@@ -6570,7 +6570,7 @@ components:
           il catalogo (es. le scritture verso la PDND).
         - payload: richiesta cosi` come ricevuta: parametri della query (parametri) e body JSON (payload),
           anche per le operazioni fallite. I file in base64 (content, document, immagine) sono sostituiti
-          da dimensione e digest SHA-256 (ContenutoFileAudit) e i valori riservati (password, secret, ...)
+          da dimensione e digest (ContenutoFileAudit) e i valori riservati (password, secret, ...)
           mascherati.
       type: object
       required:
@@ -6624,7 +6624,7 @@ components:
           description: "Nome del campo in snake_case"
           type: string
         prima:
-          description: "Valore prima dell'operazione: testo, numero, booleano o, per le collezioni, nulla. I riferimenti ad altre entita` sono riportati con il loro nome o identificativo, i testi salvati come byte come testo, i contenuti binari e i file (es. raw_data dei documenti) con un oggetto ContenutoFileAudit (dimensione e digest SHA-256) al posto del contenuto, i valori riservati mascherati. Il campo compare anche se prima e dopo si leggono uguali quando il valore e` cambiato ma non e` visualizzabile (riservato o troncato)"
+          description: "Valore prima dell'operazione: testo, numero, booleano o, per le collezioni, nulla. I riferimenti ad altre entita` sono riportati con il loro nome o identificativo, i testi salvati come byte come testo, i contenuti binari e i file (es. raw_data dei documenti) con un oggetto ContenutoFileAudit (dimensione e digest) al posto del contenuto, i valori riservati mascherati. Il campo compare anche se prima e dopo si leggono uguali quando il valore e` cambiato ma non e` visualizzabile (riservato o troncato)"
         dopo:
           description: "Valore dopo l'operazione, con le stesse regole di prima"
         aggiunti:
@@ -6638,7 +6638,7 @@ components:
           items:
             type: string
     ContenutoFileAudit:
-      description: "Rappresentazione di un contenuto binario o di un file nei contenuti dell'operazione, al posto del contenuto stesso: il digest identifica il file e si verifica con gli strumenti standard (es. sha256sum sul file scaricato)"
+      description: "Rappresentazione di un contenuto binario o di un file nei contenuti dell'operazione, al posto del contenuto stesso: il digest identifica il file e si verifica con gli strumenti standard (es. sha256sum per SHA-256 sul file scaricato). L'algoritmo e` quello configurato al momento dell'operazione (audit.digest.algoritmo, default SHA-256)"
       type: object
       required:
         - dimensione
@@ -6647,10 +6647,14 @@ components:
           description: "Dimensione del contenuto in byte"
           type: integer
           format: int64
-        sha256:
-          description: "Digest SHA-256 dei byte del contenuto, in esadecimale minuscolo"
+        algoritmo:
+          description: "Algoritmo del digest, con il nome standard: SHA-256, SHA-384, SHA-512, SHA-512/256, SHA3-256, SHA3-384 o SHA3-512. Presente insieme a digest"
           type: string
-          pattern: "^[0-9a-f]{64}$"
+          example: SHA-256
+        digest:
+          description: "Digest dei byte del contenuto calcolato con algoritmo, in esadecimale minuscolo"
+          type: string
+          pattern: "^[0-9a-f]+$"
     AzioneModificaAuditEnum:
       type: string
       enum:

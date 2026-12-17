@@ -7,6 +7,12 @@
 	  documenti, che resta il nome del campo del modello), in payload al posto dei file in base64
 	  e dei body binari. Restano stringhe i soli casi senza dati certi: file non in base64 valido
 	  e payload oltre la dimensione massima.
+	Issue 411: algoritmo del digest dei file nel registro di audit configurabile con la nuova
+	  proprietà audit.digest.algoritmo (default SHA-256; ammessi SHA-256, SHA-384, SHA-512,
+	  SHA-512/256, SHA3-256, SHA3-384 e SHA3-512, un valore diverso blocca l'avvio). L'oggetto
+	  ContenutoFileAudit diventa {"dimensione": N, "algoritmo": "SHA-256", "digest": "<hex>"}
+	  al posto di {"dimensione": N, "sha256": "<hex>"}, così ogni riga resta verificabile anche
+	  dopo un cambio di algoritmo.
 
 2026-12-16  Giovanni De Luca <giovanni.deluca@link.it>
 

@@ -80,7 +80,7 @@ class AuditContenutiTest {
 				 "descrizione":"%s","vuoto":null}
 				""".formatted("x".repeat(AuditModifiche.MAX_LUNGHEZZA_TESTO + 10)));
 
-		JsonNode p = AuditContenuti.ripulisci(body, null);
+		JsonNode p = this.contenuti.ripulisci(body, null);
 
 		assertEquals("client", p.get("nome").asText());
 		assertEquals("u", p.at("/dati_specifici/username").asText());
@@ -88,7 +88,8 @@ class AuditContenutiTest {
 		assertEquals(AuditModifiche.MASCHERATO, p.at("/dati_specifici/client_secret").asText());
 		assertEquals("spec.yaml", p.at("/documento/filename").asText());
 		assertEquals(4, p.at("/documento/content/dimensione").asLong());
-		assertEquals("e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677", p.at("/documento/content/sha256").asText());
+		assertEquals("SHA-256", p.at("/documento/content/algoritmo").asText());
+		assertEquals("e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677", p.at("/documento/content/digest").asText());
 		assertEquals(AuditModifiche.MASCHERATO, p.at("/proprieta_custom/0/valore").asText());
 		assertEquals("http://x", p.at("/proprieta_custom/1/valore").asText());
 		assertTrue(p.get("descrizione").asText().endsWith("... [troncato]"));
@@ -99,7 +100,7 @@ class AuditContenutiTest {
 	/** Un campo file che non e` base64 valido riporta la sola dimensione stimata. */
 	@Test
 	void campoFileNonBase64SenzaDigest() {
-		JsonNode p = AuditContenuti.ripulisci(new com.fasterxml.jackson.databind.node.TextNode("non base64!"), "content");
+		JsonNode p = this.contenuti.ripulisci(new com.fasterxml.jackson.databind.node.TextNode("non base64!"), "content");
 
 		assertEquals("[contenuto di 8 byte omesso]", p.asText());
 	}
@@ -122,8 +123,19 @@ class AuditContenutiTest {
 		assertEquals("{\"a\":1} x", this.contenuti.toPayload("{\"a\":1} x".getBytes(StandardCharsets.UTF_8)).asText());
 		JsonNode binario = this.contenuti.toPayload(new byte[] { (byte) 0xFF, 0, 1 });
 		assertEquals(3, binario.get("dimensione").asLong());
-		assertEquals("942e1e2a66a427b6551732f758bc314f22b9cdec9365a3425c9184de299392b5", binario.get("sha256").asText());
+		assertEquals("942e1e2a66a427b6551732f758bc314f22b9cdec9365a3425c9184de299392b5", binario.get("digest").asText());
 		assertNull(this.contenuti.toPayload(new byte[0]));
+	}
+
+	/** Il digest dei file nel payload usa l'algoritmo configurato. */
+	@Test
+	void payloadConAlgoritmoConfigurato() {
+		ReflectionTestUtils.setField(this.contenuti, "digest", new AuditDigest("SHA3-256"));
+
+		JsonNode p = this.contenuti.toPayload("{\"content\":\"QUJDRA==\"}".getBytes(StandardCharsets.UTF_8));
+
+		assertEquals("SHA3-256", p.at("/content/algoritmo").asText());
+		assertEquals("34bbdf1adad011d1feeb7c17864589b07af0cbc2759b0d402e248f55abc5bad9", p.at("/content/digest").asText());
 	}
 
 	/** Nel JSON salvato il file e` un oggetto con dimensione e digest. */
@@ -136,7 +148,7 @@ class AuditContenutiTest {
 		Map<?, ?> c = JSON.readValue(this.contenuti.crea(raccolta, new MockHttpServletRequest(), ESITO.OK), Map.class);
 
 		assertEquals(Map.of("filename", "a.txt", "content",
-				Map.of("dimensione", 4, "sha256", "e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677")),
+				Map.of("dimensione", 4, "algoritmo", "SHA-256", "digest", "e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677")),
 				((Map<?, ?>) c.get("payload")).get("documento"));
 	}
 

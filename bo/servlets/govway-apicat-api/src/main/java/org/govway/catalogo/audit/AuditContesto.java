@@ -42,6 +42,7 @@ import org.govway.catalogo.servlets.model.Ruolo;
 import org.govway.catalogo.servlets.model.Sottotipo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -70,6 +71,10 @@ public class AuditContesto {
 	static final String TIPO_API = "api";
 
 	private static final Logger logger = LoggerFactory.getLogger(AuditContesto.class);
+
+	/** Digest dei contenuti binari e dei file nella modalita` diff; il predefinito fuori da Spring. */
+	@Autowired
+	private AuditDigest digest = AuditDigest.PREDEFINITO;
 
 	/** Informazioni raccolte per una richiesta. */
 	static class Raccolta {
@@ -101,8 +106,12 @@ public class AuditContesto {
 		}
 
 		Raccolta(AnalisiContenutiAuditEnum modalita) {
+			this(modalita, AuditDigest.PREDEFINITO);
+		}
+
+		Raccolta(AnalisiContenutiAuditEnum modalita, AuditDigest digest) {
 			this.modalita = modalita != null ? modalita : AnalisiContenutiAuditEnum.DISABLED;
-			this.modifiche = this.modalita == AnalisiContenutiAuditEnum.DIFF ? new AuditModifiche() : null;
+			this.modifiche = this.modalita == AnalisiContenutiAuditEnum.DIFF ? new AuditModifiche(digest) : null;
 		}
 
 		long getInizio() { return this.inizio; }
@@ -194,7 +203,7 @@ public class AuditContesto {
 	void inizia(AnalisiContenutiAuditEnum modalita) {
 		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
 		if(attributes != null) {
-			attributes.setAttribute(ATTRIBUTO, new Raccolta(modalita), RequestAttributes.SCOPE_REQUEST);
+			attributes.setAttribute(ATTRIBUTO, new Raccolta(modalita, this.digest), RequestAttributes.SCOPE_REQUEST);
 		}
 	}
 

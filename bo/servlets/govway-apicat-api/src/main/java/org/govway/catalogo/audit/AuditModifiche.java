@@ -24,14 +24,11 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.sql.Blob;
 import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
-import java.util.HexFormat;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -72,9 +69,6 @@ final class AuditModifiche {
 	static final String MODIFICA = "modifica";
 	static final String ELIMINAZIONE = "eliminazione";
 
-	/** Proprieta` della rappresentazione di un contenuto binario o di un file, vedi {@link #contenutoFile(byte[])}. */
-	static final String DIMENSIONE = "dimensione";
-	static final String SHA256 = "sha256";
 
 	/** Valore che sostituisce i dati riservati. */
 	static final String MASCHERATO = "******";
@@ -104,6 +98,17 @@ final class AuditModifiche {
 
 	/** Entita` modificate, nell'ordine della prima modifica. */
 	private final Map<String, Voce> voci = new LinkedHashMap<>();
+
+	/** Digest dei contenuti binari e dei file. */
+	private final AuditDigest digest;
+
+	AuditModifiche() {
+		this(AuditDigest.PREDEFINITO);
+	}
+
+	AuditModifiche(AuditDigest digest) {
+		this.digest = digest;
+	}
 
 	/** Entita` modificata dalla richiesta. */
 	static final class Voce {
@@ -391,10 +396,10 @@ final class AuditModifiche {
 	/**
 	 * Valore di un campo da riportare: testo, numero o booleano; un'entita` collegata e` riportata
 	 * con il suo nome (o identificativo), un testo salvato come byte come testo, un contenuto binario
-	 * o un file con {@link #contenutoFile(byte[]) dimensione e digest SHA-256}, un dato riservato
+	 * o un file con {@link AuditDigest#contenutoFile(byte[]) dimensione e digest}, un dato riservato
 	 * mascherato.
 	 */
-	private static Object valore(Object entita, String proprieta, Object valore, boolean riferimento) {
+	private Object valore(Object entita, String proprieta, Object valore, boolean riferimento) {
 		if(valore == null) {
 			return null;
 		}
@@ -407,12 +412,12 @@ final class AuditModifiche {
 		if(valore instanceof byte[] b) {
 			// testo salvato come byte (es. descrizione dell'API, risorse dei profili) o contenuto binario
 			String testo = CONTENUTI_FILE.contains(Hibernate.getClassLazy(entita).getName() + "." + proprieta) ? null : testo(b);
-			return testo != null ? tronca(testo) : contenutoFile(b);
+			return testo != null ? tronca(testo) : this.digest.contenutoFile(b);
 		}
 		if(valore instanceof Blob blob) {
 			try {
 				Map<String, Object> m = new LinkedHashMap<>();
-				m.put(DIMENSIONE, blob.length());
+				m.put(AuditDigest.DIMENSIONE, blob.length());
 				return m;
 			} catch(Exception e) {
 				return "[contenuto binario]";
@@ -458,29 +463,6 @@ final class AuditModifiche {
 		return controllo ? null : testo;
 	}
 
-	/**
-	 * Rappresentazione di un contenuto binario o di un file al posto del contenuto stesso:
-	 * {@code {"dimensione": <byte>, "sha256": "<hex minuscolo>"}}. Il digest identifica il file
-	 * senza riportarlo e si verifica con gli strumenti standard (es. sha256sum).
-	 */
-	static Map<String, Object> contenutoFile(byte[] contenuto) {
-		Map<String, Object> m = new LinkedHashMap<>();
-		m.put(DIMENSIONE, (long) contenuto.length);
-		m.put(SHA256, sha256(contenuto));
-		return m;
-	}
-
-	/** Digest SHA-256 di un contenuto in esadecimale minuscolo. */
-	static String sha256(byte[] contenuto) {
-		try {
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(contenuto));
-		} catch(NoSuchAlgorithmException e) {
-			// SHA-256 e` obbligatorio in ogni JVM
-			throw new IllegalStateException(e);
-		}
-	}
-
-	/** Estensioni nome/valore (es. password di un client HTTP basic): il valore va mascherato. */
 	private static boolean isProprietaRiservata(Object entita) {
 		Object nome = leggi(entita, "nome");
 		return nome instanceof String s && RISERVATO.matcher(s).matches();

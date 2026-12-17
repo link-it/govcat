@@ -60,7 +60,8 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
  * <li>diff: le modifiche nette applicate al database da un'operazione conclusa con successo
  * (vedi {@link AuditModifiche});</li>
  * <li>payload: la richiesta cosi` come ricevuta, parametri della query e body JSON, con i file in
- * base64 sostituiti da dimensione e digest SHA-256 ({"dimensione", "sha256"}) e i valori riservati
+ * base64 sostituiti da dimensione e digest ({"dimensione", "algoritmo", "digest"}, vedi
+ * {@link AuditDigest}) e i valori riservati
  * mascherati;</li>
  * <li>disabled: nulla.</li>
  * </ul>
@@ -93,6 +94,10 @@ public class AuditContenuti {
 	@Autowired
 	private ObjectProvider<Configurazione> configurazione;
 
+	/** Digest dei file e dei body binari; il predefinito se l'istanza non e` creata da Spring. */
+	@Autowired
+	private AuditDigest digest = AuditDigest.PREDEFINITO;
+
 	/** Modalita` in vigore: disabled se la configurazione non la indica. */
 	public AnalisiContenutiAuditEnum getModalita() {
 		Configurazione c = this.configurazione.getIfUnique();
@@ -105,7 +110,7 @@ public class AuditContenuti {
 	/**
 	 * Body della richiesta cosi` come ricevuto, ripulito: file in base64 sostituiti dalla dimensione,
 	 * valori riservati mascherati, testi lunghi troncati. Un body che non e` JSON e` riportato come
-	 * testo (troncato) o, se binario, con dimensione e digest SHA-256 come i file.
+	 * testo (troncato) o, se binario, con dimensione e digest come i file.
 	 *
 	 * @return nullo per un body vuoto
 	 */
@@ -211,12 +216,12 @@ public class AuditContenuti {
 
 	/**
 	 * Copia ripulita di un nodo: i campi con un file in base64 diventano {"dimensione": N,
-	 * "sha256": "..."}, quelli riservati "******", i testi oltre la lunghezza massima sono troncati; i
+	 * "algoritmo": "...", "digest": "..."}, quelli riservati "******", i testi oltre la lunghezza massima sono troncati; i
 	 * campi nulli inviati restano.
 	 *
 	 * @param nome nome del campo che contiene il nodo, nullo per la radice e gli elementi di un array
 	 */
-	static JsonNode ripulisci(JsonNode nodo, String nome) {
+	JsonNode ripulisci(JsonNode nodo, String nome) {
 		if(nodo == null) {
 			return null;
 		}
@@ -256,11 +261,11 @@ public class AuditContenuti {
 	}
 
 	/**
-	 * Contenuto di un file in base64 sostituito da {"dimensione": N, "sha256": "..."}, calcolati sui
+	 * Contenuto di un file in base64 sostituito da {"dimensione": N, "algoritmo": "...", "digest": "..."}, calcolati sui
 	 * byte decodificati come li salva l'API (quindi uguali a quelli della modalita` diff e del file
 	 * scaricato); se non e` base64 valido, "[contenuto di N byte omesso]" con la dimensione stimata.
 	 */
-	private static JsonNode contenutoFile(String base64) {
+	private JsonNode contenutoFile(String base64) {
 		byte[] contenuto;
 		try {
 			contenuto = Base64.getDecoder().decode(base64.trim());
@@ -270,9 +275,9 @@ public class AuditContenuti {
 		return contenutoFile(contenuto);
 	}
 
-	/** Contenuto binario sostituito da {"dimensione": N, "sha256": "..."}, come nella modalita` diff. */
-	private static JsonNode contenutoFile(byte[] contenuto) {
-		return JSON.valueToTree(AuditModifiche.contenutoFile(contenuto));
+	/** Contenuto binario sostituito da {"dimensione": N, "algoritmo": "...", "digest": "..."}, come nella modalita` diff. */
+	private JsonNode contenutoFile(byte[] contenuto) {
+		return JSON.valueToTree(this.digest.contenutoFile(contenuto));
 	}
 
 	private static long dimensioneBase64(String base64) {
