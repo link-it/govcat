@@ -9,7 +9,6 @@ import { of, throwError } from 'rxjs';
 
 import { RegistroOperazioneDialogComponent } from './registro-operazione-dialog.component';
 import { AuthenticationService } from '@app/services/authentication.service';
-import { NavigationService } from '@app/services/navigation.service';
 import { OpenAPIService } from '@app/services/openAPI.service';
 import { Tools } from '@linkit/components';
 
@@ -35,8 +34,9 @@ describe('RegistroOperazioneDialogComponent', () => {
 
   /** Rotte dei pulsanti verso le pagine collegate. */
   const rotte = (el: HTMLElement, component: RegistroOperazioneDialogComponent) => {
-    expect(el.querySelectorAll('section[aria-labelledby="ro-risorsa"] button.supports-new-tab').length).toBe(component._collegamenti.length);
-    return component._collegamenti.map((c) => c.rotta.join('/') + (c.query ? '?' + new URLSearchParams(c.query).toString() : ''));
+    const link = Array.from(el.querySelectorAll('section[aria-labelledby="ro-risorsa"] a[target="_blank"]'));
+    expect(link.length).toBe(component._collegamenti.length);
+    return link.map((a) => a.getAttribute('href'));
   };
 
   const crea = (item: any, filtroContesto: Record<string, string> = {}) => {
@@ -408,22 +408,17 @@ describe('RegistroOperazioneDialogComponent', () => {
     expect(rotte(r.el, r.component)).toEqual([]);
   });
 
-  it('should open the linked page, in a new tab with Ctrl/Cmd or the middle button', () => {
-    const nav = TestBed.inject(NavigationService);
-    const navigate = vi.spyOn(nav, 'navigateWithEvent').mockImplementation(() => {});
-    const nuovaScheda = vi.spyOn(nav, 'openInNewTab').mockImplementation(() => {});
-    const { component } = crea(base);
-    component.apri(new MouseEvent('click', { ctrlKey: true }), ['/servizi', 's1']);
-    component.apri(new MouseEvent('auxclick', { button: 1 }), ['/servizi', 's1']);
-    expect(nuovaScheda).toHaveBeenCalledTimes(2);
+  it('should open the linked pages in a new tab, keeping the panel open', () => {
+    const { el } = crea(base);
+    const link = Array.from(el.querySelectorAll('section[aria-labelledby="ro-risorsa"] a[target="_blank"]'));
+    expect(link.length).toBeGreaterThan(0);
+    link.forEach((a) => {
+      expect(a.getAttribute('rel')).toBe('noopener');
+      expect(a.querySelector('.visually-hidden')?.textContent).toContain('APP.TOOLTIP.OpenInNewTab');
+      (a as HTMLAnchorElement).addEventListener('click', (e) => e.preventDefault());
+      (a as HTMLAnchorElement).click();
+    });
     expect(hide).not.toHaveBeenCalled();
-    component.apri(new MouseEvent('auxclick', { button: 2 }), ['/servizi', 's1']);
-    expect(nuovaScheda).toHaveBeenCalledTimes(2);
-    component.apri(new MouseEvent('click', { ctrlKey: true }), ['/servizi', 's1'], { api: 'api1' });
-    expect(nuovaScheda).toHaveBeenLastCalledWith(['/servizi', 's1'], { api: 'api1' });
-    component.apri(new MouseEvent('click'), ['/servizi', 's1'], { api: 'api1' });
-    expect(hide).toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith(undefined, ['/servizi', 's1'], { api: 'api1' });
   });
 
   it('should link the domain, client, subject or user of the row', () => {
