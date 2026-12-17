@@ -567,6 +567,21 @@ describe('SearchBarFormComponent', () => {
         expect(mockLocalStorage.removeItem).toHaveBeenCalledWith(`History_Pin_${component.historyStore}`);
     });
 
+    it('should reduce the pinned search of a list to the kept fields, removing it when none is left', () => {
+        const chiave = 'History_Pin_servizi';
+        mockStore[chiave] = Tools.EncodeDataOptions({ q: 'Celiaci', archiviati: 'includi', stato: '' });
+        SearchBarFormComponent.riduciRicercaFissata('servizi', ['archiviati', 'stato']);
+        expect(Tools.DecodeDataOptions(mockStore[chiave])).toEqual({ archiviati: 'includi' });
+
+        mockStore[chiave] = Tools.EncodeDataOptions({ q: 'Celiaci' });
+        SearchBarFormComponent.riduciRicercaFissata('servizi', ['archiviati']);
+        expect(mockStore[chiave]).toBeUndefined();
+
+        mockStore[chiave] = 'non valido';
+        SearchBarFormComponent.riduciRicercaFissata('servizi', ['archiviati']);
+        expect(mockStore[chiave]).toBeUndefined();
+    });
+
     it('should remove the pinned search from localStorage', () => {
         mockLocalStorage.removeItem.mockClear();
 
