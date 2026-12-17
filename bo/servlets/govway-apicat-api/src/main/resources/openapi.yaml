@@ -6490,6 +6490,10 @@ components:
           type: "string"
         path:
           type: "string"
+        query:
+          description: "Query string della richiesta cosi` come ricevuta (codificata, senza il ?), con i valori dei parametri riservati (password, secret, ...) mascherati; troncata oltre 4000 caratteri. Assente se la richiesta non aveva parametri e nelle operazioni del batch"
+          type: "string"
+          example: "data_da=2026-12-01T00%3A00%3A00Z&esito=ko&page=0"
         ambiente:
           type: "string"
         tipo_risorsa:

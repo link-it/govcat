@@ -494,6 +494,7 @@ create sequence seq_audit_operazioni start with 1 increment by 1;
         operazione varchar(255) not null,
         metodo_http varchar(255),
         path varchar(4000),
+        query varchar(4000),
         ambiente varchar(255),
         tipo_risorsa varchar(255),
         id_risorsa varchar(255),

@@ -19,6 +19,10 @@
  */
 package org.govway.catalogo.audit;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -93,6 +97,10 @@ public class AuditOperazioneFactory {
 	private static final Set<String> METODI_LETTURA = Set.of("GET", "HEAD", "OPTIONS");
 
 	private static final String PARAMETRO_CHECK_ONLY = "check_only";
+
+	/** Lunghezza massima della query string salvata (colonna query). */
+	static final int MAX_LUNGHEZZA_QUERY = 4000;
+	private static final String TRONCATO = "... [troncato]";
 	private static final String VARIABILE_AMBIENTE = "ambiente";
 	private static final String VARIABILE_SOGGETTO = "soggetto";
 	private static final String VARIABILE_NOME = "name";
@@ -180,6 +188,7 @@ public class AuditOperazioneFactory {
 		o.setOperazione(operazione);
 		o.setMetodoHttp(request.getMethod());
 		o.setPath(path);
+		o.setQuery(getQuery(request));
 
 		setRisorsa(o, request);
 		completaRisorsa(o, request, raccolta);
@@ -204,6 +213,37 @@ public class AuditOperazioneFactory {
 			path = path.substring(contextPath.length());
 		}
 		return path;
+	}
+
+	/**
+	 * Query string della richiesta cosi` come ricevuta (codificata), nulla se assente: i valori dei
+	 * parametri con un nome riservato (password, secret, ...) sono mascherati, oltre la lunghezza
+	 * della colonna e` troncata.
+	 */
+	static String getQuery(HttpServletRequest request) {
+		String query = request.getQueryString();
+		if(query == null || query.isBlank()) {
+			return null;
+		}
+		String mascherata = Arrays.stream(query.split("&", -1)).map(AuditOperazioneFactory::mascheraParametro)
+				.collect(Collectors.joining("&"));
+		return mascherata.length() <= MAX_LUNGHEZZA_QUERY ? mascherata
+				: mascherata.substring(0, MAX_LUNGHEZZA_QUERY - TRONCATO.length()) + TRONCATO;
+	}
+
+	private static String mascheraParametro(String parametro) {
+		int uguale = parametro.indexOf('=');
+		if(uguale < 0) {
+			return parametro;
+		}
+		String nome;
+		try {
+			nome = URLDecoder.decode(parametro.substring(0, uguale), StandardCharsets.UTF_8);
+		} catch(IllegalArgumentException e) {
+			nome = parametro.substring(0, uguale);
+		}
+		return AuditModifiche.RISERVATO.matcher(nome).matches()
+				? parametro.substring(0, uguale + 1) + AuditModifiche.MASCHERATO : parametro;
 	}
 
 	static AMBITO getAmbito(String path) {

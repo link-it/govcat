@@ -88,6 +88,7 @@ public class AuditItemAssembler extends RepresentationModelAssemblerSupport<Audi
 		item.setOperazione(e.getOperazione());
 		item.setMetodoHttp(e.getMetodoHttp());
 		item.setPath(e.getPath());
+		item.setQuery(e.getQuery());
 		item.setAmbiente(e.getAmbiente());
 		item.setTipoRisorsa(e.getTipoRisorsa());
 		item.setIdRisorsa(e.getIdRisorsa());

@@ -34,6 +34,11 @@
 	  servizio o del dominio, anche quelle sulle adesioni; sull'adesione tutte le sue operazioni.
 	  Il registro senza filtri resta invariato; il dettaglio GET /audit/{id_operazione} segue la
 	  stessa regola.
+	Issue 411: nel registro di audit è salvata anche la query string della richiesta (nuova
+	  colonna query di audit_operazioni, nuovo campo query di ItemAudit), così come ricevuta e
+	  sempre, indipendentemente da audit.analisi_contenuti; i valori dei parametri riservati
+	  (password, secret, ...) sono mascherati. La colonna è aggiunta in V2.5.2__upgrade.sql, anche
+	  con ALTER TABLE per le installazioni che hanno già creato la tabella.
 
 2026-12-16  Giovanni De Luca <giovanni.deluca@link.it>
 

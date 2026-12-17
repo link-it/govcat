@@ -188,6 +188,7 @@ class AuditOperazioneFactoryTest {
 		assertEquals("updateAdesione", o.getOperazione());
 		assertEquals("PUT", o.getMetodoHttp());
 		assertEquals("/api/v1/adesioni/ade-1", o.getPath());
+		assertNull(o.getQuery());
 		assertEquals("adesioni", o.getTipoRisorsa());
 		assertEquals("ade-1", o.getIdRisorsa());
 		assertEquals("id-mrossi", o.getIdUtente());
@@ -259,14 +260,47 @@ class AuditOperazioneFactoryTest {
 		assertEquals("Anagrafe API v2", crea("approvePurpose").getDescrizioneRisorsa());
 	}
 
-	/** Con l'analisi dei contenuti disabilitata (default) la riga non ha contenuti. */
+	/** Con l'analisi dei contenuti disabilitata (default) la riga non ha contenuti, ma ha la query string. */
 	@Test
 	void nessunContenutoConAnalisiDisabilitata() {
 		richiesta("PUT", "/api/v1/domini/dom-1", "/api/v1/domini/{id_dominio}", Map.of("id_dominio", "dom-1"));
 		this.request.setQueryString("a=b");
 		this.request.setParameter("a", "b");
 
-		assertNull(crea("createDominio").getContenuti());
+		AuditOperazioneEntity o = crea("createDominio");
+		assertNull(o.getContenuti());
+		assertEquals("a=b", o.getQuery());
+	}
+
+	/**
+	 * Query string salvata come ricevuta (codificata, parametri ripetuti e senza valore compresi),
+	 * con i valori dei parametri riservati mascherati anche se il nome e` codificato.
+	 */
+	@Test
+	void queryComeRicevutaConIRiservatiMascherati() {
+		MockHttpServletRequest r = new MockHttpServletRequest();
+		r.setQueryString("q=Mario%20Rossi&stato=a&stato=b&client_secret=xyz&vuoto=&flag&codice%5Fverifica=123&Password=p%3Dw");
+
+		assertEquals("q=Mario%20Rossi&stato=a&stato=b&client_secret=******&vuoto=&flag&codice%5Fverifica=******&Password=******",
+				AuditOperazioneFactory.getQuery(r));
+	}
+
+	/** Senza query string niente; oltre la lunghezza della colonna troncata. */
+	@Test
+	void queryAssenteOTroncata() {
+		MockHttpServletRequest r = new MockHttpServletRequest();
+		assertNull(AuditOperazioneFactory.getQuery(r));
+		r.setQueryString("");
+		assertNull(AuditOperazioneFactory.getQuery(r));
+
+		r.setQueryString("q=" + "x".repeat(AuditOperazioneFactory.MAX_LUNGHEZZA_QUERY));
+		String query = AuditOperazioneFactory.getQuery(r);
+		assertEquals(AuditOperazioneFactory.MAX_LUNGHEZZA_QUERY, query.length());
+		assertTrue(query.startsWith("q=xxx") && query.endsWith("... [troncato]"), query);
+
+		// nome con codifica non valida: riportato com'e`
+		r.setQueryString("a%ZZ=1");
+		assertEquals("a%ZZ=1", AuditOperazioneFactory.getQuery(r));
 	}
 
 	@Test

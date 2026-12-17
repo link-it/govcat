@@ -76,7 +76,8 @@ WHERE aps.id_api = a.id
 --                           richieste verso la PDND e il monitoraggio GovWay, letture di dati
 --                           riservati e configurazioni eseguite dal batch. Riporta chi (utente,
 --                           ruoli, organizzazione di sessione, modalita` di autenticazione; mai il
---                           token), quando, su quale risorsa, con quale esito, un dettaglio
+--                           token), quando, su quale risorsa (metodo, path e query string con i
+--                           valori dei parametri riservati mascherati), con quale esito, un dettaglio
 --                           sintetico in JSON e, se abilitata l'analisi dei contenuti
 --                           (audit.analisi_contenuti in configurazione.json), le modifiche
 --                           applicate o il payload della richiesta (contenuti). Non ha foreign
@@ -107,6 +108,7 @@ CREATE TABLE IF NOT EXISTS audit_operazioni (
     operazione VARCHAR(255) NOT NULL,
     metodo_http VARCHAR(255),
     path VARCHAR(4000),
+    query VARCHAR(4000),
     ambiente VARCHAR(255),
     tipo_risorsa VARCHAR(255),
     id_risorsa VARCHAR(255),
@@ -137,6 +139,9 @@ CREATE TABLE IF NOT EXISTS audit_operazioni (
     PRIMARY KEY (id),
     CONSTRAINT uk_audit_operazioni_id_operazione UNIQUE (id_operazione)
 );
+
+-- query: aggiunta dopo la prima stesura della tabella, per le installazioni che l'hanno gia` creata
+ALTER TABLE audit_operazioni ADD COLUMN IF NOT EXISTS query VARCHAR(4000);
 
 CREATE INDEX IF NOT EXISTS idx_audit_operazioni_data ON audit_operazioni (data);
 CREATE INDEX IF NOT EXISTS idx_audit_operazioni_utente ON audit_operazioni (id_utente);

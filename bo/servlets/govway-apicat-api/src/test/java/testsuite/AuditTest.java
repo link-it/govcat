@@ -309,6 +309,7 @@ public class AuditTest {
 	public void dettaglioConIContenutiSeLAnalisiEAbilitata() {
 		AuditOperazioneEntity o = nuova(idUtente(UTENTE_GESTORE), ESITO.OK);
 		o.setDescrizioneRisorsa("Anagrafe v1");
+		o.setQuery("ambiente=collaudo&secret=******");
 		o.setContenuti("{\"modalita\":\"diff\",\"modifiche\":[{\"entita\":\"servizio\",\"id\":\"srv-1\",\"azione\":\"modifica\","
 				+ "\"campi\":[{\"campo\":\"stato\",\"prima\":\"bozza\",\"dopo\":\"pubblicato\"}]}]}");
 		assertTrue(this.auditService.registra(o));
@@ -320,6 +321,7 @@ public class AuditTest {
 			Audit audit = this.auditController.getAudit(id).getBody();
 			assertEquals(id, audit.getIdOperazione());
 			assertEquals("Anagrafe v1", audit.getDescrizioneRisorsa());
+			assertEquals("ambiente=collaudo&secret=******", audit.getQuery());
 			assertEquals(AnalisiContenutiAuditEnum.DIFF, audit.getContenuti().getModalita());
 			ModificaAudit modifica = audit.getContenuti().getModifiche().get(0);
 			assertEquals("servizio", modifica.getEntita());

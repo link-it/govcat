@@ -120,6 +120,10 @@ public class AuditOperazioneEntity {
 	@Column(name = "path", length = 4000)
 	private String path;
 
+	/** Query string della richiesta come ricevuta, con i valori dei parametri riservati mascherati. */
+	@Column(name = "query", length = 4000)
+	private String query;
+
 	@Column(name = "ambiente")
 	private String ambiente;
 
