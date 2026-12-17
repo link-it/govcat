@@ -10,6 +10,8 @@
 	Issue 411: la gestione organizzazione è divisa nelle sezioni Utenti, Domini e Audit
 	  (navigazione a segmenti, una rotta per sezione); "Da gestire" diventa un filtro di Utenti.
 	  L'Audit di domini e utenti e i referenti dei domini mantengono il breadcrumb dell'organizzazione.
+	Issue 411: l'Audit filtrato su un oggetto (servizio, adesione, ...) ha sempre il titolo "Audit";
+	  "Le mie operazioni" resta solo per l'Audit senza filtri dell'utente senza ruoli di gestione.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

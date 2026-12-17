@@ -176,8 +176,9 @@ export class RegistroOperazioniComponent implements OnInit, AfterViewInit, OnDes
     this._subs.forEach((s: Subscription) => s.unsubscribe());
   }
 
+  /** "Le mie operazioni" solo nel registro senza contesto: filtrato su un oggetto mostra anche le operazioni altrui. */
   get _titolo(): string {
-    return this._vedeAltri ? 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' : 'APP.AUDIT_OPS.TITLE.LeMieOperazioni';
+    return (this._vedeAltri || this._contesto) ? 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' : 'APP.AUDIT_OPS.TITLE.LeMieOperazioni';
   }
 
   private _initBreadcrumbs(): any[] {

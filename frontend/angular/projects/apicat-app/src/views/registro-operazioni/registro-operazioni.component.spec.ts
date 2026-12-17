@@ -191,7 +191,7 @@ describe('RegistroOperazioniComponent', () => {
     expect(apiService.getList.mock.calls[0][1].params.id_servizio).toBe('s1');
     expect(c.tabAmbiti).toEqual([]);
     expect(c.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([
-      ['APP.TITLE.Services', '/servizi'], ['Servizio v. 1', '/servizi/s1'], ['APP.AUDIT_OPS.TITLE.LeMieOperazioni', '']
+      ['APP.TITLE.Services', '/servizi'], ['Servizio v. 1', '/servizi/s1'], ['APP.AUDIT_OPS.TITLE.RegistroOperazioni', '']
     ]);
     localStorage.setItem('SERVIZI_VIEW', 'TRUE');
     c = avviaContesto('servizio', 's1');
@@ -205,7 +205,7 @@ describe('RegistroOperazioniComponent', () => {
     expect(apiService.getList.mock.calls[0][1].params.id_adesione).toBe('a1');
     expect(c.tabAmbiti).toEqual([]);
     expect(c.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([
-      ['APP.TITLE.Subscriptions', '/adesioni/'], ['Ente - Servizio v. 2', '/adesioni/a1'], ['APP.AUDIT_OPS.TITLE.LeMieOperazioni', '']
+      ['APP.TITLE.Subscriptions', '/adesioni/'], ['Ente - Servizio v. 2', '/adesioni/a1'], ['APP.AUDIT_OPS.TITLE.RegistroOperazioni', '']
     ]);
     const sb = { service: { id_servizio: 's1' }, breadcrumbs: [{ label: 'APP.TITLE.Services', url: '/servizi' }, { label: 'Servizio v. 2', url: '/servizi/s1/view/' }] };
     c = avviaContesto('adesione', 'a1', { serviceBreadcrumbs: sb });
@@ -230,7 +230,7 @@ describe('RegistroOperazioniComponent', () => {
     expect(apiService.getList.mock.calls[0][1].params).toEqual(expect.objectContaining({ tipo_risorsa: 'domini', id_risorsa: 'd1' }));
     expect(c.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([
       ['APP.ORGANIZATION_MANAGE.Title', ''], ['APP.ORGANIZATION_MANAGE.TabDomini', '/organizzazione-manage/o1/domini'],
-      ['Interno', '/organizzazione-manage/o1/domini/d1'], ['APP.AUDIT_OPS.TITLE.LeMieOperazioni', '']
+      ['Interno', '/organizzazione-manage/o1/domini/d1'], ['APP.AUDIT_OPS.TITLE.RegistroOperazioni', '']
     ]);
     apiService.getDetails.mockReturnValue(of({ nome: 'Mario', cognome: 'Rossi' }));
     c = avviaContesto('utente', '', { registroParam: 'uid', fromOrgManage: true, uid: 'u1' });
@@ -246,7 +246,7 @@ describe('RegistroOperazioniComponent', () => {
     expect(c._risorsaFissa).toBe(true);
     expect(c.tabAmbiti).toEqual([]);
     expect(c.breadcrumbs.map((b: any) => [b.label, b.url])).toEqual([
-      ['APP.TITLE.Configurations', ''], ['APP.TITLE.Users', '/utenti'], ['Mario Rossi', '/utenti/u1'], ['APP.AUDIT_OPS.TITLE.LeMieOperazioni', '']
+      ['APP.TITLE.Configurations', ''], ['APP.TITLE.Users', '/utenti'], ['Mario Rossi', '/utenti/u1'], ['APP.AUDIT_OPS.TITLE.RegistroOperazioni', '']
     ]);
   });
 
