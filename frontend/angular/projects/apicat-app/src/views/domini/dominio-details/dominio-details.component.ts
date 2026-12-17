@@ -40,7 +40,6 @@ import { DominioCreateUpdateRequest } from './dominio-create-update';
 import { dominioExistsValidator } from './dominio-exists.validator';
 
 import { CommonModule } from '@angular/common';
-import { HasPermissionDirective } from '@app/directives/has-permission/has-permission.directive';
 import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.directive';
 import { NavigaDirective } from '@app/directives/naviga/naviga.directive';
 
@@ -54,7 +53,6 @@ import { NavigaDirective } from '@app/directives/naviga/naviga.directive';
     CommonModule,
     ...COMPONENTS_IMPORTS,
     RouterModule,
-    HasPermissionDirective,
     TrimOnBlurDirective
   ]
 })

@@ -37,6 +37,7 @@
 	Accessibilità: nei menu tre punti dei dettagli e nella cronologia della ricerca le voci sono
 	  elementi di elenco (tolto role="presentation"); contrasto del chip "Riuscita" nel dettaglio
 	  dell'Audit portato sopra 4.5:1.
+	Fix: rimosso dal dettaglio del dominio l'import di HasPermissionDirective non più usato (warning NG8113).
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 
