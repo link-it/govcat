@@ -30,6 +30,8 @@
 	Issue 479: nel dominio, con un solo soggetto nell'organizzazione, il soggetto referente è proposto
 	  e "Altri soggetti" è nascosto (in vista se il dominio non ne ha); nella select "Chi espone l'API"
 	  tra parentesi l'organizzazione invece del soggetto.
+	Pulsante "Altre azioni" (tre puntini) dei dettagli allineato a quello del servizio: stile non
+	  terziario e stessa distanza dagli altri pulsanti.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 
