@@ -403,6 +403,7 @@ export class AdesioneViewComponent implements OnInit {
           icon: 'gear',
           subTitle: '',
           action: 'configura',
+          principale: 'gestione',
           enabled: true
         })
       ];

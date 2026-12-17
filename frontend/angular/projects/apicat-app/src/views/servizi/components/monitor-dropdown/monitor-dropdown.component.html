@@ -16,67 +16,78 @@
 -- You should have received a copy of the GNU General Public License
 -- along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
-<div class="dropdown b-dropdown gl-new-dropdown btn-group">
-  <button aria-label="Altre azioni" aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" id="monitor_actions">
-    <i class="bi bi-three-dots-vertical"></i>
+@for (pulsante of _pulsanti; track pulsante.action) {
+  <button type="button" class="btn btn-default btn-md gl-button text-nowrap" [class.me-2]="_hasMenu || !$last" (click)="onAction(pulsante, $event)">
+    @if (pulsante.icon) {
+      <i class="bi bi-{{ pulsante.icon }} me-1" aria-hidden="true"></i>
+    }{{ pulsante.title | translate }}
   </button>
-  <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
-    <div class="gl-new-dropdown-inner">
-      <ul class="gl-new-dropdown-contents">
-        @if (_menuActions.length) {
-          @for (menu of _menuActions; track menu) {
-            @if (menu.enabled) {
-              @switch (menu.type) {
-                @case ('divider') {
-                  <li class="gl-new-dropdown-divider">
-                    <hr role="separator" aria-orientation="horizontal" class="dropdown-divider">
-                  </li>
-                }
-                @case ('submenu') {
-                  <li class="pt-2 gl-dropdown-item">
-                    <label class="label-bold gl-px-4! mb-2">{{ menu.title | translate }}</label>
-                  </li>
-                  @for (submenu of menu.submenus; track submenu) {
-                    @if (submenu.enabled) {
-                      <li class="gl-new-dropdown-item">
-                        <button type="button" class="dropdown-item" (click)="onAction(submenu);">
-                          @if (submenu.icon) {
-                            <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
-                              <i class="bi bi-{{ submenu.icon }}" [class.text-danger]="submenu.danger"></i>
+}
+@if (_hasMenu) {
+  <div class="dropdown b-dropdown gl-new-dropdown btn-group">
+    <button aria-label="Altre azioni" aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" id="monitor_actions">
+      <i class="bi bi-three-dots-vertical"></i>
+    </button>
+    <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
+      <div class="gl-new-dropdown-inner">
+        <ul class="gl-new-dropdown-contents">
+          @if (_menuActions.length) {
+            @for (menu of _menuActions; track menu) {
+              @if (menu.enabled) {
+                @switch (menu.type) {
+                  @case ('divider') {
+                    <li class="gl-new-dropdown-divider">
+                      <hr role="separator" aria-orientation="horizontal" class="dropdown-divider">
+                    </li>
+                  }
+                  @case ('submenu') {
+                    <li class="pt-2 gl-dropdown-item">
+                      <label class="label-bold gl-px-4! mb-2">{{ menu.title | translate }}</label>
+                    </li>
+                    @for (submenu of menu.submenus; track submenu) {
+                      @if (submenu.enabled) {
+                        <li class="gl-new-dropdown-item">
+                          <button type="button" class="dropdown-item" (click)="onAction(submenu);">
+                            @if (submenu.icon) {
+                              <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                                <i class="bi bi-{{ submenu.icon }}" [class.text-danger]="submenu.danger"></i>
+                              </div>
+                            }
+                            <div class="gl-new-dropdown-item-text-wrapper">
+                              <p class="gl-new-dropdown-item-text-primary">{{ submenu.title | translate }}</p>
                             </div>
-                          }
-                          <div class="gl-new-dropdown-item-text-wrapper">
-                            <p class="gl-new-dropdown-item-text-primary">{{ submenu.title | translate }}</p>
-                          </div>
-                        </button>
-                      </li>
+                          </button>
+                        </li>
+                      }
                     }
                   }
-                }
-                @case ('label') {
-                  <li class="pt-2 gl-dropdown-item">
-                    <label class="label-bold gl-px-4! mb-2">{{ menu.title | translate }}</label>
-                  </li>
-                }
-                @default {
-                  <li class="gl-new-dropdown-item">
-                    <button type="button" class="dropdown-item" (click)="onAction(menu);">
-                      @if (menu.icon) {
-                        <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
-                          <i class="bi bi-{{ menu.icon }}" [class.text-danger]="menu.danger"></i>
+                  @case ('label') {
+                    <li class="pt-2 gl-dropdown-item">
+                      <label class="label-bold gl-px-4! mb-2">{{ menu.title | translate }}</label>
+                    </li>
+                  }
+                  @default {
+                    <li class="gl-new-dropdown-item">
+                      <button type="button" class="dropdown-item" [class.voce-inattiva]="menu.ariaDisabled" [attr.aria-disabled]="menu.ariaDisabled || null"
+                        [tooltip]="menu.tooltip ? (menu.tooltip | translate) : ''" placement="left" [adaptivePosition]="false" container="body"
+                        (click)="onAction(menu);">
+                        @if (menu.icon) {
+                          <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                            <i class="bi bi-{{ menu.icon }}" [class.text-danger]="menu.danger"></i>
+                          </div>
+                        }
+                        <div class="gl-new-dropdown-item-text-wrapper">
+                          <p class="gl-new-dropdown-item-text-primary">{{ menu.title | translate }}</p>
                         </div>
-                      }
-                      <div class="gl-new-dropdown-item-text-wrapper">
-                        <p class="gl-new-dropdown-item-text-primary">{{ menu.title | translate }}</p>
-                      </div>
-                    </button>
-                  </li>
+                      </button>
+                    </li>
+                  }
                 }
               }
             }
           }
-        }
-      </ul>
+        </ul>
+      </div>
     </div>
   </div>
-</div>
+}

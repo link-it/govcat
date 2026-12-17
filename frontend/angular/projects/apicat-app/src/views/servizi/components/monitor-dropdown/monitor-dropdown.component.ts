@@ -20,6 +20,7 @@ import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChange
 import { Router } from '@angular/router';
 
 import { TranslateModule } from '@ngx-translate/core';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
 import { AuthenticationService } from '@app/services/authentication.service';
 import { OpenAPIService } from '@app/services/openAPI.service';
@@ -51,12 +52,22 @@ export function senzaDivisoriIsolati(voci: any[]): any[] {
   });
 }
 
+/** Come mostrare le azioni principali della pagina: nel menu tre punti o come pulsanti accanto al menu. */
+export type ModalitaAzione = 'menu' | 'button';
+
+/** Modalità delle azioni principali da `AppConfig.Layout.Actions` (`management`, `backToView`), di default `button`. */
+export function modalitaAzioni(appConfig: any): Record<string, ModalitaAzione> {
+  const _azioni = appConfig?.AppConfig?.Layout?.Actions || {};
+  const _modalita = (valore: any): ModalitaAzione => valore === 'menu' ? 'menu' : 'button';
+  return { gestione: _modalita(_azioni.management), vetrina: _modalita(_azioni.backToView) };
+}
+
 @Component({
   selector: 'app-monitor-dropdown',
   templateUrl: './monitor-dropdown.component.html',
   styleUrls: ['./monitor-dropdown.component.scss'],
   standalone: true,
-  imports: [TranslateModule]
+  imports: [TranslateModule, TooltipModule]
 })
 export class MonitorDropdwnComponent implements OnInit, OnChanges {
 
@@ -83,6 +94,10 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
   @Output() action: EventEmitter<any> = new EventEmitter();
 
   _menuActions: MenuAction[] = [];
+  /** Azioni principali mostrate come pulsanti (modalità `button`). */
+  _pulsanti: MenuAction[] = [];
+  /** Il menu tre punti ha almeno una voce. */
+  _hasMenu: boolean = false;
 
   _showMonitoraggio: boolean = true;
   _showTransazioni: boolean = true;
@@ -97,6 +112,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
 
   private _monitoraggio: any = null;
   private _servizioApiAudit: string | null = null;
+  private _modalitaAzioni: Record<string, ModalitaAzione>;
 
   constructor(
     private router: Router,
@@ -106,6 +122,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
   ) {
     this.appConfig = this.configService.getConfiguration();
     this._showCommunicationsMenuConfig = this.appConfig?.AppConfig?.Layout?.showCommunicationsMenu !== false;
+    this._modalitaAzioni = modalitaAzioni(this.appConfig);
   }
 
   ngOnInit() {
@@ -230,6 +247,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
         icon: 'pencil',
         subTitle: '',
         action: 'gestione',
+        principale: 'gestione',
         enabled: this.showManagement && !this.returnWeb
       }),
       new MenuAction({
@@ -238,6 +256,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
         icon: 'eye',
         subTitle: '',
         action: 'backview',
+        principale: 'vetrina',
         enabled: this.returnWeb
       }),
       new MenuAction({
@@ -246,18 +265,20 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
         icon: 'eye',
         subTitle: '',
         action: 'vetrina',
+        principale: 'vetrina',
         enabled: this.showVetrina && !this.returnWeb
       }),
     ];
 
-    this._menuActions = senzaDivisoriIsolati([
-      ...this.otherActions,
-      ..._menuActions,
-      ...this.bottomActions
-    ]);
+    const _voci = [...this.otherActions, ..._menuActions, ...this.bottomActions];
+    const _pulsante = (voce: any) => !!voce?.enabled && this._modalitaAzioni[voce.principale] === 'button';
+    this._pulsanti = _voci.filter(_pulsante);
+    this._menuActions = senzaDivisoriIsolati(_voci.map((voce: any) => _pulsante(voce) ? { ...voce, enabled: false } : voce));
+    this._hasMenu = this._menuActions.some((voce: any) => voce.enabled && voce.type !== 'divider' && voce.type !== 'label');
   }
 
-  onAction(menu: any) {
-    this.action.emit({action: menu.action});
+  onAction(menu: any, event?: MouseEvent) {
+    if (menu?.ariaDisabled) { return; }
+    this.action.emit(event ? { action: menu.action, event } : { action: menu.action });
   }
 }

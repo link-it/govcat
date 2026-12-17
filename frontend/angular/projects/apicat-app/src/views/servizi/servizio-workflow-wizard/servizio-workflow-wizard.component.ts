@@ -211,6 +211,8 @@ export class ServizioWorkflowWizardComponent implements OnInit {
         }),
         new MenuAction({ type: 'divider', title: '', enabled: true })
     ];
+    /** Ultime voci del menu: l'eliminazione del servizio, separata dalle altre. */
+    _bottomActions: MenuAction[] = [];
 
     // Referenti (gestione inline, pattern wizard adesioni).
     servizioReferenti: any[] = [];
@@ -1123,6 +1125,28 @@ export class ServizioWorkflowWizardComponent implements OnInit {
         return motivoNonEliminabile(_isPackage, _haApi);
     }
 
+    /** Voce "Elimina": inattiva con il motivo se il servizio non è eliminabile. */
+    _aggiornaEliminazione() {
+        if (!this.data || this._solaLettura) {
+            this._bottomActions = [];
+            return;
+        }
+        const _eliminabile = !!this.data.eliminabile;
+        this._bottomActions = [
+            new MenuAction({ type: 'divider', enabled: true }),
+            new MenuAction({
+                type: 'menu',
+                title: 'APP.TOOLTIP.DeleteService',
+                icon: 'trash',
+                action: 'delete_servizio',
+                enabled: true,
+                danger: true,
+                ariaDisabled: !_eliminabile,
+                tooltip: _eliminabile ? '' : this._motivoNonEliminabile()
+            })
+        ];
+    }
+
     confirmDeleteServizio() {
         this.utils._confirmDelection(this.data, () => this._deleteServizio());
     }
@@ -1159,13 +1183,14 @@ export class ServizioWorkflowWizardComponent implements OnInit {
                     return true;
                 });
                 this._apiListLoaded = true;
+                this._aggiornaEliminazione();
                 this._maybeAutoOpenCreateApi();
                 this._apriApiRichiesta();
                 this._loadApiAllegatiCounts();
                 this._loadApiRateLimiting();
                 this._verificaTrigger$.next();
             },
-            error: () => { this.servizioApiList = []; this._apiListLoaded = true; this._maybeAutoOpenCreateApi(); }
+            error: () => { this.servizioApiList = []; this._apiListLoaded = true; this._aggiornaEliminazione(); this._maybeAutoOpenCreateApi(); }
         });
     }
 
@@ -1492,6 +1517,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
 
     /** Abilita/disabilita le azioni in base ai permessi (come servizio-details). */
     _updateOtherActions() {
+        this._aggiornaEliminazione();
         const _isGestore = this.authenticationService.isGestore();
         const _canJoin = this._canJoin();
         this._otherActions = this._otherActions.map((item: any) => {
@@ -1534,6 +1560,9 @@ export class ServizioWorkflowWizardComponent implements OnInit {
                 break;
             case 'backview':
                 this.router.navigate([`/servizi/${this.data.id_servizio}/view`]);
+                break;
+            case 'delete_servizio':
+                this.confirmDeleteServizio();
                 break;
             default:
                 url = `/servizi/${this.data.id_servizio}/${event.action}`;

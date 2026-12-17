@@ -33,6 +33,15 @@ export class MenuAction {
   submenus: MenuAction[] = [];
   /** Stile dell'icona: `danger` colora l'icona in rosso (azioni distruttive). */
   danger: boolean = false;
+  /**
+   * Azione principale della pagina (`gestione` o `vetrina`): con la modalità `button` dell'opzione
+   * corrispondente in `Layout.Actions` è un pulsante fuori dal menu.
+   */
+  principale: string = '';
+  /** Voce visibile ma non eseguibile (`aria-disabled`), con il motivo nel `tooltip`. */
+  ariaDisabled: boolean = false;
+  /** Chiave del tooltip della voce. */
+  tooltip: string = '';
 
   constructor(_data?: any) {
     if (_data) {
