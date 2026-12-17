@@ -673,7 +673,13 @@
 				"Troncato": "Content truncated: it exceeded the maximum size",
 				"ModificheTroncate": "List of changes truncated",
 				"Nessuno": "No content recorded",
-				"NonVisualizzabile": "Value changed: the difference cannot be shown (confidential, truncated or binary data)"
+				"NonVisualizzabile": "Value changed: the difference cannot be shown (confidential, truncated or binary data)",
+				"FilePayload": "Files in the body",
+				"DIGEST_TOOLTIP": "{{algoritmo}} fingerprint of the file: identifies the uploaded content",
+				"DIGEST_COPIA": "Copy fingerprint"
+			},
+			"CAMPO": {
+				"raw_data": "File content"
 			},
 			"AZIONE": {
 				"creazione": "Creation",

@@ -17,6 +17,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import { formatNumber } from '@angular/common';
+
 import { RuoloOrganizzazioneEnum } from '../../model/ruoloOrganizzazioneEnum';
 import { RuoloUtenteEnum } from '../../model/ruoloUtenteEnum';
 
@@ -466,6 +468,49 @@ export function testoValore(valore: any, traduci: (chiave: string) => string): s
   if (typeof valore === 'boolean') { return traduci(valore ? 'APP.LABEL.Yes' : 'APP.LABEL.No'); }
   if (typeof valore === 'object') { return JSON.stringify(valore); }
   return String(valore);
+}
+
+/** Contenuto binario o file riportato al posto del contenuto (`ContenutoFileAudit`). */
+export interface ContenutoFile {
+  dimensione: number;
+  algoritmo?: string;
+  digest?: string;
+}
+
+/** Il valore è un file se è un oggetto con la dimensione numerica. */
+export function contenutoFile(valore: any): ContenutoFile | null {
+  return (!!valore && typeof valore === 'object' && !Array.isArray(valore) && typeof valore.dimensione === 'number') ? valore : null;
+}
+
+const UNITA_DIMENSIONE = ['byte', 'KB', 'MB', 'GB', 'TB'];
+
+/** Dimensione leggibile in base 1000, con un decimale (`48,2 KB`). */
+export function dimensioneLeggibile(byte: number, locale: string): string {
+  let _valore = byte;
+  let _unita = 0;
+  while (_valore >= 1000 && _unita < UNITA_DIMENSIONE.length - 1) {
+    _valore /= 1000;
+    _unita++;
+  }
+  return `${formatNumber(_valore, locale, '1.0-1')} ${UNITA_DIMENSIONE[_unita]}`;
+}
+
+/** Digest abbreviato ai primi e agli ultimi 6 caratteri. */
+export function digestBreve(digest: string): string {
+  return digest.length > 13 ? `${digest.slice(0, 6)}…${digest.slice(-6)}` : digest;
+}
+
+/** File contenuti nel body, con il percorso del campo (`documento.content`, `allegati[0].content`). */
+export function fileNelPayload(payload: any, percorso: string = ''): { percorso: string; file: ContenutoFile }[] {
+  const _file = contenutoFile(payload);
+  if (_file) { return percorso ? [{ percorso, file: _file }] : []; }
+  if (Array.isArray(payload)) {
+    return payload.flatMap((v: any, i: number) => fileNelPayload(v, `${percorso}[${i}]`));
+  }
+  if (payload && typeof payload === 'object') {
+    return Object.keys(payload).flatMap((k: string) => fileNelPayload(payload[k], percorso ? `${percorso}.${k}` : k));
+  }
+  return [];
 }
 
 /** Parametri della query come coppie, con i valori ripetuti uniti. */

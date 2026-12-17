@@ -1,12 +1,20 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { registerLocaleData } from '@angular/common';
+import localeIt from '@angular/common/locales/it';
+import localeEnGb from '@angular/common/locales/en-GB';
 
 import {
-  altriDettagli, cambiStato, contestoRisorsa, erroreDettaglio, filtroContesto, messaggiErrore, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
+  altriDettagli, cambiStato, contenutoFile, digestBreve, dimensioneLeggibile, fileNelPayload, contestoRisorsa, erroreDettaglio, filtroContesto, messaggiErrore, chiaveFamigliaMonitoraggio, chiaveRuolo, chiaveRuoloOrganizzazione, chiaveRuoloPdnd,
   analisiContenutiAttiva, chiaveValore, datiBatch, etichettaCampo, etichettaEntita, etichettaOperazione, etichettaTipoRisorsa, nomeLeggibile, righeParametri, tabAmbitiContesto, testoValore, etichettaOperazioneInvocataPdnd, isCodiceErrore, operazioniPdnd, periodoDefault,
   periodoQuery, registroNelMenuAmministrazione, registroRisorsaVisibile, righeQuoteApi, righeRateLimiting, testoErrore, titoloRiga, vedeOperazioniAltrui
 } from './registro-operazioni';
 
 describe('registro-operazioni', () => {
+  beforeAll(() => {
+    registerLocaleData(localeIt, 'it');
+    registerLocaleData(localeEnGb, 'en-gb');
+  });
+
   const ruoli = (r: Partial<Record<string, any>> = {}) => ({
     isGestore: () => !!r['gestore'],
     isCoordinatore: () => !!r['coordinatore'],
@@ -133,6 +141,38 @@ describe('registro-operazioni', () => {
       expect(testoValore(false, traduci)).toBe('No');
       expect(testoValore(0, traduci)).toBe('0');
       expect(testoValore({ a: 1 }, traduci)).toBe('{"a":1}');
+    });
+
+    it('should recognize a file by its numeric size', () => {
+      const file = { dimensione: 48213, algoritmo: 'SHA-256', digest: 'ab' };
+      expect(contenutoFile(file)).toBe(file);
+      expect(contenutoFile({ dimensione: 10 })).toEqual({ dimensione: 10 });
+      for (const v of [null, 'testo', 12, [], { dimensione: '10' }, { sha256: 'ab' }]) {
+        expect(contenutoFile(v)).toBeNull();
+      }
+    });
+
+    it('should show the size of a file in the language of the interface', () => {
+      expect(dimensioneLeggibile(48213, 'it')).toBe('48,2 KB');
+      expect(dimensioneLeggibile(48213, 'en-gb')).toBe('48.2 KB');
+      expect(dimensioneLeggibile(512, 'it')).toBe('512 byte');
+      expect(dimensioneLeggibile(2000000, 'it')).toBe('2 MB');
+    });
+
+    it('should shorten a digest to its first and last 6 characters, whatever its length', () => {
+      const sha256 = '9f3c5e' + '0'.repeat(52) + 'abe1a0';
+      expect(digestBreve(sha256)).toBe('9f3c5e…abe1a0');
+      expect(digestBreve('1a2b3c' + 'f'.repeat(116) + 'dd9f0e')).toBe('1a2b3c…dd9f0e');
+      expect(digestBreve('abc')).toBe('abc');
+    });
+
+    it('should find the files in the body with the path of the field', () => {
+      const file = { dimensione: 2048, algoritmo: 'SHA-256', digest: 'ab12' };
+      expect(fileNelPayload({ nome: 'x', documento: { filename: 'spec.yaml', content: file }, allegati: [{ content: file }] })).toEqual([
+        { percorso: 'documento.content', file }, { percorso: 'allegati[0].content', file }
+      ]);
+      expect(fileNelPayload(file)).toEqual([]);
+      expect(fileNelPayload('testo')).toEqual([]);
     });
 
     it('should list the query parameters', () => {

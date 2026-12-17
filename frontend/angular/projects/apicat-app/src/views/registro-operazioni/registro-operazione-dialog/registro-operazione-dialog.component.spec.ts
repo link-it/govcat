@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { registerLocaleData } from '@angular/common';
+import localeIt from '@angular/common/locales/it';
 import { provideRouter } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -20,6 +22,7 @@ describe('RegistroOperazioneDialogComponent', () => {
   beforeAll(() => {
     // jsdom non ha ResizeObserver, usato dalle regioni scorrevoli
     (globalThis as any).ResizeObserver ??= class { observe() {} disconnect() {} };
+    registerLocaleData(localeIt, 'it');
   });
 
   const base = {
@@ -167,7 +170,7 @@ describe('RegistroOperazioneDialogComponent', () => {
       expect(Array.from(schede[0].querySelectorAll('.ro-modifica-testata > *')).map((e) => e.textContent?.trim())).toEqual(['Modifica', 'API', 'PetStore v2']);
       expect(schede[1].querySelector('.ro-modifica-testata code')?.textContent).toBe('812');
       const campi = component._modifiche()[0].campi;
-      expect(campi[0]).toEqual({ etichetta: 'Descrizione sintetica', prima: 'a', dopo: 'b', aggiunti: [], rimossi: [], collezione: false, nonVisualizzabile: false });
+      expect(campi[0]).toEqual({ etichetta: 'Descrizione sintetica', prima: 'a', dopo: 'b', filePrima: null, fileDopo: null, aggiunti: [], rimossi: [], collezione: false, nonVisualizzabile: false });
       expect(campi[1]).toEqual(expect.objectContaining({ aggiunti: ['Sanità'], rimossi: ['Tributi'], collezione: true }));
       expect(campi[2]).toEqual(expect.objectContaining({ prima: 'No', dopo: 'Sì' }));
       expect(schede[0].querySelectorAll('.ro-chip-aggiunto').length).toBe(1);
@@ -207,6 +210,48 @@ describe('RegistroOperazioneDialogComponent', () => {
       expect(celle[0].querySelector('.ro-non-visualizzabile')?.textContent).toContain('APP.AUDIT_OPS.CONTENUTI.NonVisualizzabile');
       expect(righe[1].querySelectorAll('td').length).toBe(2);
       expect(el.querySelectorAll('.ro-non-visualizzabile').length).toBe(1);
+    });
+
+    it('should show the files of a change with size, algorithm and shortened digest', () => {
+      attiva();
+      const digest = '9f3c5e' + '0'.repeat(52) + 'abe1a0';
+      api.getDetails.mockReturnValue(of({ ...base, contenuti: { modalita: 'diff', modifiche: [
+        { entita: 'documento', id: 'd1', azione: 'modifica', campi: [
+          { campo: 'raw_data', prima: { dimensione: 100, algoritmo: 'SHA3-512', digest: '1a2b3c' + 'f'.repeat(116) + 'dd9f0e' }, dopo: { dimensione: 48213, algoritmo: 'SHA-256', digest } },
+          { campo: 'immagine', dopo: { dimensione: 512 } }
+        ] }
+      ] } }));
+      const { component, fixture, el } = crea(base);
+      fixture.detectChanges();
+      const righe = el.querySelectorAll('details.ro-annidato tbody tr');
+      const celle = righe[0].querySelectorAll('td');
+      const testo = (e: Element | null) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
+      expect(testo(celle[0].querySelector('.ro-file'))).toContain('100 byte · SHA3-512 1a2b3c…dd9f0e');
+      expect(testo(celle[1].querySelector('.ro-file'))).toContain('48,2 KB · SHA-256 9f3c5e…abe1a0');
+      expect(celle[1].querySelector('.ro-copia')?.getAttribute('aria-label')).toBe('APP.AUDIT_OPS.CONTENUTI.DIGEST_COPIA');
+      const copia = vi.spyOn(component, 'copia').mockImplementation(() => {});
+      (celle[1].querySelector('.ro-copia') as HTMLButtonElement).click();
+      expect(copia).toHaveBeenCalledWith(digest);
+      expect(testo(righe[1].querySelector('.ro-file'))).toBe('512 byte');
+      expect(righe[1].querySelector('.ro-digest')).toBeNull();
+    });
+
+    it('should show the files of the body, or the body itself when it is a file', () => {
+      attiva('payload');
+      const file = { dimensione: 2048, algoritmo: 'SHA-256', digest: 'ab12' };
+      api.getDetails.mockReturnValue(of({ contenuti: { modalita: 'payload', payload: { documento: { filename: 'spec.yaml', content: file } } } }));
+      let { fixture, el } = crea(base);
+      fixture.detectChanges();
+      expect(el.querySelector('#ro-payload pre')?.textContent).toContain('"filename": "spec.yaml"');
+      expect(el.querySelector('#ro-file-payload dt')?.textContent).toBe('documento.content');
+      expect(el.querySelector('#ro-file-payload .ro-file')?.textContent).toContain('2 KB');
+      expect(el.querySelector('#ro-file-payload .ro-digest code')?.textContent).toBe('ab12');
+
+      api.getDetails.mockReturnValue(of({ contenuti: { modalita: 'payload', payload: file } }));
+      ({ fixture, el } = crea(base));
+      fixture.detectChanges();
+      expect(el.querySelector('#ro-payload pre')).toBeNull();
+      expect(el.querySelector('#ro-payload .ro-file')?.textContent).toContain('SHA-256');
     });
 
     it('should show parameters and body of the request', () => {

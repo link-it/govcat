@@ -349,12 +349,32 @@
                                     </td>
                                   } @else if (c.nonVisualizzabile) {
                                     <td colspan="2">
-                                      <div class="ro-valore" lnkScrollableRegion>{{ c.dopo || '-' }}</div>
+                                      @if (c.fileDopo) {
+                                        <ng-container *ngTemplateOutlet="fileTpl; context: { $implicit: c.fileDopo }"></ng-container>
+                                      } @else {
+                                        <div class="ro-valore" lnkScrollableRegion>{{ c.dopo || '-' }}</div>
+                                      }
                                       <div class="ro-secondario ro-non-visualizzabile"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.CONTENUTI.NonVisualizzabile' | translate }}</div>
                                     </td>
                                   } @else {
-                                    @if (m.azione !== 'creazione') { <td [class.ro-prima]="m.azione === 'modifica'"><div class="ro-valore" lnkScrollableRegion>{{ c.prima || '-' }}</div></td> }
-                                    @if (m.azione !== 'eliminazione') { <td [class.ro-dopo]="m.azione === 'modifica'"><div class="ro-valore" lnkScrollableRegion>{{ c.dopo || '-' }}</div></td> }
+                                    @if (m.azione !== 'creazione') {
+                                      <td [class.ro-prima]="m.azione === 'modifica'">
+                                        @if (c.filePrima) {
+                                          <ng-container *ngTemplateOutlet="fileTpl; context: { $implicit: c.filePrima }"></ng-container>
+                                        } @else {
+                                          <div class="ro-valore" lnkScrollableRegion>{{ c.prima || '-' }}</div>
+                                        }
+                                      </td>
+                                    }
+                                    @if (m.azione !== 'eliminazione') {
+                                      <td [class.ro-dopo]="m.azione === 'modifica'">
+                                        @if (c.fileDopo) {
+                                          <ng-container *ngTemplateOutlet="fileTpl; context: { $implicit: c.fileDopo }"></ng-container>
+                                        } @else {
+                                          <div class="ro-valore" lnkScrollableRegion>{{ c.dopo || '-' }}</div>
+                                        }
+                                      </td>
+                                    }
                                   }
                                 </tr>
                               }
@@ -385,13 +405,28 @@
                     </div>
                   </details>
                 }
-                @if (_payload()) {
+                @if (_payload() || _payloadFile()) {
                   <details class="ro-richiudibile ro-annidato" id="ro-payload">
                     <summary>
                       <i class="bi bi-braces" aria-hidden="true"></i><span>{{ 'APP.AUDIT_OPS.CONTENUTI.Payload' | translate }}</span>
                     </summary>
                     <div class="ro-contenuto">
-                      <pre class="ro-json mb-0">{{ _payload() }}</pre>
+                      @if (_payloadFile(); as f) {
+                        <ng-container *ngTemplateOutlet="fileTpl; context: { $implicit: f }"></ng-container>
+                      } @else {
+                        <pre class="ro-json mb-0">{{ _payload() }}</pre>
+                        @if (_filePayload().length) {
+                          <p class="ro-sottotitolo mt-3">{{ 'APP.AUDIT_OPS.CONTENUTI.FilePayload' | translate }}</p>
+                          <dl class="ro-campi mb-0" id="ro-file-payload">
+                            @for (x of _filePayload(); track x.percorso) {
+                              <div class="ro-campo-intero">
+                                <dt><code>{{ x.percorso }}</code></dt>
+                                <dd><ng-container *ngTemplateOutlet="fileTpl; context: { $implicit: x.file }"></ng-container></dd>
+                              </div>
+                            }
+                          </dl>
+                        }
+                      }
                     </div>
                   </details>
                 }
@@ -457,11 +492,28 @@
   </div>
 }
 
-<ng-template #copiaTpl let-valore let-descritto="descritto">
+<ng-template #copiaTpl let-valore let-descritto="descritto" let-etichetta="etichetta">
   <button type="button" class="btn btn-sm ro-copia"
-    [attr.aria-label]="'APP.BUTTON.CopyToClipboard' | translate" [title]="'APP.BUTTON.CopyToClipboard' | translate"
+    [attr.aria-label]="(etichetta || 'APP.BUTTON.CopyToClipboard') | translate" [title]="(etichetta || 'APP.BUTTON.CopyToClipboard') | translate"
     [attr.aria-describedby]="descritto" (click)="copia(valore)">
     <i class="bi" [class.bi-copy]="_copiato !== valore" [class.bi-check2]="_copiato === valore" aria-hidden="true"></i>
   </button>
   @if (_copiato === valore) { <span class="visually-hidden" role="status">{{ 'APP.BUTTON.Copied' | translate }}</span> }
+</ng-template>
+
+<!-- File riportato con dimensione e digest al posto del contenuto -->
+<ng-template #fileTpl let-f>
+  <span class="ro-file">
+    <span class="ro-file-pezzo"><i class="bi bi-file-earmark me-1" aria-hidden="true"></i>{{ _dimensione(f) }}@if (f.algoritmo && f.digest) {&ngsp;<span aria-hidden="true">·</span>}</span>&ngsp;
+    @if (f.algoritmo && f.digest) {
+      <span class="ro-digest" tabindex="0" [tooltip]="digestTpl" container="body">
+        <span class="ro-file-pezzo">{{ f.algoritmo }}</span>&ngsp;<code class="ro-file-pezzo" aria-hidden="true">{{ _digestBreve(f.digest) }}</code><span class="visually-hidden">{{ f.digest }}</span>
+      </span>
+      <ng-template #digestTpl>
+        {{ 'APP.AUDIT_OPS.CONTENUTI.DIGEST_TOOLTIP' | translate: { algoritmo: f.algoritmo } }}
+        <code class="ro-digest-completo">{{ f.digest }}</code>
+      </ng-template>
+      <ng-container *ngTemplateOutlet="copiaTpl; context: { $implicit: f.digest, etichetta: 'APP.AUDIT_OPS.CONTENUTI.DIGEST_COPIA' }"></ng-container>
+    }
+  </span>
 </ng-template>
