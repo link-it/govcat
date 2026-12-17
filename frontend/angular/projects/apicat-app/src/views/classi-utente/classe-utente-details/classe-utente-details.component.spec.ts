@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { of, throwError, EMPTY } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Tools } from '@linkit/components';
 import { ClasseUtenteDetailsComponent } from './classe-utente-details.component';
 import { ClasseUtente } from './classe-utente';
@@ -22,6 +22,14 @@ describe('ClasseUtenteDetailsComponent', () => {
     putElement: vi.fn().mockReturnValue(of({})),
     deleteElement: vi.fn().mockReturnValue(of({})),
   } as any;
+  const mockAuth = {
+    isGestore: vi.fn().mockReturnValue(true),
+    isCoordinatore: vi.fn().mockReturnValue(false),
+    isAmministratoreOrganizzazione: vi.fn().mockReturnValue(false),
+    hasMenuAmministrazione: vi.fn().mockReturnValue(false),
+    verificacanPermessiMenuAmministrazione: vi.fn().mockReturnValue({ canRead: false }),
+    hasPermission: vi.fn().mockReturnValue(true),
+  } as any;
   const mockUtils = {
     _queryToHttpParams: vi.fn().mockReturnValue({}),
     GetErrorMsg: vi.fn().mockReturnValue('error'),
@@ -43,7 +51,7 @@ describe('ClasseUtenteDetailsComponent', () => {
     mockTranslate.instant.mockImplementation((k: string) => k);
     component = new ClasseUtenteDetailsComponent(
       mockRoute, mockRouter, mockTranslate, mockModalService,
-      mockConfigService, mockApiService, mockUtils
+      mockConfigService, mockApiService, mockUtils, mockAuth
     );
   });
 
@@ -123,7 +131,7 @@ describe('ClasseUtenteDetailsComponent', () => {
       const routeWithId = { params: of({ id: '42' }) } as any;
       const comp = new ClasseUtenteDetailsComponent(
         routeWithId, mockRouter, mockTranslate, mockModalService,
-        mockConfigService, mockApiService, mockUtils
+        mockConfigService, mockApiService, mockUtils, mockAuth
       );
       comp.ngOnInit();
       expect(comp.id).toBe('42');
@@ -132,11 +140,30 @@ describe('ClasseUtenteDetailsComponent', () => {
       expect(mockApiService.getDetails).toHaveBeenCalledWith('classi-utente', '42');
     });
 
+    it('should show the operations log and the delete action according to the roles', () => {
+      const routeWithId = { params: of({ id: '42' }) } as any;
+      const comp = new ClasseUtenteDetailsComponent(
+        routeWithId, mockRouter, mockTranslate, mockModalService,
+        mockConfigService, mockApiService, mockUtils, mockAuth
+      );
+      comp.ngOnInit();
+      expect(comp._registroVisibile).toBe(true);
+      expect(comp._eliminaVisibile).toBe(true);
+      expect(mockAuth.hasPermission).toHaveBeenCalledWith('classi-utente', 'delete');
+      mockAuth.isGestore.mockReturnValue(false);
+      mockAuth.hasPermission.mockReturnValue(false);
+      comp.ngOnInit();
+      expect(comp._registroVisibile).toBe(false);
+      expect(comp._eliminaVisibile).toBe(false);
+      mockAuth.isGestore.mockReturnValue(true);
+      mockAuth.hasPermission.mockReturnValue(true);
+    });
+
     it('should set _isNew and _isEdit when route id is "new"', () => {
       const routeNew = { params: of({ id: 'new' }) } as any;
       const comp = new ClasseUtenteDetailsComponent(
         routeNew, mockRouter, mockTranslate, mockModalService,
-        mockConfigService, mockApiService, mockUtils
+        mockConfigService, mockApiService, mockUtils, mockAuth
       );
       comp.ngOnInit();
       expect(comp._isNew).toBe(true);
@@ -148,7 +175,7 @@ describe('ClasseUtenteDetailsComponent', () => {
       const routeNoId = { params: of({}) } as any;
       const comp = new ClasseUtenteDetailsComponent(
         routeNoId, mockRouter, mockTranslate, mockModalService,
-        mockConfigService, mockApiService, mockUtils
+        mockConfigService, mockApiService, mockUtils, mockAuth
       );
       comp.ngOnInit();
       expect(comp._isNew).toBe(true);
@@ -160,7 +187,7 @@ describe('ClasseUtenteDetailsComponent', () => {
       const routeNew = { params: of({ id: 'new' }) } as any;
       const comp = new ClasseUtenteDetailsComponent(
         routeNew, mockRouter, mockTranslate, mockModalService,
-        mockConfigService, mockApiService, mockUtils
+        mockConfigService, mockApiService, mockUtils, mockAuth
       );
       comp.ngOnInit();
       expect(comp.breadcrumbs.length).toBe(3);
@@ -171,7 +198,7 @@ describe('ClasseUtenteDetailsComponent', () => {
       const routeNew = { params: of({ id: 'new' }) } as any;
       const comp = new ClasseUtenteDetailsComponent(
         routeNew, mockRouter, mockTranslate, mockModalService,
-        mockConfigService, mockApiService, mockUtils
+        mockConfigService, mockApiService, mockUtils, mockAuth
       );
       comp.ngOnInit();
       // The form should have been initialized with ClasseUtente properties

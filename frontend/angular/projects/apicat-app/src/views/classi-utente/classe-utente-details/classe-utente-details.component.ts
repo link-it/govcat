@@ -18,22 +18,25 @@
  */
 import { AfterContentChecked, Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
-import { AbstractControl, ReactiveFormsModule, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 
-import { ConfigService, Tools, EventsManagerService, FieldClass, YesnoDialogBsComponent, COMPONENTS_IMPORTS } from '@linkit/components';
+import { ConfigService, Tools, FieldClass, YesnoDialogBsComponent, COMPONENTS_IMPORTS } from '@linkit/components';
 import { OpenAPIService } from '@app/services/openAPI.service';
 import { CustomValidators } from '@linkit/validators';
 
 import { ClasseUtente } from './classe-utente';
 import { UtilService } from '@app/services/utils.service';
+import { AuthenticationService } from '@app/services/authentication.service';
+import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro-operazioni';
 
 import * as _ from 'lodash';
 import { HasPermissionDirective } from '@app/directives/has-permission/has-permission.directive';
 import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.directive';
+import { NavigaDirective } from '@app/directives/naviga/naviga.directive';
 
 @Component({
   selector: 'app-classe-utente-details',
@@ -44,7 +47,8 @@ import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.d
     CommonModule,
     ...COMPONENTS_IMPORTS,
     HasPermissionDirective,
-    TrimOnBlurDirective
+    TrimOnBlurDirective,
+    NavigaDirective
   ]
 })
 export class ClasseUtenteDetailsComponent implements OnInit, OnChanges, AfterContentChecked, OnDestroy {
@@ -75,6 +79,10 @@ export class ClasseUtenteDetailsComponent implements OnInit, OnChanges, AfterCon
   _isEdit = false;
   _closeEdit = true;
   _isNew = false;
+  /** Link al registro delle operazioni dell'oggetto. */
+  _registroVisibile = false;
+  /** Voce "Elimina" del menu Altre azioni. */
+  _eliminaVisibile = false;
   _formGroup: UntypedFormGroup = new UntypedFormGroup({});
   _classeUtente: ClasseUtente = new ClasseUtente({});
 
@@ -107,12 +115,15 @@ export class ClasseUtenteDetailsComponent implements OnInit, OnChanges, AfterCon
     private modalService: BsModalService,
     private configService: ConfigService,
     private apiService: OpenAPIService,
-    private utils: UtilService
+    private utils: UtilService,
+    private authenticationService: AuthenticationService
   ) {
     this.appConfig = this.configService.getConfiguration();
   }
 
   ngOnInit() {
+    this._registroVisibile = registroRisorsaVisibile(this.authenticationService, 'classe_utente');
+    this._eliminaVisibile = this.authenticationService.hasPermission('classi-utente', 'edit') && this.authenticationService.hasPermission('classi-utente', 'delete');
     this.route.params.subscribe(params => {
       if (params['id'] && params['id'] !== 'new') {
         this.id = params['id'];

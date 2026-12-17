@@ -14,6 +14,8 @@
 	  "Le mie operazioni" resta solo per l'Audit senza filtri dell'utente senza ruoli di gestione.
 	Issue 411: nel dettaglio dell'audit i collegamenti agli oggetti (API, servizio, adesione,
 	  gruppo, ...) si aprono in una nuova scheda; il pannello resta aperto.
+	Issue 411: nei dettagli di client, domini, gruppi, soggetti, utenti e classi utente l'Audit
+	  passa nel menu tre punti; aggiunto l'Audit delle classi utente.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

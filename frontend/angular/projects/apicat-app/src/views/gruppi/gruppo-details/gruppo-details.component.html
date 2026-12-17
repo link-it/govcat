@@ -22,45 +22,59 @@
   </div>
   <div class="top-area container-fluid container-limited limit-container-width px-0">
     <div class="d-flex flex-grow-1">&nbsp;</div>
-    @if (registroVisibile && gruppo() && !isEdit() && !spin()) {
-      <div class="nav-controls align-self-center me-2">
-        <button type="button" class="btn btn-default btn-md gl-button supports-new-tab no-icon" [appNaviga]="rottaRegistro()">
-          <i class="bi bi-journal-text me-1" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}
-        </button>
-      </div>
-    }
     <ng-template [appHasPermission]="'gruppi'" [action]="'edit'">
       @if (gruppo() && !isEdit() && !spin()) {
         <div class="nav-controls">
           <button type="button" class="btn btn-default btn-md gl-button btn-icon" [attr.aria-label]="'APP.TOOLTIP.EditGroup' | translate" [tooltip]="'APP.TOOLTIP.EditGroup' | translate" (click)="modifica()">
             <i class="bi bi-pencil" aria-hidden="true"></i>
           </button>
-          <ng-template [appHasPermission]="'gruppi'" [action]="'delete'">
-            <div class="dropdown b-dropdown gl-new-dropdown btn-group ms-1">
-              <button type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle btn-default-tertiary dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" [attr.aria-label]="'APP.LABEL.OtherActions' | translate">
-                <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
-              </button>
-              <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
-                <div class="gl-new-dropdown-inner">
-                  <ul class="gl-new-dropdown-contents">
-                    <li role="presentation" class="gl-new-dropdown-item">
-                      <button type="button" class="dropdown-item" [class.gr-disabilitato]="haFigli()" [attr.aria-disabled]="haFigli() || null" [tooltip]="haFigli() ? ('APP.GROUPS.MESSAGE.HaFigli' | translate) : ''" placement="left" [adaptivePosition]="false" container="body" (click)="elimina()">
-                        <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
-                          <i class="bi bi-trash text-danger" aria-hidden="true"></i>
-                        </div>
-                        <div class="gl-new-dropdown-item-text-wrapper">
-                          <p class="gl-new-dropdown-item-text-primary">{{ 'APP.TITLE.DeleteGroup' | translate }}</p>
-                        </div>
-                      </button>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </ng-template>
         </div>
       }
     </ng-template>
+    @if (gruppo() && !isEdit() && !spin() && (registroVisibile || eliminaVisibile)) {
+      <div class="nav-controls ms-1">
+        <div class="dropdown b-dropdown gl-new-dropdown btn-group">
+          <button type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle btn-default-tertiary dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" [attr.aria-label]="'APP.LABEL.OtherActions' | translate">
+            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+          </button>
+          <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
+            <div class="gl-new-dropdown-inner">
+              <ul class="gl-new-dropdown-contents">
+                @if (registroVisibile) {
+                  <li class="gl-new-dropdown-item">
+                    <button type="button" class="dropdown-item supports-new-tab" [appNaviga]="rottaRegistro()">
+                      <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                        <i class="bi bi-journal-text" aria-hidden="true"></i>
+                      </div>
+                      <div class="gl-new-dropdown-item-text-wrapper">
+                        <p class="gl-new-dropdown-item-text-primary">{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}</p>
+                      </div>
+                    </button>
+                  </li>
+                }
+                @if (registroVisibile && eliminaVisibile) {
+                  <li class="gl-new-dropdown-divider">
+                    <hr role="separator" aria-orientation="horizontal" class="dropdown-divider">
+                  </li>
+                }
+                @if (eliminaVisibile) {
+                  <li role="presentation" class="gl-new-dropdown-item">
+                    <button type="button" class="dropdown-item" [class.gr-disabilitato]="haFigli()" [attr.aria-disabled]="haFigli() || null" [tooltip]="haFigli() ? ('APP.GROUPS.MESSAGE.HaFigli' | translate) : ''" placement="left" [adaptivePosition]="false" container="body" (click)="elimina()">
+                      <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                        <i class="bi bi-trash text-danger" aria-hidden="true"></i>
+                      </div>
+                      <div class="gl-new-dropdown-item-text-wrapper">
+                        <p class="gl-new-dropdown-item-text-primary">{{ 'APP.TITLE.DeleteGroup' | translate }}</p>
+                      </div>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
   </div>
   <section class="container-fluid container-limited limit-container-width container-scroller container-scroller-no-search">
     @if (spin()) {

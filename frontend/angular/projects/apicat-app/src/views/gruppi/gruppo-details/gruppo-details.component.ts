@@ -114,6 +114,7 @@ export class GruppoDetailsComponent implements OnInit {
 
   id: string | null = null;
   registroVisibile: boolean = false;
+  eliminaVisibile: boolean = false;
   formGroup: FormGroup = new FormGroup({});
 
   readonly apiUrl: string = this.configService.getConfiguration()?.AppConfig?.GOVAPI?.HOST || '';
@@ -124,6 +125,7 @@ export class GruppoDetailsComponent implements OnInit {
 
   ngOnInit(): void {
     this.registroVisibile = registroRisorsaVisibile(this.authenticationService, 'gruppo');
+    this.eliminaVisibile = this.authenticationService.hasPermission('gruppi', 'edit') && this.authenticationService.hasPermission('gruppi', 'delete');
     this.route.paramMap.subscribe((params) => {
       const _id = params.get('id');
       if (_id && _id !== 'new') {

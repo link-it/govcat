@@ -22,13 +22,6 @@
   </div>
   <div class="top-area container-fluid container-limited limit-container-width px-0">
     <div class="d-flex flex-grow-1">&nbsp;</div>
-    @if (_registroVisibile && id && !_isNew && !_isEdit && !_spin) {
-      <div class="nav-controls align-self-center me-2">
-        <button type="button" class="btn btn-default btn-md gl-button supports-new-tab no-icon" [appNaviga]="rottaRegistro">
-          <i class="bi bi-journal-text me-1" aria-hidden="true"></i>{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}
-        </button>
-      </div>
-    }
     @if (_canVedereReferenti) {
       <div class="nav-controls">
         @if (!_spin && !_isEdit) {
@@ -46,33 +39,6 @@
             </button>
           </div>
         }
-        <ng-template [appHasPermission]="'domini'" [action]="'delete'">
-          @if (!_isEdit && !_spin && _canDeleteDominio) {
-            <div class="btn-group- ms-1">
-              <div class="dropdown b-dropdown gl-new-dropdown btn-group">
-                <button aria-label="Altre azioni" aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle btn-default-tertiary dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" id="other_actions">
-                  <i class="bi bi-three-dots-vertical"></i>
-                </button>
-                <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
-                  <div class="gl-new-dropdown-inner">
-                    <ul class="gl-new-dropdown-contents" aria-labelledby="sort_toggle">
-                      <li class="gl-new-dropdown-item">
-                        <button type="button" class="dropdown-item" (click)="_deleteDominio()">
-                          <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
-                            <i class="bi bi-trash text-danger"></i>
-                          </div>
-                          <div class="gl-new-dropdown-item-text-wrapper">
-                            <p class="gl-new-dropdown-item-text-primary">{{ 'APP.DOMINI.DeleteDomain' | translate }}</p>
-                          </div>
-                        </button>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-          }
-        </ng-template>
         @if (_isEdit && !_spin) {
           <div class="gl-w-full btn-group- position-relative">
             <button aria-label="Annulla" aria-haspopup="true" aria-expanded="false" type="button" class="btn btn-default btn-md gl-button btn-default-tertiary ms-2" [tooltip]="(_isNew ? 'APP.TOOLTIP.CancelNew' : 'APP.TOOLTIP.CancelEdit') | translate" (click)="_onCancelEdit()">
@@ -80,6 +46,50 @@
             </button>
           </div>
         }
+      </div>
+    }
+    @if (!_isEdit && !_spin && (_registroVisibile || _eliminaVisibile)) {
+      <div class="nav-controls ms-1">
+        <div class="dropdown b-dropdown gl-new-dropdown btn-group">
+          <button type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle btn-default-tertiary dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" [attr.aria-label]="'APP.LABEL.OtherActions' | translate">
+            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+          </button>
+          <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
+            <div class="gl-new-dropdown-inner">
+              <ul class="gl-new-dropdown-contents">
+                @if (_registroVisibile) {
+                  <li class="gl-new-dropdown-item">
+                    <button type="button" class="dropdown-item supports-new-tab" [appNaviga]="rottaRegistro">
+                      <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                        <i class="bi bi-journal-text" aria-hidden="true"></i>
+                      </div>
+                      <div class="gl-new-dropdown-item-text-wrapper">
+                        <p class="gl-new-dropdown-item-text-primary">{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}</p>
+                      </div>
+                    </button>
+                  </li>
+                }
+                @if (_registroVisibile && _eliminaVisibile) {
+                  <li class="gl-new-dropdown-divider">
+                    <hr role="separator" aria-orientation="horizontal" class="dropdown-divider">
+                  </li>
+                }
+                @if (_eliminaVisibile) {
+                  <li class="gl-new-dropdown-item">
+                    <button type="button" class="dropdown-item" (click)="_deleteDominio()">
+                      <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                        <i class="bi bi-trash text-danger"></i>
+                      </div>
+                      <div class="gl-new-dropdown-item-text-wrapper">
+                        <p class="gl-new-dropdown-item-text-primary">{{ 'APP.DOMINI.DeleteDomain' | translate }}</p>
+                      </div>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
     }
   </div>
