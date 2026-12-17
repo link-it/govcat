@@ -83,6 +83,14 @@ describe('NavigationService', () => {
     });
   });
 
+  describe('externalUrl', () => {
+    it('should build the url with the base href and the query params', () => {
+      expect(service.externalUrl(['servizi', 1], { api: 'a1' })).toBe('/apicat-app/servizi/1');
+      expect(router.createUrlTree).toHaveBeenCalledWith(['servizi', 1], { queryParams: { api: 'a1' } });
+      expect(location.prepareExternalUrl).toHaveBeenCalledWith('/servizi/1');
+    });
+  });
+
   describe('extractEvent', () => {
     it('should extract event from payload', () => {
       const event = new MouseEvent('click');

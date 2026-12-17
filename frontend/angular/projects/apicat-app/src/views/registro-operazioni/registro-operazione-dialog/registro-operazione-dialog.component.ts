@@ -102,7 +102,8 @@ export class RegistroOperazioneDialogComponent implements OnInit {
   /** Link all'oggetto della riga (dominio, client, soggetto, utente). */
   _linkOggetto: { rotta: any[]; etichetta: string } | null = null;
   /** Pagine collegate alla riga: oggetto, API, servizio, adesione. */
-  _collegamenti: { rotta: any[]; etichetta: string; query?: Record<string, string> }[] = [];
+  /** Pagine collegate all'operazione, aperte in una nuova scheda (il pannello resta disponibile). */
+  _collegamenti: { href: string; etichetta: string }[] = [];
 
   /** Analisi dei contenuti abilitata: i contenuti si leggono dal dettaglio dell'operazione. */
   _analisiContenuti: boolean = false;
@@ -134,13 +135,14 @@ export class RegistroOperazioneDialogComponent implements OnInit {
     );
     this._dataRelativa = _item.data ? moment(_item.data).fromNow() : '';
     this._linkOggetto = this._calcolaLinkOggetto(_item);
-    this._collegamenti = [
+    const _collegamenti: { rotta: any[]; etichetta: string; query?: Record<string, string> }[] = [
       ...(this._linkOggetto ? [this._linkOggetto] : []),
       // L'API si apre nel wizard del servizio, nella fase delle API
       ...(this._linkApi ? [{ rotta: ['/servizi', _item.id_servizio], query: { api: this._linkApi }, etichetta: 'APP.AUDIT_OPS.BUTTON.ApriApi' }] : []),
       ...(this._linkServizio ? [{ rotta: ['/servizi', this._linkServizio], etichetta: 'APP.AUDIT_OPS.BUTTON.ApriServizio' }] : []),
       ...(this._linkAdesione ? [{ rotta: ['/adesioni', this._linkAdesione], etichetta: 'APP.AUDIT_OPS.BUTTON.ApriAdesione' }] : [])
     ];
+    this._collegamenti = _collegamenti.map((c) => ({ href: this.navigationService.externalUrl(c.rotta, c.query), etichetta: c.etichetta }));
     this._batch = _isBatch ? datiBatch(_dettaglio) : [];
     const _altri = altriDettagli(_dettaglio, _isBatch);
     this._altri = _altri ? JSON.stringify(_altri, null, 2) : '';
@@ -316,18 +318,6 @@ export class RegistroOperazioneDialogComponent implements OnInit {
       this._copiato = testo;
       setTimeout(() => { if (this._copiato === testo) { this._copiato = null; } }, 2000);
     }).catch(() => {});
-  }
-
-  /** Apre la pagina collegata; con Ctrl/Cmd o il tasto centrale in una nuova scheda, e il pannello resta aperto. */
-  apri(event: MouseEvent, rotta: any[], query?: Record<string, string>) {
-    if (event.type === 'auxclick' && event.button !== 1) { return; }
-    if (this.navigationService.shouldOpenInNewTab(event)) {
-      event.preventDefault();
-      this.navigationService.openInNewTab(rotta, query);
-      return;
-    }
-    this.chiudi();
-    this.navigationService.navigateWithEvent(undefined, rotta, query);
   }
 
   chiudi() {

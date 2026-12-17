@@ -12,6 +12,8 @@
 	  L'Audit di domini e utenti e i referenti dei domini mantengono il breadcrumb dell'organizzazione.
 	Issue 411: l'Audit filtrato su un oggetto (servizio, adesione, ...) ha sempre il titolo "Audit";
 	  "Le mie operazioni" resta solo per l'Audit senza filtri dell'utente senza ruoli di gestione.
+	Issue 411: nel dettaglio dell'audit i collegamenti agli oggetti (API, servizio, adesione,
+	  gruppo, ...) si aprono in una nuova scheda; il pannello resta aperto.
 
 2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
 

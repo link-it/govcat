@@ -174,10 +174,10 @@
         @if (_collegamenti.length) {
           <div class="d-flex flex-wrap gap-2 mt-3">
             @for (c of _collegamenti; track c.etichetta) {
-              <button type="button" class="btn btn-default btn-sm gl-button supports-new-tab no-icon"
-                (click)="apri($event, c.rotta, c.query)" (auxclick)="apri($event, c.rotta, c.query)">
-                {{ c.etichetta | translate }}<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-              </button>
+              <a class="btn btn-default btn-sm gl-button no-icon" [href]="c.href" target="_blank" rel="noopener">
+                {{ c.etichetta | translate }}<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i>
+                <span class="visually-hidden"> ({{ 'APP.TOOLTIP.OpenInNewTab' | translate }})</span>
+              </a>
             }
           </div>
           <p class="form-text text-muted mb-0">{{ 'APP.AUDIT_OPS.MESSAGE.RisorsaCancellata' | translate }}</p>
