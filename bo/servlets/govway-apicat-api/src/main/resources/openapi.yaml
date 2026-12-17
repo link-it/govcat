@@ -6587,7 +6587,7 @@ components:
           type: object
           additionalProperties: true
         payload:
-          description: "Modalita` payload: body JSON della richiesta cosi` come ricevuto (anche i campi non previsti e i null inviati); se il body non e` JSON valido, il testo ricevuto (troncato) o, se binario, la stringa [body di N byte]"
+          description: "Modalita` payload: body JSON della richiesta cosi` come ricevuto (anche i campi non previsti e i null inviati); i file in base64 sono sostituiti da [contenuto di N byte omesso, sha256:<hex>] con il digest dei byte decodificati; se il body non e` JSON valido, il testo ricevuto (troncato) o, se binario, la stringa [body di N byte, sha256:<hex>]"
         troncato:
           description: "true se i contenuti superavano la dimensione massima e sono stati ridotti (modifiche oltre la centesima omesse, payload sostituito dalla sola dimensione)"
           type: boolean
@@ -6623,7 +6623,7 @@ components:
           description: "Nome del campo in snake_case"
           type: string
         prima:
-          description: "Valore prima dell'operazione: testo, numero, booleano o, per le collezioni, nulla. I riferimenti ad altre entita` sono riportati con il loro nome o identificativo, i testi salvati come byte come testo, i contenuti binari e i file con la dimensione, i valori riservati mascherati. Il campo compare anche se prima e dopo si leggono uguali quando il valore e` cambiato ma non e` visualizzabile (riservato, troncato o binario della stessa dimensione)"
+          description: "Valore prima dell'operazione: testo, numero, booleano o, per le collezioni, nulla. I riferimenti ad altre entita` sono riportati con il loro nome o identificativo, i testi salvati come byte come testo, i contenuti binari e i file con dimensione e digest SHA-256 ([N byte, sha256:<hex>]), i valori riservati mascherati. Il campo compare anche se prima e dopo si leggono uguali quando il valore e` cambiato ma non e` visualizzabile (riservato, troncato o binario della stessa dimensione)"
         dopo:
           description: "Valore dopo l'operazione, con le stesse regole di prima"
         aggiunti:

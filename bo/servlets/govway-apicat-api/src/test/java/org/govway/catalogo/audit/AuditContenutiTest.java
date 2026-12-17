@@ -87,7 +87,8 @@ class AuditContenutiTest {
 		assertEquals(AuditModifiche.MASCHERATO, p.at("/dati_specifici/password").asText());
 		assertEquals(AuditModifiche.MASCHERATO, p.at("/dati_specifici/client_secret").asText());
 		assertEquals("spec.yaml", p.at("/documento/filename").asText());
-		assertEquals("[contenuto di 4 byte omesso]", p.at("/documento/content").asText());
+		assertEquals("[contenuto di 4 byte omesso, sha256:e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677]",
+				p.at("/documento/content").asText());
 		assertEquals(AuditModifiche.MASCHERATO, p.at("/proprieta_custom/0/valore").asText());
 		assertEquals("http://x", p.at("/proprieta_custom/1/valore").asText());
 		assertTrue(p.get("descrizione").asText().endsWith("... [troncato]"));
@@ -95,6 +96,14 @@ class AuditContenutiTest {
 	}
 
 	/** Il body e` quello ricevuto: anche i campi che il modello dell'API non prevede e i numeri come inviati. */
+	/** Un campo file che non e` base64 valido riporta la sola dimensione stimata. */
+	@Test
+	void campoFileNonBase64SenzaDigest() {
+		JsonNode p = AuditContenuti.ripulisci(new com.fasterxml.jackson.databind.node.TextNode("non base64!"), "content");
+
+		assertEquals("[contenuto di 8 byte omesso]", p.asText());
+	}
+
 	@Test
 	void payloadCosiComeRicevuto() {
 		JsonNode p = this.contenuti.toPayload("""
@@ -111,7 +120,8 @@ class AuditContenutiTest {
 	void payloadNonJson() {
 		assertEquals("{\"stato\": ", this.contenuti.toPayload("{\"stato\": ".getBytes(StandardCharsets.UTF_8)).asText());
 		assertEquals("{\"a\":1} x", this.contenuti.toPayload("{\"a\":1} x".getBytes(StandardCharsets.UTF_8)).asText());
-		assertEquals("[body di 3 byte]", this.contenuti.toPayload(new byte[] { (byte) 0xFF, 0, 1 }).asText());
+		assertEquals("[body di 3 byte, sha256:942e1e2a66a427b6551732f758bc314f22b9cdec9365a3425c9184de299392b5]",
+				this.contenuti.toPayload(new byte[] { (byte) 0xFF, 0, 1 }).asText());
 		assertNull(this.contenuti.toPayload(new byte[0]));
 	}
 

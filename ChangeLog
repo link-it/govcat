@@ -5,6 +5,11 @@
 	  configurazione_produzione non rimuoveva la specifica; ora la rimuove e riporta il protocollo
 	  al default; il campo assente la lascia invariata. Con la specifica obbligatoria in
 	  configurazione la rimozione è rifiutata (400 VAL_400_REQUIRED).
+	Issue 411: digest SHA-256 dei file nei contenuti del registro di audit, nel formato
+	  sha256:<hex> calcolato sui byte del file: in diff i contenuti binari e dei documenti
+	  diventano "[N byte, sha256:...]", in payload i file in base64 "[contenuto di N byte omesso,
+	  sha256:...]" e i body binari "[body di N byte, sha256:...]", così da identificare con
+	  certezza il file caricato e distinguere due versioni della stessa dimensione.
 
 2026-12-16  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

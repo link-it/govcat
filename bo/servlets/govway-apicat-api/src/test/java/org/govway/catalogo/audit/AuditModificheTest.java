@@ -225,7 +225,7 @@ class AuditModificheTest {
 				Map.of("campo", "resources", "dopo", "GET /a,POST /b")), modifiche(m).get(0).get("campi"));
 	}
 
-	/** Contenuti binari e file (anche se testuali) riportati con la sola dimensione. */
+	/** Contenuti binari e file (anche se testuali) riportati con dimensione e digest SHA-256. */
 	@Test
 	void contenutiBinariEFileConLaSolaDimensione() {
 		DocumentoEntity documento = new DocumentoEntity();
@@ -238,12 +238,17 @@ class AuditModificheTest {
 				new String[] { "immagine", "altro" }, tipi(Set.of()));
 
 		List<Map<String, Object>> lst = modifiche(m);
-		assertTrue(((List<?>) lst.get(0).get("campi")).contains(Map.of("campo", "raw_data", "dopo", "[14 byte]")), lst.toString());
-		assertEquals(List.of(Map.of("campo", "immagine", "dopo", "[4 byte]"), Map.of("campo", "altro", "dopo", "[3 byte]")),
+		assertTrue(((List<?>) lst.get(0).get("campi")).contains(Map.of("campo", "raw_data", "dopo",
+				"[14 byte, sha256:e02589bb1d473868dcf7b3aa04606ea7f19b148b307abc35f62cc83860ad2a1a]")), lst.toString());
+		assertEquals(List.of(Map.of("campo", "immagine", "dopo", "[4 byte, sha256:0f4636c78f65d3639ece5a064b5ae753e3408614a14fb18ab4d7540d2c248543]"),
+				Map.of("campo", "altro", "dopo", "[3 byte, sha256:59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138]")),
 				lst.get(1).get("campi"));
 	}
 
-	/** Il confronto e` sui valori originali: cambi che si leggono uguali (stessa lunghezza, mascherati, troncati) restano. */
+	/**
+	 * Il confronto e` sui valori originali: cambi che si leggono uguali (mascherati, troncati) restano; un binario
+	 * della stessa dimensione si distingue dal digest.
+	 */
 	@Test
 	void cambiConLaStessaRappresentazioneRiportati() {
 		String lungo = "x".repeat(AuditModifiche.MAX_LUNGHEZZA_TESTO + 10);
@@ -255,7 +260,9 @@ class AuditModificheTest {
 
 		List<?> campi = (List<?>) modifiche(m).get(0).get("campi");
 		assertEquals(3, campi.size(), campi.toString());
-		assertEquals(Map.of("campo", "immagine", "prima", "[2 byte]", "dopo", "[2 byte]"), campi.get(0));
+		assertEquals(Map.of("campo", "immagine",
+				"prima", "[2 byte, sha256:c79b932e1e1da3c0e098e5ad2c422937eb904a76cf61d83975a74a68fbb04b99]",
+				"dopo", "[2 byte, sha256:a12871fee210fb8619291eaea194581cbd2531e4b23759d225f6806923f63222]"), campi.get(0));
 		assertEquals(Map.of("campo", "password", "prima", AuditModifiche.MASCHERATO, "dopo", AuditModifiche.MASCHERATO), campi.get(1));
 	}
 

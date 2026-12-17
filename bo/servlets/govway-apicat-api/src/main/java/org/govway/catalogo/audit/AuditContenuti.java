@@ -21,6 +21,7 @@ package org.govway.catalogo.audit;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -59,7 +60,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
  * <li>diff: le modifiche nette applicate al database da un'operazione conclusa con successo
  * (vedi {@link AuditModifiche});</li>
  * <li>payload: la richiesta cosi` come ricevuta, parametri della query e body JSON, con i file in
- * base64 sostituiti dalla dimensione e i valori riservati mascherati;</li>
+ * base64 sostituiti da dimensione e digest SHA-256 e i valori riservati mascherati;</li>
  * <li>disabled: nulla.</li>
  * </ul>
  * La modalita` e` riportata nel JSON salvato, cosi` ogni riga si legge con quella in vigore al
@@ -103,7 +104,7 @@ public class AuditContenuti {
 	/**
 	 * Body della richiesta cosi` come ricevuto, ripulito: file in base64 sostituiti dalla dimensione,
 	 * valori riservati mascherati, testi lunghi troncati. Un body che non e` JSON e` riportato come
-	 * testo (troncato) o, se binario, con la sola dimensione.
+	 * testo (troncato) o, se binario, con dimensione e digest SHA-256.
 	 *
 	 * @return nullo per un body vuoto
 	 */
@@ -115,7 +116,7 @@ public class AuditContenuti {
 			return ripulisci(LETTURA.readTree(body), null);
 		} catch(IOException e) {
 			String testo = AuditModifiche.testo(body);
-			return TextNode.valueOf(testo != null ? AuditModifiche.tronca(testo) : "[body di " + body.length + " byte]");
+			return TextNode.valueOf(testo != null ? AuditModifiche.tronca(testo) : "[body di " + body.length + " byte, " + AuditModifiche.digest(body) + "]");
 		}
 	}
 
@@ -209,7 +210,7 @@ public class AuditContenuti {
 
 	/**
 	 * Copia ripulita di un nodo: i campi con un file in base64 diventano "[contenuto di N byte
-	 * omesso]", quelli riservati "******", i testi oltre la lunghezza massima sono troncati; i
+	 * omesso, sha256:...]", quelli riservati "******", i testi oltre la lunghezza massima sono troncati; i
 	 * campi nulli inviati restano.
 	 *
 	 * @param nome nome del campo che contiene il nodo, nullo per la radice e gli elementi di un array
@@ -224,7 +225,7 @@ public class AuditContenuti {
 		if(nodo.isTextual()) {
 			String testo = nodo.asText();
 			if(nome != null && CAMPI_FILE.contains(nome)) {
-				return TextNode.valueOf("[contenuto di " + dimensioneBase64(testo) + " byte omesso]");
+				return TextNode.valueOf(contenutoFile(testo));
 			}
 			return testo.length() > AuditModifiche.MAX_LUNGHEZZA_TESTO ? TextNode.valueOf(AuditModifiche.tronca(testo)) : nodo;
 		}
@@ -251,6 +252,21 @@ public class AuditContenuti {
 	private static boolean isProprietaRiservata(JsonNode nodo) {
 		JsonNode nome = nodo.get("nome");
 		return nome != null && nome.isTextual() && nodo.has("valore") && AuditModifiche.RISERVATO.matcher(nome.asText()).matches();
+	}
+
+	/**
+	 * Contenuto di un file in base64 sostituito da dimensione e digest SHA-256, calcolati sui byte
+	 * decodificati come li salva l'API (quindi uguali a quelli della modalita` diff e del file
+	 * scaricato); se non e` base64 valido, la sola dimensione stimata.
+	 */
+	private static String contenutoFile(String base64) {
+		byte[] contenuto;
+		try {
+			contenuto = Base64.getDecoder().decode(base64.trim());
+		} catch(IllegalArgumentException e) {
+			return "[contenuto di " + dimensioneBase64(base64) + " byte omesso]";
+		}
+		return "[contenuto di " + contenuto.length + " byte omesso, " + AuditModifiche.digest(contenuto) + "]";
 	}
 
 	private static long dimensioneBase64(String base64) {

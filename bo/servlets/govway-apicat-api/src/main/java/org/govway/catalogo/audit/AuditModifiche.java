@@ -24,11 +24,14 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.Blob;
 import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
+import java.util.HexFormat;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -90,7 +93,7 @@ final class AuditModifiche {
 	/** Proprieta` usate, in ordine, per il nome di un'entita`. */
 	private static final List<String> PROPRIETA_NOME = List.of("nome", "filename", "oggetto", "titolo", "idLogico");
 
-	/** Campi binari con il contenuto di un file, riportati sempre con la sola dimensione. */
+	/** Campi binari con il contenuto di un file, riportati sempre con dimensione e digest anche se testuali. */
 	private static final Set<String> CONTENUTI_FILE = Set.of(DocumentoEntity.class.getName() + ".rawData");
 
 	private static final Map<String, Optional<Method>> GETTER = new ConcurrentHashMap<>();
@@ -384,7 +387,7 @@ final class AuditModifiche {
 	/**
 	 * Valore di un campo da riportare: testo, numero o booleano; un'entita` collegata e` riportata
 	 * con il suo nome (o identificativo), un testo salvato come byte come testo, un contenuto binario
-	 * o un file con la dimensione, un dato riservato mascherato.
+	 * o un file con la dimensione e il digest SHA-256, un dato riservato mascherato.
 	 */
 	private static Object valore(Object entita, String proprieta, Object valore, boolean riferimento) {
 		if(valore == null) {
@@ -399,7 +402,7 @@ final class AuditModifiche {
 		if(valore instanceof byte[] b) {
 			// testo salvato come byte (es. descrizione dell'API, risorse dei profili) o contenuto binario
 			String testo = CONTENUTI_FILE.contains(Hibernate.getClassLazy(entita).getName() + "." + proprieta) ? null : testo(b);
-			return testo != null ? tronca(testo) : "[" + b.length + " byte]";
+			return testo != null ? tronca(testo) : "[" + b.length + " byte, " + digest(b) + "]";
 		}
 		if(valore instanceof Blob blob) {
 			try {
@@ -446,6 +449,19 @@ final class AuditModifiche {
 		}
 		boolean controllo = testo.chars().anyMatch(c -> (c < 0x20 && c != '\t' && c != '\n' && c != '\r') || c == 0x7F);
 		return controllo ? null : testo;
+	}
+
+	/**
+	 * Digest SHA-256 di un contenuto nel formato {@code sha256:<hex minuscolo>}: identifica il file
+	 * senza riportarlo e si verifica con gli strumenti standard (es. sha256sum).
+	 */
+	static String digest(byte[] contenuto) {
+		try {
+			return "sha256:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(contenuto));
+		} catch(NoSuchAlgorithmException e) {
+			// SHA-256 e` obbligatorio in ogni JVM
+			throw new IllegalStateException(e);
+		}
 	}
 
 	/** Estensioni nome/valore (es. password di un client HTTP basic): il valore va mascherato. */
