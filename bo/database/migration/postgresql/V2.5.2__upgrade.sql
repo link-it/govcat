@@ -140,7 +140,8 @@ CREATE TABLE IF NOT EXISTS audit_operazioni (
     CONSTRAINT uk_audit_operazioni_id_operazione UNIQUE (id_operazione)
 );
 
--- query: aggiunta dopo la prima stesura della tabella, per le installazioni che l'hanno gia` creata
+-- contenuti e query: aggiunte dopo la prima stesura della tabella, per le installazioni che l'hanno gia` creata
+ALTER TABLE audit_operazioni ADD COLUMN IF NOT EXISTS contenuti TEXT;
 ALTER TABLE audit_operazioni ADD COLUMN IF NOT EXISTS query VARCHAR(4000);
 
 CREATE INDEX IF NOT EXISTS idx_audit_operazioni_data ON audit_operazioni (data);
