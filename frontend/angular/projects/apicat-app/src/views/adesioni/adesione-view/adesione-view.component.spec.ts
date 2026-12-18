@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { of, throwError } from 'rxjs';
 import { AdesioneViewComponent, Adesione } from './adesione-view.component';
-import { Tools, MenuAction } from '@linkit/components';
+import { Tools } from '@linkit/components';
 
 // Mock global saveAs
 (globalThis as any).saveAs = vi.fn();
@@ -415,36 +415,36 @@ describe('AdesioneViewComponent', () => {
     expect(component.environment).toBe('collaudo');
   });
 
-  // --- updateOtherAction ---
+  // --- updateBottomActions ---
 
-  it('updateOtherAction should add configura action when stato is not final', () => {
+  it('updateBottomActions should add audit and configura as the last actions when stato is not final', () => {
     component.adesione = createMockAdesione({ stato: 'bozza' });
     component.grant = { ruoli: [] } as any;
 
-    component.updateOtherAction();
+    component.updateBottomActions();
 
-    expect(component._otherActions.length).toBeGreaterThanOrEqual(2);
-    expect(component._otherActions[0].action).toBe('configura');
+    expect(component._bottomActions.map((a: any) => a.type)).toEqual(['divider', 'menu', 'menu']);
+    expect(component._bottomActions.map((a: any) => a.action).slice(1)).toEqual(['registro-operazioni', 'configura']);
   });
 
-  it('updateOtherAction should add configura action for gestore even on final stato', () => {
+  it('updateBottomActions should add configura action for gestore even on final stato', () => {
     component.adesione = createMockAdesione({ stato: 'pubblicato_produzione' });
     component.grant = { ruoli: ['gestore'] } as any;
     mockAuthService.isGestore.mockReturnValue(true);
 
-    component.updateOtherAction();
+    component.updateBottomActions();
 
-    expect(component._otherActions.length).toBeGreaterThanOrEqual(2);
+    expect(component._bottomActions.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('updateOtherAction should set empty actions for non-gestore on final stato', () => {
+  it('updateBottomActions should set empty actions for non-gestore on final stato', () => {
     component.adesione = createMockAdesione({ stato: 'pubblicato_produzione' });
     component.grant = { ruoli: [] } as any;
     mockAuthService.isGestore.mockReturnValue(false);
 
-    component.updateOtherAction();
+    component.updateBottomActions();
 
-    expect(component._otherActions.length).toBe(0);
+    expect(component._bottomActions.length).toBe(0);
   });
 
   // --- onActionMonitor ---
@@ -458,6 +458,11 @@ describe('AdesioneViewComponent', () => {
   it('onActionMonitor gestione should navigate relative to parent', () => {
     component.onActionMonitor({ action: 'gestione' });
     expect(mockRouter.navigate).toHaveBeenCalledWith(['..'], expect.anything());
+  });
+
+  it('onActionMonitor registro-operazioni should open the audit of the subscription', () => {
+    component.onActionMonitor({ action: 'registro-operazioni' });
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['..', 'registro-operazioni'], expect.anything());
   });
 
   it('onActionMonitor comunicazioni should navigate to comunicazioni and set localStorage', () => {

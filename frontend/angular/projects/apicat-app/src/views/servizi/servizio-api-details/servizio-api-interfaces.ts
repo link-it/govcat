@@ -145,6 +145,7 @@ export interface ApiCreateRequest {
     configurazione_produzione?: ApiConfiguration;
     proprieta_custom: ApiCustomProperty[];
     gruppi_auth_type: ApiAuthTypeGroup[];
+    id_soggetto?: string;
 }
 
 export interface ApiUpdateRequest {
@@ -152,6 +153,7 @@ export interface ApiUpdateRequest {
         nome: string;
         versione: number;
         ruolo: string;
+        id_soggetto?: string;
     };
     dati_generici?: {
         descrizione: string;
@@ -196,4 +198,5 @@ export interface ApiReadDetails {
     proprieta_custom: ApiCustomProperty[];
     ruolo: string;
     versione: number;
+    soggetto?: { id_soggetto: string; nome: string; descrizione?: string };
 }

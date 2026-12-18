@@ -22,6 +22,7 @@ package org.govway.catalogo.pdnd;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -40,6 +41,7 @@ import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.AgreementState;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Document;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.EServiceEvent;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Purpose;
+import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.PurposeVersionState;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Tenant;
 import org.junit.jupiter.api.Test;
@@ -60,6 +62,7 @@ class PDNDMockServerV3Test {
 	private static final UUID AGREEMENT_IN_ATTESA = UUID.fromString("d5555555-5555-5555-5555-555555555555");
 	private static final UUID PURPOSE_ATTIVA = UUID.fromString("66666666-6666-6666-6666-666666666666");
 	private static final UUID PURPOSE_IN_ATTESA = UUID.fromString("e6666666-6666-6666-6666-666666666666");
+	private static final UUID PURPOSE_PRIMA_APPROVAZIONE = UUID.fromString("d6666666-6666-6666-6666-666666666666");
 	private static final UUID AGREEMENT_SOSPESO_DA_EROGATORE = UUID.fromString("a5555555-5555-5555-5555-555555555555");
 	private static final UUID AGREEMENT_SOSPESO_DA_ENTRAMBI = UUID.fromString("e5555555-5555-5555-5555-555555555555");
 	private static final UUID PURPOSE_SOSPESA_DA_EROGATORE = UUID.fromString("a6666666-6666-6666-6666-666666666666");
@@ -349,6 +352,38 @@ class PDNDMockServerV3Test {
 
 		// anche qui i dati simulati non cambiano
 		assertNotNull(server.getPurpose(PURPOSE_IN_ATTESA).getBody().getWaitingForApprovalVersion());
+	}
+
+	@Test
+	void ilRifiutoDellaPrimaAttivazioneLasciaLaSolaVersioneRifiutata() {
+		PDNDMockServerV3 server = new PDNDMockServerV3("collaudo");
+
+		PurposeRejection rifiuto = new PurposeRejection();
+		rifiuto.setRejectionReason("Il carico richiesto non e' sostenibile");
+
+		Purpose rifiutata = server.rejectPurpose(PURPOSE_PRIMA_APPROVAZIONE, rifiuto).getBody();
+
+		assertNull(rifiutata.getWaitingForApprovalVersion());
+		assertNull(rifiutata.getCurrentVersion());
+		assertEquals(PurposeVersionState.REJECTED, rifiutata.getRejectedVersion().getState());
+		assertEquals(rifiuto.getRejectionReason(), rifiutata.getRejectedVersion().getRejectionReason());
+
+		// i dati simulati non cambiano
+		assertNotNull(server.getPurpose(PURPOSE_PRIMA_APPROVAZIONE).getBody().getWaitingForApprovalVersion());
+	}
+
+	@Test
+	void ilRifiutoDiUnAumentoMantieneLaVersioneCorrente() {
+		PDNDMockServerV3 server = new PDNDMockServerV3("collaudo");
+
+		PurposeRejection rifiuto = new PurposeRejection();
+		rifiuto.setRejectionReason("Il carico richiesto non e' sostenibile");
+
+		Purpose rifiutata = server.rejectPurpose(PURPOSE_IN_ATTESA, rifiuto).getBody();
+
+		assertNull(rifiutata.getWaitingForApprovalVersion());
+		assertEquals(PurposeVersionState.ACTIVE, rifiutata.getCurrentVersion().getState());
+		assertEquals(PurposeVersionState.REJECTED, rifiutata.getRejectedVersion().getState());
 	}
 
 	@Test

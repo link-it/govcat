@@ -480,6 +480,9 @@ export class ServiziComponent implements OnInit, AfterViewInit, AfterContentChec
     ngOnInit() {
         const idGruppoFromUrl = this.route.snapshot.queryParams['gruppo'];
         if (idGruppoFromUrl) {
+            // Il gruppo richiesto (es. dalla vetrina del servizio) prevale sulla ricerca fissata aprendo un servizio:
+            // resta solo il filtro sugli archiviati, mantenuto anche navigando i gruppi.
+            SearchBarFormComponent.riduciRicercaFissata(this.model, ['archiviati']);
             this._groupsView = true;
             this._currIdGruppoPadre = idGruppoFromUrl;
             this._gruppoPadreNull = false;
@@ -759,7 +762,6 @@ export class ServiziComponent implements OnInit, AfterViewInit, AfterContentChec
         let aux: any;
         if (!url) { query = { ...query, miei_servizi: this._isMyServices, tipo_servizio: this.tipo_servizio }; }
         if (query) {
-            const _categoriaLabel = query.categoriaLabel;
             delete query.categoriaLabel;
 
             // Estrai ruolo_referente (array) prima di _queryToHttpParams
@@ -1492,8 +1494,6 @@ export class ServiziComponent implements OnInit, AfterViewInit, AfterContentChec
         });
         this.modalChoiceRef.content.onClose.subscribe(
             (result: any) => {
-                let _categoria = '';
-                let _categoriaLabel = '';
                 let _idTassonomia = '';
                 let _nomeTassonomia = '';
                 let _idCategoria = result.id_categoria;
@@ -1503,15 +1503,11 @@ export class ServiziComponent implements OnInit, AfterViewInit, AfterContentChec
                     _nomeTassonomia = result.tassonomia.nome;
                     _nomeCategoria = result.nome;
                     _idCategoria = result.id_categoria;
-                    _categoria = `${_idTassonomia}|${_idCategoria}`;
-                    _categoriaLabel = `${result.nome}`;
                 } else {
                     _idTassonomia = result.source.tassonomia.id_tassonomia;
                     _nomeTassonomia = result.source.tassonomia.nome;
                     _idCategoria = result.source.id_categoria;
                     _nomeCategoria = result.source.nome;
-                    _categoria = `${_idTassonomia}|${_idCategoria}`;
-                    _categoriaLabel = `${_nomeCategoria}`;
                 }
 
                 if (!this.hasCategory(_idCategoria)) {

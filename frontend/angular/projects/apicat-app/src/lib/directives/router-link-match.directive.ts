@@ -17,11 +17,17 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 import { AfterContentInit, ContentChildren, Directive, ElementRef, OnChanges, OnDestroy, QueryList, Renderer2, Input } from '@angular/core';
-import { NavigationEnd, RouteConfigLoadEnd, Router, RouterLink, RouterLinkWithHref } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkWithHref } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 export interface MatchExp {
   [classes: string]: string;
+}
+
+/** Primo segmento del percorso, senza query, frammento e parametri matrix. */
+export function primoSegmento(url: string): string {
+  const percorso = (url || '').split(/[?#]/)[0];
+  return (percorso.split('/').filter(s => !!s)[0] || '').split(';')[0];
 }
 
 @Directive({
@@ -29,7 +35,6 @@ export interface MatchExp {
   standalone: true
 })
 export class RouterLinkMatchDirective implements OnDestroy, OnChanges, AfterContentInit {
-  private _curRoute!: string;
   private _matchExp!: MatchExp;
 
   private _navSubs!: Subscription;
@@ -57,9 +62,6 @@ export class RouterLinkMatchDirective implements OnDestroy, OnChanges, AfterCont
   constructor(private router: Router, private _renderer: Renderer2, private _ngEl: ElementRef) {
     this._navSubs = router.events.subscribe(e => {
       if (e instanceof NavigationEnd) {
-        const _route = (e as NavigationEnd).urlAfterRedirects;
-        const _splitRoute = _route.split('/');
-        this._curRoute = _splitRoute[1];
         this._update();
       }
     });
@@ -82,17 +84,15 @@ export class RouterLinkMatchDirective implements OnDestroy, OnChanges, AfterCont
   
     Promise.resolve().then(() => {
       const matchExp = this._matchExp;
-      const currentUrl = this.router.url; // usa l'URL completo
-  
+      const sezione = primoSegmento(this.router.url);
+
       Object.keys(matchExp).forEach(classes => {
         const value = matchExp[classes];
-  
+
         if (value && typeof value === 'string') {
+          // Solo la sezione: le pagine annidate non accendono le voci nominate piu` avanti nell'URL
           const _splitPath = value.split(' | ');
-          const isMatch = _splitPath.some(path => {
-            const regexp = new RegExp(path);
-            return currentUrl.match(regexp);
-          });
+          const isMatch = _splitPath.some(path => new RegExp(`^(?:${path})$`).test(sezione));
   
           this._toggleClass(classes, isMatch);
         } else {

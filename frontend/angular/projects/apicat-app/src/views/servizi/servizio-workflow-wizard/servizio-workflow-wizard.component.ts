@@ -60,7 +60,7 @@ import { WizardSubstepperComponent } from '@app/components/wizard/wizard-substep
 import { chiavePrefissoRifiuto, WizardRifiuto, WizardRifiutoFormComponent } from '@app/components/wizard/wizard-rifiuto-form/wizard-rifiuto-form.component';
 import { StepWizardItem } from '@app/components/wizard/wizard-step-bar/wizard-step-bar.component';
 import { ServizioInfoFormComponent } from './servizio-info-form/servizio-info-form.component';
-import { ServizioReferenteAddFormComponent } from './servizio-referente-add-form/servizio-referente-add-form.component';
+import { ReferenteAddFormComponent } from '@app/components/referente-add-form/referente-add-form.component';
 import { RATE_LIMITING_PERIODI, RATE_LIMITING_PERIODO_LABEL, RateLimiting, RateLimitingPeriodo, rateLimitingApplicabile } from '../rate-limiting';
 import { RATE_LIMITING_MOCK_API, quoteMock, rateLimitingMockAttivo } from '../rate-limiting.mock';
 import { ServizioApiDetailsComponent } from '@app/views/servizi/servizio-api-details/servizio-api-details.component';
@@ -74,8 +74,10 @@ import {
     nomeApiDaServizio
 } from './servizio-wizard.config';
 import { LocaleNumberPipe } from '@app/pipes/locale-number.pipe';
-import { LnkRuoloNonValidoComponent } from '@app/components/lnk-ui/ruolo-non-valido/ruolo-non-valido.component';
+import { LnkReferenteCardComponent } from '@app/components/lnk-ui/referente-card/referente-card.component';
 import { motivoNonEliminabile } from '../servizio-non-eliminabile';
+import { etichettaVisibilitaServizio } from '../servizio-visibilita';
+import { gestioneServizioVisibile } from '../gestione-servizio';
 
 declare const saveAs: any;
 
@@ -97,7 +99,7 @@ declare const saveAs: any;
     standalone: true,
     imports: [LocaleNumberPipe, 
         CommonModule,
-        LnkRuoloNonValidoComponent,
+        LnkReferenteCardComponent,
         RouterModule,
         ...COMPONENTS_IMPORTS,
         WorkflowComponent,
@@ -106,7 +108,7 @@ declare const saveAs: any;
         WizardSubstepperComponent,
         WizardRifiutoFormComponent,
         ServizioInfoFormComponent,
-        ServizioReferenteAddFormComponent,
+        ReferenteAddFormComponent,
         ServizioAllegatoAddFormComponent,
         LnkButtonComponent,
         ServizioApiDetailsComponent,
@@ -169,6 +171,9 @@ export class ServizioWorkflowWizardComponent implements OnInit {
     };
     // Fase richiesta via query param (?fase=api), es. dopo la creazione.
     _requestedFase: string | null = null;
+    // API da mostrare (?api=), es. dal registro operazioni; i sub-step da aprire per mostrarla
+    _apiRichiesta: string | null = null;
+    _substepApertiDaLink: string[] = [];
 
     /** True quando è aperto il form embedded di creazione API in FASE 1. */
     _createApiOpen: boolean = false;
@@ -206,6 +211,8 @@ export class ServizioWorkflowWizardComponent implements OnInit {
         }),
         new MenuAction({ type: 'divider', title: '', enabled: true })
     ];
+    /** Ultime voci del menu: l'eliminazione del servizio, separata dalle altre. */
+    _bottomActions: MenuAction[] = [];
 
     // Referenti (gestione inline, pattern wizard adesioni).
     servizioReferenti: any[] = [];
@@ -262,6 +269,8 @@ export class ServizioWorkflowWizardComponent implements OnInit {
     }
 
     ngOnInit() {
+        // Le pagine collegate (comunicazioni, registro, ...) aperte dalla gestione tornano alla gestione
+        localStorage.setItem('SERVIZI_VIEW', 'FALSE');
         // Una sola verifica per raffica di ricaricamenti (referenti, API, cambio stato)
         this._verificaTrigger$.pipe(
             debounceTime(300),
@@ -272,6 +281,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
         this.translate.onLangChange.subscribe(() => this._loadServizioDisclaimers());
         this.route.queryParams.subscribe((qp) => {
             this._requestedFase = qp['fase'] || null;
+            this._apiRichiesta = qp['api'] || null;
         });
         this.route.params.subscribe((params) => {
             this.id = params['id'];
@@ -411,6 +421,10 @@ export class ServizioWorkflowWizardComponent implements OnInit {
             fase = this.stepWizard.find((s) => s.code === 'produzione');
         }
         this._selectedFase = fase ? fase.code : (this.stepWizard[0]?.code || null);
+        // Link a un'API (`?api=`): la lista delle API sta nel Collaudo, o nella Produzione se il collaudo e` saltato
+        if (this._apiRichiesta && !['collaudo', 'produzione'].includes(this._selectedFase || '')) {
+            this._selectedFase = _saltate.includes('collaudo') ? 'produzione' : 'collaudo';
+        }
     }
 
     /** Fase attualmente visualizzata (selezione utente o fase corrente). */
@@ -758,21 +772,30 @@ export class ServizioWorkflowWizardComponent implements OnInit {
         Object.keys(this._phaseSectionOpen).forEach((k) => (this._phaseSectionOpen[k] = false));
         this._phaseSectionOpen[key] = willOpen;
         if (!willOpen) { return; }
-        setTimeout(() => {
-            const el = document.getElementById('phase-section-' + key);
-            if (!el) { return; }
-            // Scrolla SOLO il contenitore .container-scroller: scrollIntoView
-            // propagherebbe lo scroll alla finestra, nascondendo breadcrumb/head-bar.
-            const scroller = el.closest('.container-scroller') as HTMLElement | null;
-            if (scroller) {
-                const nav = scroller.querySelector('.lnk-section-nav') as HTMLElement | null;
-                const offset = (nav?.offsetHeight || 48) + 12;
-                const top = scroller.scrollTop + el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - offset;
-                scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-            } else if (typeof el.scrollIntoView === 'function') {
-                el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-        }, 50);
+        setTimeout(() => this._scrollaA('phase-section-' + key), 50);
+    }
+
+    /**
+     * Scrolla SOLO il contenitore .container-scroller fino all'elemento: scrollIntoView
+     * propagherebbe lo scroll alla finestra, nascondendo breadcrumb/head-bar.
+     */
+    private _scrollaA(idElemento: string) {
+        const el = document.getElementById(idElemento);
+        if (!el) { return; }
+        const scroller = el.closest('.container-scroller') as HTMLElement | null;
+        if (scroller) {
+            const nav = scroller.querySelector('.lnk-section-nav') as HTMLElement | null;
+            const offset = (nav?.offsetHeight || 48) + 12;
+            const top = scroller.scrollTop + el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - offset;
+            scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        } else if (typeof el.scrollIntoView === 'function') {
+            el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+
+    /** Voce "Audit" del menu "tre punti", con la stessa visibilità di "Gestione". */
+    get _registroVisibile(): boolean {
+        return gestioneServizioVisibile(this.authenticationService, this.data, this._grant?.ruoli);
     }
 
     /** Permesso di modifica delle informazioni generali. */
@@ -829,6 +852,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
 
     /** Permesso di aggiungere/rimuovere referenti (analogo servizio-referenti). */
     canAddReferente(): boolean {
+        if (this._solaLettura) { return false; }
         const _ruoli: any = this._grant?.ruoli || [];
         if (this.authenticationService._isDatoSempreModificabile('servizio', 'referenti', _ruoli)) { return true; }
         const _cnm = this.authenticationService._getClassesNotModifiable('servizio', 'servizio', this.data?.stato) || [];
@@ -863,20 +887,6 @@ export class ServizioWorkflowWizardComponent implements OnInit {
                 Tools.showMessage(this.translate.instant('APP.MESSAGE.ERROR.NoDeleteReferent'), 'danger', true);
             }
         });
-    }
-
-    getReferentName(ref: any): string {
-        return [ref?.utente?.nome, ref?.utente?.cognome].filter(Boolean).join(' ') || (ref?.utente?.id_utente || '-');
-    }
-
-    getReferentEmail(ref: any): string {
-        return ref?.utente?.email_aziendale || ref?.utente?.email || '';
-    }
-
-    getReferentInitials(ref: any): string {
-        const n = (ref?.utente?.nome || '').charAt(0);
-        const c = (ref?.utente?.cognome || '').charAt(0);
-        return (n + c).toUpperCase() || '?';
     }
 
     // -------------------------------------------------------------------------
@@ -930,7 +940,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
             isEdit: allegato !== null,
             isNew: allegato === null,
             showAllAttachments: this._showAllAttachments,
-            multiple: allegato === null
+            multiple: false
         };
         const ref = this.modalService.show(AllegatiDialogComponent, { ignoreBackdropClick: true, initialState });
         ref.content?.onClose?.subscribe((result: boolean) => {
@@ -1065,6 +1075,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
 
     /** Permesso di gestione gruppi (analogo servizio-gruppi). */
     canManageGruppi(): boolean {
+        if (this._solaLettura) { return false; }
         const _cnm = this.authenticationService._getClassesNotModifiable('servizio', 'servizio', this.data?.stato) || [];
         return _cnm.indexOf('referente') === -1 && _cnm.indexOf('referente_superiore') === -1;
     }
@@ -1102,11 +1113,38 @@ export class ServizioWorkflowWizardComponent implements OnInit {
     // `data.eliminabile`. Conferma -> DELETE /servizi/:id -> torna alla lista.
     // -------------------------------------------------------------------------
 
+    /** Catalogo in sola lettura per l'utente corrente. */
+    get _solaLettura(): boolean {
+        return this.authenticationService.isSolaLettura();
+    }
+
     /** Motivo mostrato sul pulsante di eliminazione disabilitato. */
     _motivoNonEliminabile(): string {
         const _isPackage = !!this.data?.package;
         const _haApi = !_isPackage && this._apiListLoaded ? (this.servizioApiList?.length || 0) > 0 : null;
         return motivoNonEliminabile(_isPackage, _haApi);
+    }
+
+    /** Voce "Elimina": inattiva con il motivo se il servizio non è eliminabile. */
+    _aggiornaEliminazione() {
+        if (!this.data || this._solaLettura) {
+            this._bottomActions = [];
+            return;
+        }
+        const _eliminabile = !!this.data.eliminabile;
+        this._bottomActions = [
+            new MenuAction({ type: 'divider', enabled: true }),
+            new MenuAction({
+                type: 'menu',
+                title: 'APP.TOOLTIP.DeleteService',
+                icon: 'trash',
+                action: 'delete_servizio',
+                enabled: true,
+                danger: true,
+                ariaDisabled: !_eliminabile,
+                tooltip: _eliminabile ? '' : this._motivoNonEliminabile()
+            })
+        ];
     }
 
     confirmDeleteServizio() {
@@ -1145,12 +1183,14 @@ export class ServizioWorkflowWizardComponent implements OnInit {
                     return true;
                 });
                 this._apiListLoaded = true;
+                this._aggiornaEliminazione();
                 this._maybeAutoOpenCreateApi();
+                this._apriApiRichiesta();
                 this._loadApiAllegatiCounts();
                 this._loadApiRateLimiting();
                 this._verificaTrigger$.next();
             },
-            error: () => { this.servizioApiList = []; this._apiListLoaded = true; this._maybeAutoOpenCreateApi(); }
+            error: () => { this.servizioApiList = []; this._apiListLoaded = true; this._aggiornaEliminazione(); this._maybeAutoOpenCreateApi(); }
         });
     }
 
@@ -1330,6 +1370,20 @@ export class ServizioWorkflowWizardComponent implements OnInit {
         this._createApiOpen = false;
     }
 
+    /** Apre in sola lettura le informazioni generali dell'API indicata dal link (`?api=`). */
+    private _apriApiRichiesta() {
+        const _id = this._apiRichiesta;
+        if (!_id || !this.servizioApiList.some((a: any) => a.id_api === _id)) { return; }
+        this._apiRichiesta = null;
+        this._substepApertiDaLink = SUBSTEP_COMPILAZIONE;
+        this._createApiOpen = false;
+        this._closeApiAllegati();
+        this._configApiTab = 'info_generali';
+        this._configApiStartEdit = false;
+        this._configApiId = _id;
+        setTimeout(() => this._scrollaA('api-' + _id), 300);
+    }
+
     /** Vista sola lettura delle informazioni generali di un'API (embedded). */
     openApiView(api: any) {
         this._phaseSectionOpen['api'] = true;
@@ -1369,11 +1423,7 @@ export class ServizioWorkflowWizardComponent implements OnInit {
 
     /** Etichetta tradotta della visibilita` del servizio per il riepilogo info. */
     _visibilitaLabel(): string {
-        const v = this.data?.visibilita;
-        if (!v) { return this.translate.instant('APP.VISIBILITY.EreditataDominio'); }
-        const key = 'APP.VISIBILITY.' + v;
-        const t = this.translate.instant(key);
-        return (t && t !== key) ? t : v;
+        return etichettaVisibilitaServizio(this.translate, this.data?.visibilita, this.data?.dominio?.visibilita);
     }
 
     /** Fase "collaudo" saltata quando il servizio ha `skip_collaudo`. */
@@ -1467,12 +1517,15 @@ export class ServizioWorkflowWizardComponent implements OnInit {
 
     /** Abilita/disabilita le azioni in base ai permessi (come servizio-details). */
     _updateOtherActions() {
+        this._aggiornaEliminazione();
         const _isGestore = this.authenticationService.isGestore();
         const _canJoin = this._canJoin();
         this._otherActions = this._otherActions.map((item: any) => {
             let _enabled = true;
             switch (item.action) {
                 case 'join_service':
+                    _enabled = _canJoin && !this._solaLettura;
+                    break;
                 case 'download_service':
                     _enabled = _canJoin;
                     break;
@@ -1507,6 +1560,9 @@ export class ServizioWorkflowWizardComponent implements OnInit {
                 break;
             case 'backview':
                 this.router.navigate([`/servizi/${this.data.id_servizio}/view`]);
+                break;
+            case 'delete_servizio':
+                this.confirmDeleteServizio();
                 break;
             default:
                 url = `/servizi/${this.data.id_servizio}/${event.action}`;
@@ -1564,17 +1620,28 @@ export class ServizioWorkflowWizardComponent implements OnInit {
         if (this._erroreCambioStato) { this.__resetError(); }
     }
 
-    /** Porta l'utente sulla fase corrente e sull'errore sotto i pulsanti di cambio stato;
-     *  se i pulsanti non sono visibili l'errore resta in testa al wizard. */
+    /** Porta l'utente sull'errore sotto i pulsanti di cambio stato: resta sulla fase visualizzata se li mostra,
+     *  altrimenti (azione dalla testata) va sulla fase della transizione; senza pulsanti l'errore resta in testa al wizard.
+     *  La fase dello stato corrente non basta: `pubblicato_collaudo` chiude il Collaudo ma i pulsanti sono in Produzione. */
     private _showStatusError() {
         this._errorFromStatus = true;
-        this._initSelectedFase();
         this._cdr.detectChanges();
-        const el = document.getElementById('service-status-error');
+        let el = document.getElementById('service-status-error');
+        if (!el) {
+            const _fase = this._faseDellaTransizione();
+            if (_fase) {
+                this.selectFase(_fase);
+            } else {
+                this._initSelectedFase();
+            }
+            this._cdr.detectChanges();
+            el = document.getElementById('service-status-error');
+        }
         if (!el) {
             this._errorFromStatus = false;
             return;
         }
-        setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        const _el = el;
+        setTimeout(() => _el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     }
 }

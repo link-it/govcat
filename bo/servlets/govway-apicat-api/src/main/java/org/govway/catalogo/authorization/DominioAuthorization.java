@@ -19,15 +19,18 @@
  */
 package org.govway.catalogo.authorization;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import org.govway.catalogo.core.orm.entity.DominioEntity;
 import org.govway.catalogo.core.orm.entity.OrganizzazioneEntity;
+import org.govway.catalogo.core.orm.entity.ReferenteDominioEntity;
 import org.govway.catalogo.core.orm.entity.RuoloOrganizzazione;
 import org.govway.catalogo.core.orm.entity.SoggettoEntity;
 import org.govway.catalogo.core.orm.entity.TIPO_REFERENTE;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
+import org.govway.catalogo.core.services.DominioService;
 import org.govway.catalogo.core.services.SoggettoService;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.NotAuthorizedException;
@@ -40,6 +43,9 @@ public class DominioAuthorization extends DefaultAuthorization<DominioCreate,Dom
 
 	@Autowired
 	private SoggettoService soggettoService;
+
+	@Autowired
+	private DominioService dominioService;
 
 	public DominioAuthorization() {
 		super(EntitaEnum.DOMINIO);
@@ -72,17 +78,34 @@ public class DominioAuthorization extends DefaultAuthorization<DominioCreate,Dom
 				throw e;
 			}
 			if (!this.coreAuthorization.hasRuoloInOrganizzazioneSessione(
-					RuoloOrganizzazione.AMMINISTRATORE_ORGANIZZAZIONE)) {
+					RuoloOrganizzazione.AMMINISTRATORE_ORGANIZZAZIONE)
+					&& !isReferenteDominiOrganizzazioneSessione()) {
 				throw e;
 			}
 		}
+	}
+
+	/**
+	 * Il referente (non tecnico) di almeno un dominio dell'organizzazione di sessione, che vi opera
+	 * con ruolo OPERATORE_API o AMMINISTRATORE_ORGANIZZAZIONE, puo` modificare i propri domini e
+	 * quindi verificare il nome (Issue 488).
+	 */
+	private boolean isReferenteDominiOrganizzazioneSessione() {
+		if (!this.coreAuthorization.hasRuoloInOrganizzazioneSessione(
+				RuoloOrganizzazione.OPERATORE_API, RuoloOrganizzazione.AMMINISTRATORE_ORGANIZZAZIONE)) {
+			return false;
+		}
+		OrganizzazioneEntity orgSessione = this.coreAuthorization.getOrganizzazioneSessione();
+		return orgSessione != null && this.dominioService.isReferenteDominioInOrganizzazione(
+				this.coreAuthorization.getUtenteSessione(), TIPO_REFERENTE.REFERENTE, orgSessione.getId());
 	}
 
 	@Override
 	public void authorizeUpdate(DominioUpdate update, DominioEntity entity) {
 		// Se l'update tenta di cambiare il soggetto referente, la nuova org deve coincidere
 		// con quella attuale del dominio (no spostamento del dominio fra organizzazioni
-		// per AMM_ORG; per gestore/coordinatore il super non applica vincoli).
+		// per AMM_ORG e referente del dominio; per gestore/coordinatore il super non applica vincoli).
+		// Oltre all'AMM_ORG, il referente (non tecnico) del dominio puo` modificarlo (Issue 488).
 		OrganizzazioneEntity orgAttuale = entity.getSoggettoReferente().getOrganizzazione();
 		try {
 			super.authorizeUpdate(update, entity);
@@ -90,12 +113,12 @@ public class DominioAuthorization extends DefaultAuthorization<DominioCreate,Dom
 			if (this.coreAuthorization.getUtenteSessione() == null) {
 				throw e;
 			}
-			requireAmmOrgSu(orgAttuale);
+			requireAmmOrgOReferenteSu(entity, orgAttuale);
 			requireSoggettoStessaOrg(update.getIdSoggettoReferente(), orgAttuale);
 			return;
 		}
 		if (!this.coreAuthorization.isAdmin() && !this.coreAuthorization.isCoordinatore()) {
-			requireAmmOrgSu(orgAttuale);
+			requireAmmOrgOReferenteSu(entity, orgAttuale);
 			requireSoggettoStessaOrg(update.getIdSoggettoReferente(), orgAttuale);
 		}
 	}
@@ -135,10 +158,33 @@ public class DominioAuthorization extends DefaultAuthorization<DominioCreate,Dom
 	}
 
 	/**
-	 * Gestione dei referenti del dominio: oltre all'amministratore dell'organizzazione del
+	 * Rimozione di referenti del dominio. Chi e` autorizzato solo in quanto referente del dominio
+	 * (non gestore, coordinatore o amministratore dell'organizzazione del dominio in sessione)
+	 * rimuove solo i referenti tecnici: non i referenti, ne' se stesso come referente (Issue 488).
+	 */
+	public void authorizeRimozioneReferenti(DominioEntity entity, List<ReferenteDominioEntity> referenti) {
+		this.authorizeReferenteScrittura(entity);
+		if (this.coreAuthorization.isAdmin() || this.coreAuthorization.isCoordinatore()
+				|| isAmmOrgSessioneDi(entity.getSoggettoReferente().getOrganizzazione())) {
+			return;
+		}
+		if (referenti.stream().anyMatch(r -> TIPO_REFERENTE.REFERENTE.equals(r.getTipo()))) {
+			throw new NotAuthorizedException(ErrorCode.AUT_403_REFERENTE_DOMINIO_RIMOZIONE);
+		}
+	}
+
+	private boolean isAmmOrgSessioneDi(OrganizzazioneEntity org) {
+		return this.coreAuthorization.getIdOrganizzazioneAmministrataSessione()
+				.map(idOrg -> idOrg.equals(org.getId()))
+				.orElse(false);
+	}
+
+	/**
+	 * Gestione dei referenti e modifica del dominio: oltre all'amministratore dell'organizzazione del
 	 * dominio, è ammesso il referente (non tecnico) del dominio, purché operi nel contesto
 	 * dell'organizzazione del dominio con ruolo OPERATORE_API o AMMINISTRATORE_ORGANIZZAZIONE.
-	 * Il referente tecnico non è ammesso.
+	 * Il referente tecnico non è ammesso. Per la rimozione dei referenti vedi
+	 * {@link #authorizeRimozioneReferenti(DominioEntity, List)}.
 	 */
 	private void requireAmmOrgOReferenteSu(DominioEntity dominio, OrganizzazioneEntity orgDominio) {
 		if (isReferenteDominio(dominio) && this.coreAuthorization.hasRuoloInOrganizzazioneSessione(

@@ -33,6 +33,7 @@ import { OpenAPIService } from '@app/services/openAPI.service';
 import { AuthenticationService } from '@app/services/authentication.service';
 import { MarkAsteriskDirective } from '@app/directives/mark-asterisk';
 import { soggettoMonitoraggio, tipoMonitoraggio } from '../monitoraggio-soggetti';
+import { isSoggettoInPdndConfig } from '../pdnd-menu.util';
 import { statoErrore } from '../servizio-accessibile';
 import { ServizioMonitorMenuComponent } from '../components/servizio-monitor-menu/servizio-monitor-menu.component';
 import { QUERY_PARAM_AMBIENTE, ambienteServizio, collaudoSaltato } from '../ambiente-servizio';
@@ -53,13 +54,6 @@ enum ReportTimeInterval {
   Daily = 'giornaliero',
   Weekly = 'settimanale',
   Monthly = 'mensile'
-}
-
-enum TimeIntervalType {
-  LastHours = 'ultime_ore',
-  LastDays = 'ultimi_giorni',
-  LastMonths = 'ultimi_mesi',
-  Custom = 'personalizzato',
 }
 
 enum TransactionOutcome {
@@ -854,16 +848,12 @@ export class StatisticheComponent implements OnInit, AfterContentChecked {
   }
 
   _getSoggettoNome() {
-    return soggettoMonitoraggio(this.service);
+    return soggettoMonitoraggio(this.service, this._formGroup.get('api')?.value);
   }
 
+  /** Il soggetto del path del monitoraggio ha un produttore PDND. */
   _isSoggettoPDND() {
-    const _soggettoServizio = this.service?.dominio?.soggetto_referente?.nome || '';
-    const _soggettiPDND = this.authenticationService._getConfigModule('pdnd') || [];
-
-    const _index = _soggettiPDND.findIndex((item: any) => item.nome_soggetto === _soggettoServizio);
-
-    return (_index !== -1);
+    return isSoggettoInPdndConfig(this._getSoggettoNome(), this.authenticationService._getConfigModule('pdnd'));
   }
 
   private prepareDownloadUrlQuery(formValue: any) {

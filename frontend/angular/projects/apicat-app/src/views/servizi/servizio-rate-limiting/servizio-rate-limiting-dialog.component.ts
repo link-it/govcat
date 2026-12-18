@@ -40,6 +40,7 @@ export class ServizioRateLimitingDialogComponent {
     collaudoDisabled: boolean = false;
     ruoli: string[] | null = null;
     mock: boolean = false;
+    modificabile: boolean = true;
 
     constructor(public readonly bsModalRef: BsModalRef) {}
 

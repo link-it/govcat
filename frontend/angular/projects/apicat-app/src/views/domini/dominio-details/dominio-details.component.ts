@@ -29,8 +29,10 @@ import { AuthenticationService } from '@app/services/authentication.service';
 import { CustomValidators } from '@linkit/validators';
 
 import { Dominio } from './dominio';
+import { ROTTA_MIEI_DOMINI } from '../miei-domini/miei-domini';
+import { registroRisorsaVisibile, vedeOperazioniAltrui } from '@app/views/registro-operazioni/registro-operazioni';
 
-import { concat, Observable, of, Subject, throwError } from 'rxjs';
+import { concat, Observable, of, Subject } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs/operators';
 import { UtilService } from '@app/services/utils.service';
 
@@ -38,8 +40,8 @@ import { DominioCreateUpdateRequest } from './dominio-create-update';
 import { dominioExistsValidator } from './dominio-exists.validator';
 
 import { CommonModule } from '@angular/common';
-import { HasPermissionDirective } from '@app/directives/has-permission/has-permission.directive';
 import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.directive';
+import { NavigaDirective } from '@app/directives/naviga/naviga.directive';
 
 @Component({
   selector: 'app-dominio-details',
@@ -47,10 +49,10 @@ import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.d
   styleUrls: ['dominio-details.component.scss'],
   standalone: true,
   imports: [
+    NavigaDirective,
     CommonModule,
     ...COMPONENTS_IMPORTS,
     RouterModule,
-    HasPermissionDirective,
     TrimOnBlurDirective
   ]
 })
@@ -80,15 +82,23 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
   _isEdit = false;
   _closeEdit = true;
   _isNew = false;
+  /** Link al registro delle operazioni dell'oggetto. */
+  _registroVisibile = false;
   _formGroup: UntypedFormGroup = new UntypedFormGroup({});
   _dominio: Dominio = new Dominio({});
 
   serviceProviders: any = null;
 
-  soggetti$!: Observable<any[]>;
-  soggettiInput$ = new Subject<string>();
-  soggettiLoading: boolean = false;
-  selectedSoggetto: any;
+  organizzazioni$!: Observable<any[]>;
+  organizzazioniInput$ = new Subject<string>();
+  organizzazioniLoading: boolean = false;
+
+  /** Soggetti referenti dell'organizzazione scelta: opzioni del soggetto referente. */
+  _soggettiOrganizzazione: any[] = [];
+  /** Altri soggetti selezionabili: soggetti referenti dell'organizzazione scelta, escluso il referente. */
+  _altriSoggetti: any[] = [];
+  /** Organizzazione scelta nel form, da cui si scelgono i soggetti. */
+  _organizzazioneReferente: string | null = null;
 
   minLengthTerm = 1;
 
@@ -143,6 +153,11 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
    */
   _fromOrgManage: boolean = false;
 
+  /** Aperto da "I miei domini" (`data.fromReferente`): il referente modifica il dominio, senza eliminarlo. */
+  _fromReferente: boolean = false;
+  /** Referenti (tipo `referente`) del dominio, per i permessi del referente. */
+  _referentiDominio: any[] = [];
+
   /** Vero se l'utente puo` editare il dominio (mostra/abilita
       bottone "Modifica" e "Referenti"). Default su `hasPermission`
       (gestore/coordinatore via config BE). In contesto org-manage
@@ -151,17 +166,47 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       senza il permesso BE globale sul menu `domini`). */
   get _canEditDominio(): boolean {
     if (this.authenticationService.hasPermission('domini', 'edit')) { return true; }
-    if (this._fromOrgManage) {
-      const orgRole = this.authenticationService.getCurrentOrganizationRole();
-      if (orgRole === 'amministratore_organizzazione') { return true; }
+    if (this.authenticationService.isSolaLettura()) { return false; }
+    if (this._isAmministratoreDaGestione) { return true; }
+    if (this._fromReferente) {
+      return this.authenticationService.canEditDominioReferente(this.dominio, this._referentiDominio);
     }
     return false;
+  }
+
+  /** Con il catalogo in sola lettura i referenti restano consultabili da chi potrebbe gestire il dominio. */
+  get _canVedereReferenti(): boolean {
+    if (this._canEditDominio) { return true; }
+    return this.authenticationService.isSolaLettura()
+      && (this.authenticationService.hasPermission('domini', 'view') || this._isAmministratoreDaGestione || this._fromReferente);
+  }
+
+  private get _isAmministratoreDaGestione(): boolean {
+    return this._fromOrgManage && this.authenticationService.getCurrentOrganizationRole() === 'amministratore_organizzazione';
+  }
+
+  /** Eliminazione esclusa per il referente (resta ad amministratore e gestore). */
+  get _canDeleteDominio(): boolean {
+    return !this._fromReferente;
+  }
+
+  /** Voce "Elimina" del menu Altre azioni. */
+  get _eliminaVisibile(): boolean {
+    return this._canVedereReferenti && this._canDeleteDominio && this.authenticationService.hasPermission('domini', 'delete');
   }
   /** Id dell'organizzazione di contesto (parent route) quando
    *  `_fromOrgManage = true`. Vuoto altrimenti. */
   _orgManageId: string | null = null;
 
+  /** Audit del dominio: nella gestione organizzazione resta nel suo contesto (breadcrumb dell'organizzazione). */
+  get rottaRegistro(): any[] {
+    return (this._fromOrgManage && this._orgManageId)
+      ? ['/organizzazione-manage', this._orgManageId, 'domini', this.id, 'audit']
+      : ['/domini', this.id, 'registro-operazioni'];
+  }
+
   ngOnInit() {
+    this._registroVisibile = registroRisorsaVisibile(this.authenticationService, 'dominio');
     this.appConfig = this.configService.getConfiguration();
 
     this._visibilitaEnum = ['privato', 'pubblico', 'riservato'];
@@ -174,6 +219,9 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     // `:idDominio` come param per il dominio (per non collidere
     // con `:id` che resta l'org di contesto); la legacy usa `:id`.
     this._fromOrgManage = !!this.route.snapshot.data?.['fromOrgManage'];
+    this._fromReferente = !!this.route.snapshot.data?.['fromReferente'];
+    // Nella gestione organizzazione il dominio è già raggiungibile: basta vedere le operazioni altrui
+    if (this._fromOrgManage) { this._registroVisibile = vedeOperazioniAltrui(this.authenticationService); }
 
     this.route.params.subscribe(params => {
       if (this._fromOrgManage) {
@@ -194,7 +242,6 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
         );
       } else {
         this._initBreadcrumb();
-        this._initSoggettiSelect([]);
         this._initForm({ ...this._dominio });
         this._isNew = true;
         this._isEdit = true;
@@ -266,6 +313,12 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
             value = data[key]?.id_soggetto ? data[key].id_soggetto : null;
             _group[key] = new UntypedFormControl(value, [Validators.required]);
             break;
+          case 'soggetti': {
+            const _idReferente = data.soggetto_referente?.id_soggetto;
+            const _altri = (data[key] || []).filter((s: any) => s.id_soggetto !== _idReferente);
+            _group[key] = new UntypedFormControl(_altri.map((s: any) => s.id_soggetto), []);
+            break;
+          }
           case 'descrizione':
             value = data[key] ? data[key] : null;
             _group[key] = new UntypedFormControl(value, [
@@ -285,6 +338,11 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
             break;
         }
       });
+      const _organizzazione = this._organizzazioneIniziale(data);
+      _group['organizzazione'] = new UntypedFormControl(
+        { value: _organizzazione?.id_organizzazione || null, disabled: this._organizzazioneFissa },
+        [Validators.required]
+      );
       this._formGroup = new UntypedFormGroup(_group);
 
       this._formGroup.get('visibilita')?.valueChanges.subscribe((value: any) => {
@@ -294,7 +352,72 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       this._enableDisableSkipCollaudo(data.soggetto_referente);
       this.checkClassiState(data.visibilita);
       this._bindAdesioneFlagsExclusion();
+      this._organizzazioneReferente = _organizzazione?.id_organizzazione || null;
+      this._initOrganizzazioniSelect(_organizzazione ? [_organizzazione] : []);
+      this._loadSoggettiOrganizzazione();
     }
+  }
+
+  /** Solo gestore e coordinatore scelgono l'organizzazione; gli altri restano nella propria. */
+  get _organizzazioneFissa(): boolean {
+    return !(this.authenticationService.isGestore() || this.authenticationService.isCoordinatore());
+  }
+
+  /** Organizzazione proposta: quella del soggetto referente, per un nuovo dominio quella di sessione se fissa. */
+  _organizzazioneIniziale(data: any): any {
+    if (data?.soggetto_referente?.organizzazione) { return data.soggetto_referente.organizzazione; }
+    return this._organizzazioneFissa ? this.authenticationService.getCurrentOrganization() : null;
+  }
+
+  /** Carica i soggetti referenti dell'organizzazione scelta. */
+  _loadSoggettiOrganizzazione() {
+    if (!this._isEdit && !this._isNew) { return; }
+    if (!this._organizzazioneReferente) {
+      this._soggettiOrganizzazione = [];
+      this._altriSoggetti = [];
+      return;
+    }
+    const _options: any = { params: { referente: true, id_organizzazione: this._organizzazioneReferente, size: 100 } };
+    this.apiService.getList('soggetti', _options).subscribe({
+      next: (resp: any) => {
+        this._soggettiOrganizzazione = resp?.content || [];
+        this._proponiSoggettoUnico();
+        this._aggiornaAltriSoggetti();
+      },
+      error: () => {
+        this._soggettiOrganizzazione = [];
+        this._altriSoggetti = [];
+      }
+    });
+  }
+
+  /** Con un solo soggetto nell'organizzazione il referente è quello: si propone se non è già scelto. */
+  _proponiSoggettoUnico() {
+    const _referente = this._formGroup.get('soggetto_referente');
+    if (this._soggettiOrganizzazione.length !== 1 || !_referente || _referente.value) { return; }
+    const _unico = this._soggettiOrganizzazione[0];
+    _referente.setValue(_unico.id_soggetto);
+    this.onChangeSoggetto(_unico);
+  }
+
+  /**
+   * "Altri soggetti": in modifica nascosto quando l'organizzazione scelta ha un solo soggetto,
+   * in vista quando il dominio non ha altri soggetti.
+   */
+  get _altriSoggettiVisibili(): boolean {
+    if (!this._isEdit) { return this._altriSoggettiDominio.length > 0; }
+    return !this._organizzazioneReferente || this._soggettiOrganizzazione.length !== 1;
+  }
+
+  /** Altri soggetti selezionabili: i soggetti dell'organizzazione tranne il referente. */
+  _aggiornaAltriSoggetti(idReferente: string | null = this._formGroup.get('soggetto_referente')?.value || null) {
+    this._altriSoggetti = this._soggettiOrganizzazione.filter((s: any) => s.id_soggetto !== idReferente);
+  }
+
+  /** Altri soggetti del dominio in vista: tutti tranne il referente (default). */
+  get _altriSoggettiDominio(): any[] {
+    const _idReferente = this.dominio?.soggetto_referente?.id_soggetto;
+    return (this.dominio?.soggetti || []).filter((s: any) => s.id_soggetto !== _idReferente);
   }
 
   /** "Adesione disabilitata" e' prevista solo se la configurazione consente servizi non sottoscrivibili. */
@@ -340,6 +463,9 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     _body.multi_adesione = !!body.multi_adesione;
     _body.id_soggetto_referente = body.soggetto_referente;
     delete _body.soggetto_referente;
+    _body.id_soggetti = body.soggetti?.length ? body.soggetti : null;
+    delete _body.soggetti;
+    delete _body.organizzazione;
     this._removeNullProperties(_body);
 
     console.log('POST: ', _body)
@@ -350,8 +476,7 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
         this._dominio = new Dominio({ ...response });
         this.id = this.dominio.id_dominio;
         this._initBreadcrumb();
-        this._initSoggettiSelect([this.dominio.soggetto_referente]);
-        
+
         this._spin = false;
         this._isEdit = false;
         this._isNew = false;
@@ -380,6 +505,7 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       visibilita: body.visibilita,
       classi: body.classi,
       id_soggetto_referente: body.soggetto_referente,
+      id_soggetti: body.soggetti || [],
       descrizione: body.descrizione,
       tag: body.tag || null,
       deprecato: body.deprecato,
@@ -411,10 +537,37 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       this._closeEdit = close;
       if (this._isNew) {
         this.__onSave(form);
+      } else if (this._cambiaOrganizzazione()) {
+        this._confermaCambioOrganizzazione(() => this.__onUpdate(this.dominio.id_dominio, form));
       } else {
         this.__onUpdate(this.dominio.id_dominio, form);
       }
     }
+  }
+
+  /** Vero se il nuovo soggetto referente sposta il dominio in un'altra organizzazione. */
+  _cambiaOrganizzazione(): boolean {
+    const _attuale = this.dominio?.soggetto_referente?.organizzazione?.id_organizzazione;
+    return !!_attuale && !!this._organizzazioneReferente && (_attuale !== this._organizzazioneReferente);
+  }
+
+  _confermaCambioOrganizzazione(onConfirm: () => void) {
+    const initialState = {
+      title: this.translate.instant('APP.TITLE.Attention'),
+      messages: [
+        this.translate.instant('APP.DOMINI.MESSAGE.ConfirmChangeOrganization')
+      ],
+      cancelText: this.translate.instant('APP.BUTTON.Cancel'),
+      confirmText: this.translate.instant('APP.BUTTON.Confirm'),
+      confirmColor: 'confirm'
+    };
+    this._modalConfirmRef = this.modalService.show(YesnoDialogBsComponent, {
+      ignoreBackdropClick: true,
+      initialState: initialState
+    });
+    this._modalConfirmRef.content.onClose.subscribe((response: any) => {
+      if (response) { onConfirm(); }
+    });
   }
 
   _deleteDominio() {
@@ -437,12 +590,10 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
         if (response) {
           this.apiService.deleteElement(this.model, this.dominio.id_dominio).subscribe({
             next: (response) => {
-              // Issue 229 evolutiva multi-org/domini — dopo delete,
-              // tornare alla lista d'origine (org-manage tab Domini
-              // oppure lista globale). Query param `tab=domini`
-              // segnala al component di pre-selezionare la tab.
+              // Dopo delete si torna alla lista d'origine (sezione
+              // Domini della gestione organizzazione o lista globale).
               if (this._fromOrgManage && this._orgManageId) {
-                this.router.navigate(['organizzazione-manage', this._orgManageId], { queryParams: { tab: 'domini' } });
+                this.router.navigate(['organizzazione-manage', this._orgManageId, 'domini']);
               } else {
                 this.router.navigate([this.model]);
               }
@@ -471,15 +622,11 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
           this.dominio = response;
           this._dominio = new Dominio({ ...response });
           this._initBreadcrumb();
-          const aux: any = {
-            id_soggetto: this.dominio.soggetto_referente.id_soggetto,
-            nome: this.dominio.soggetto_referente.nome,
-          }
-          this._initSoggettiSelect([aux]);
 
           this._enableDisableSkipCollaudo(this.dominio.soggetto_referente);
       
           this._initForm({...this.dominio});
+          this._loadReferentiDominio();
 
           this._spin = false;
         },
@@ -491,56 +638,36 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     }
   }
 
-  _initSoggettiSelect(defaultValue: any[] = []) {
-    this.soggetti$ = concat(
+  /** Solo da "I miei domini": i referenti del dominio decidono se il referente in sessione può modificarlo. */
+  _loadReferentiDominio() {
+    if (!this._fromReferente || !this.id) { return; }
+    const _options: any = { params: { tipo_referente: 'referente', size: 100 } };
+    this.apiService.getDetails(this.model, this.id, 'referenti', _options).subscribe({
+      next: (response: any) => { this._referentiDominio = response?.content || []; },
+      error: () => { this._referentiDominio = []; }
+    });
+  }
+
+  _initOrganizzazioniSelect(defaultValue: any[] = []) {
+    this.organizzazioni$ = concat(
       of(defaultValue),
-      this.soggettiInput$.pipe(
-        filter(res => {
-          return res !== null && res.length >= this.minLengthTerm
-        }),
+      this.organizzazioniInput$.pipe(
+        filter((term: string) => term !== null && term.length >= this.minLengthTerm),
         distinctUntilChanged(),
         debounceTime(500),
-        tap(() => this.soggettiLoading = true),
-        switchMap((term: any) => {
-          return this.getSoggetti(term).pipe(
-            catchError(() => of([])), // empty list on error
-            tap(() => this.soggettiLoading = false)
-          )
-        })
+        tap(() => this.organizzazioniLoading = true),
+        switchMap((term: string) => this.getOrganizzazioni(term).pipe(
+          catchError(() => of([])),
+          tap(() => this.organizzazioniLoading = false)
+        ))
       )
     );
   }
 
-  getSoggetti(term: string | null = null): Observable<any> {
-    // Issue 229 evolutiva multi-org/domini — AMM_ORG e` vincolato a
-    // gestire solo i domini la cui org del soggetto referente
-    // coincide con l'organizzazione di sessione. Restringiamo qui
-    // il typeahead per evitare che l'utente selezioni soggetti
-    // fuori scope (il BE comunque rifiuterebbe con
-    // `AUT.403.AMM.ORG.DOMINIO.FUORI.ORG`). Gestore/Coordinatore
-    // restano liberi di scegliere fra tutti i soggetti referenti.
-    const params: any = { q: term, referente: true };
-    const isGestoreOrCoord = this.authenticationService.isGestore()
-      || this.authenticationService.isCoordinatore();
-    if (!isGestoreOrCoord) {
-      const sessionOrgId = this.authenticationService.getCurrentOrganization()?.id_organizzazione;
-      if (sessionOrgId) {
-        params.id_organizzazione = sessionOrgId;
-      }
-    }
-    const _options: any = { params };
-    return this.apiService.getList('soggetti', _options)
-      .pipe(map(resp => {
-        if (resp.Error) {
-          throwError(() => resp.Error);
-        } else {
-          const _items = resp.content.map((item: any) => {
-            return item;
-          });
-          return _items;
-        }
-      })
-      );
+  /** Organizzazioni con soggetti referenti. */
+  getOrganizzazioni(term: string | null = null): Observable<any[]> {
+    const _options: any = { params: { q: term, referente: true } };
+    return this.apiService.getList('organizzazioni', _options).pipe(map((resp: any) => resp?.content || []));
   }
 
   /** Skip attivo non disattivabile: lo usano servizi o adesioni del dominio. */
@@ -561,8 +688,28 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     }
   }
 
+  /** Cambio di organizzazione: soggetto referente e altri soggetti vanno scelti di nuovo. */
+  onChangeOrganizzazione(event: any) {
+    const _organizzazione = event?.id_organizzazione || null;
+    if (_organizzazione === this._organizzazioneReferente) { return; }
+    this._organizzazioneReferente = _organizzazione;
+    this._formGroup.get('soggetto_referente')?.setValue(null);
+    this._formGroup.get('soggetti')?.setValue([]);
+    this._enableDisableSkipCollaudo(null);
+    this._soggettiOrganizzazione = [];
+    this._altriSoggetti = [];
+    this._loadSoggettiOrganizzazione();
+  }
+
+  /** Cambio del soggetto referente: gli altri soggetti restano, tranne il nuovo referente. */
   onChangeSoggetto(event: any) {
     this._enableDisableSkipCollaudo(event);
+    const _idReferente = event?.id_soggetto || null;
+    const _altri = this._formGroup.get('soggetti');
+    if (_idReferente) {
+      _altri?.setValue((_altri.value || []).filter((id: string) => id !== _idReferente));
+    }
+    this._aggiornaAltriSoggetti(_idReferente);
   }
 
   _initBreadcrumb() {
@@ -575,15 +722,18 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
       _title = this.translate.instant('APP.TITLE.New');
     }
     if (this._fromOrgManage && this._orgManageId) {
-      // Issue 229 evolutiva multi-org/domini — breadcrumb
-      // alternativo quando il dominio e` aperto dalla pagina di
-      // gestione organizzazione: ritorno tab "Domini" della
-      // stessa org invece della lista globale. Il query param
-      // `tab=domini` viene letto da `organizzazione-manage` per
-      // pre-selezionare la tab corretta.
+      // Dominio aperto dalla gestione organizzazione: il breadcrumb
+      // riporta alla sezione Domini invece che alla lista globale.
       this.breadcrumbs = [
         { label: 'APP.ORGANIZATION_MANAGE.Title', url: '', type: 'title', iconBs: 'buildings' },
-        { label: 'APP.ORGANIZATION_MANAGE.TabDomini', url: `/organizzazione-manage/${this._orgManageId}?tab=domini`, type: 'link' },
+        { label: 'APP.ORGANIZATION_MANAGE.TabDomini', url: `/organizzazione-manage/${this._orgManageId}/domini`, type: 'link' },
+        { label: `${_title}`, url: '', type: 'title' }
+      ];
+      return;
+    }
+    if (this._fromReferente) {
+      this.breadcrumbs = [
+        { label: 'APP.MIEI_DOMINI.Title', url: ROTTA_MIEI_DOMINI, type: 'link', iconBs: 'diagram-3' },
         { label: `${_title}`, url: '', type: 'title' }
       ];
       return;
@@ -604,8 +754,8 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
   }
 
   _editDominio() {
-    this._initForm({ ...this._dominio });
     this._isEdit = true;
+    this._initForm({ ...this._dominio });
     this._error = false;
   }
 
@@ -623,12 +773,9 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
     this._errorMsg = '';
     if (this._isNew) {
       if (this._useRoute) {
-        // Issue 229 evolutiva multi-org/domini — cancel di una
-        // nuova creazione: rientra al contesto d'origine. Query
-        // param `tab=domini` segnala al component di pre-selezionare
-        // la tab.
+        // Annullata la creazione: si rientra al contesto d'origine.
         if (this._fromOrgManage && this._orgManageId) {
-          this.router.navigate(['organizzazione-manage', this._orgManageId], { queryParams: { tab: 'domini' } });
+          this.router.navigate(['organizzazione-manage', this._orgManageId, 'domini']);
         } else {
           this.router.navigate([this.model]);
         }
@@ -642,11 +789,8 @@ export class DominioDetailsComponent implements OnInit, OnChanges, AfterContentC
 
   onBreadcrumb(event: any) {
     if (this._useRoute) {
-      // Issue 229 evolutiva multi-org/domini — il breadcrumb
-      // verso `/organizzazione-manage/:id?tab=domini` include un
-      // query param: `router.navigate([url])` non lo parserizza
-      // (passa la stringa intera come path segment). Usiamo
-      // `navigateByUrl` che gestisce path + query nativamente.
+      // Un URL con query param va navigato per intero: `router.navigate([url])`
+      // lo tratterebbe come segmento del path.
       const url: string = event?.url || '';
       if (url.includes('?')) {
         this.router.navigateByUrl(url);

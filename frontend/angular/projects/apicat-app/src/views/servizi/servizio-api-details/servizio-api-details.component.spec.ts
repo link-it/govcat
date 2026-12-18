@@ -630,6 +630,17 @@ describe('ServizioApiDetailsComponent', () => {
       expect(resultAderente.configurazione_collaudo).not.toHaveProperty('rate_limiting');
     });
 
+    it('should trim the description and send only spaces as empty', () => {
+      component._hasSpecifica = false;
+      component._apiProprietaCustomGrouped = null;
+      const body: any = {
+        nome: 'Api1', versione: '1', id_servizio: 's1', ruolo: 'erogato_soggetto_dominio',
+        protocollo: 'rest', descrizione: '  Descrizione API  ', url_collaudo: 'http://c', url_produzione: 'http://p', authTypes: []
+      };
+      expect(component._prepareBodySaveApi(body).descrizione).toBe('Descrizione API');
+      expect(component._prepareBodySaveApi({ ...body, descrizione: '   ' }).descrizione).toBeNull();
+    });
+
     it('should not send the invocation URL selection in creation', () => {
       component._hasSpecifica = false;
       component._apiProprietaCustomGrouped = null;
@@ -1796,13 +1807,32 @@ describe('ServizioApiDetailsComponent', () => {
   // =========================================================================
   describe('_initRuoli', () => {
     it('should create _ruoli array with translated labels', () => {
-      component.service = { dominio: { soggetto_referente: { nome: 'SoggettoTest' } } };
+      component.service = { dominio: { soggetto_referente: { nome: 'SoggettoTest', organizzazione: { nome: 'OrganizzazioneTest' } } } };
       component._initRuoli();
-      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.ROLE.ErogatoSoggettoDominio.title', { soggetto: 'SoggettoTest' });
-      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.ROLE.ErogatoSoggettoAderente.title');
+      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.ROLE.ErogatoSoggettoDominio.opzione', { soggetto: 'OrganizzazioneTest' });
+      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.ROLE.ErogatoSoggettoAderente.opzione');
       expect(component._ruoli).toHaveLength(2);
       expect(component._ruoli[0].value).toBe('erogato_soggetto_dominio');
       expect(component._ruoli[1].value).toBe('erogato_soggetto_aderente');
+    });
+  });
+
+  // =========================================================================
+  // _lunghezzaMinimaDescrizione
+  // =========================================================================
+  describe('_lunghezzaMinimaDescrizione', () => {
+    it('should accept an empty description or one of at least 10 characters', () => {
+      const validator = component._lunghezzaMinimaDescrizione(null);
+      expect(validator(new FormControl(null))).toBeNull();
+      expect(validator(new FormControl('   '))).toBeNull();
+      expect(validator(new FormControl('  0123456789  '))).toBeNull();
+      expect(validator(new FormControl('Breve'))).toEqual({ minLengthTrimmed: { requiredLength: 10, actualLength: 5 } });
+    });
+
+    it('should keep accepting a shorter description already saved until it changes', () => {
+      const validator = component._lunghezzaMinimaDescrizione('Breve');
+      expect(validator(new FormControl('Breve'))).toBeNull();
+      expect(validator(new FormControl('Brevi'))).toEqual({ minLengthTrimmed: { requiredLength: 10, actualLength: 5 } });
     });
   });
 
@@ -2476,8 +2506,8 @@ describe('ServizioApiDetailsComponent', () => {
       });
       component.service = { dominio: { nome: 'domA', soggetto_referente: { nome: 's' } } };
       component._profili = [
-        { codice_interno: 'p1', domini: ['domA', 'domB'] },
-        { codice_interno: 'p2', domini: ['domC'] }
+        { codice_interno: 'p1', domini: [{ dominio: 'domA' }, { dominio: 'domB' }] },
+        { codice_interno: 'p2', domini: [{ dominio: 'domC' }] }
       ];
       component._isNew = false;
       mockApiService.saveElement.mockReturnValue(of([]));
@@ -2764,9 +2794,31 @@ describe('ServizioApiDetailsComponent', () => {
         ]
       } as any;
       component.service = { dominio: { soggetto_referente: { nome: 'SoggettoA' } } };
+      (component.servizioApi as any).soggetto = { nome: 'SoggettoA' };
       component._pdnd = [{ nome_soggetto: 'SoggettoA', collaudo: {}, produzione: {} }];
 
       expect(component._canShowPDNDActionsMapper()).toBe(true);
+    });
+
+    it('should look for the producer with the subject of the API, without falling back to the domain default', () => {
+      component._profili = [{ codice_interno: 'pdndProf', auth_type: ['pdnd'], pdnd_type: 'erogazione_pdnd' }];
+      component.servizioApi = {
+        gruppi_auth_type: [{ profilo: 'pdndProf', resources: ['/r'], note: '' }],
+        proprieta_custom: [
+          {
+            gruppo: 'PDNDProduzione_identificativo',
+            proprieta: [{ nome: 'identificativo_eservice_pdnd', valore: 'val' }]
+          }
+        ],
+        soggetto: { nome: 'SoggettoB' }
+      } as any;
+      component.service = { dominio: { soggetto_referente: { nome: 'SoggettoA' } } };
+      component._pdnd = [{ nome_soggetto: 'SoggettoA', collaudo: { id_producer: 'pa' }, produzione: {} }];
+      expect(component._canShowPDNDActionsMapper()).toBe(false);
+
+      component._pdnd = [...component._pdnd, { nome_soggetto: 'SoggettoB', collaudo: { id_producer: 'pb' }, produzione: {} }];
+      expect(component._canShowPDNDActionsMapper()).toBe(true);
+      expect(component._pdndDelSoggettoApi().collaudo.id_producer).toBe('pb');
     });
 
     it('should return false when soggetto not in _pdnd', () => {
@@ -2861,6 +2913,7 @@ describe('ServizioApiDetailsComponent', () => {
       component.sid = '42';
       component.id = '10';
       component.service = { dominio: { soggetto_referente: { nome: 'SoggA' } } };
+      component.servizioApi = { soggetto: { nome: 'SoggA' } } as any;
       component._pdnd = [
         { nome_soggetto: 'SoggA', collaudo: { id_producer: 'c1' }, produzione: { id_producer: 'p1' } }
       ];
@@ -2879,6 +2932,7 @@ describe('ServizioApiDetailsComponent', () => {
       component.sid = '42';
       component.id = '10';
       component.service = { dominio: { soggetto_referente: { nome: 'SoggA' } } };
+      component.servizioApi = { soggetto: { nome: 'SoggA' } } as any;
       component._pdnd = [
         { nome_soggetto: 'SoggA', collaudo: { id_producer: 'c1' }, produzione: { id_producer: 'p1' } }
       ];
@@ -2928,6 +2982,7 @@ describe('ServizioApiDetailsComponent', () => {
       component.sid = '42';
       component.id = '10';
       component.service = { dominio: { soggetto_referente: { nome: 'SoggA' } } };
+      component.servizioApi = { soggetto: { nome: 'SoggA' } } as any;
       component._pdnd = [
         { nome_soggetto: 'SoggA', collaudo: { id_producer: 'c1' }, produzione: { id_producer: 'p1' } }
       ];
@@ -2946,6 +3001,7 @@ describe('ServizioApiDetailsComponent', () => {
       component.sid = '42';
       component.id = '10';
       component.service = { dominio: { soggetto_referente: { nome: 'SoggA' } } };
+      component.servizioApi = { soggetto: { nome: 'SoggA' } } as any;
       component._pdnd = [
         { nome_soggetto: 'SoggA', collaudo: { id_producer: 'c1' }, produzione: { id_producer: 'p1' } }
       ];
@@ -3429,7 +3485,7 @@ describe('ServizioApiDetailsComponent', () => {
         ])
       });
       component._profili = [{ codice_interno: 'PDND', auth_type: 'pdnd', pdnd_type: 'erogazione_pdnd' }];
-      const removeSpy = vi.spyOn(component as any, '_removeCustomControls').mockImplementation(() => {});
+      vi.spyOn(component as any, '_removeCustomControls').mockImplementation(() => {});
       vi.spyOn(component as any, '_updateAuthTypesSelected').mockImplementation(() => {});
       vi.spyOn(component, '_initProprietaCustom' as any).mockImplementation(() => {});
 
@@ -4463,6 +4519,192 @@ const routeWithBc = {
       component._formGroup = new FormGroup({ ruolo: new FormControl('erogato_soggetto_dominio') });
       (component as any)._initWizardRuolo();
       expect(spy).toHaveBeenCalledWith(null, true);
+    });
+  });
+  describe('soggetto dell\'API (Issue 479)', () => {
+    const A = { id_soggetto: 'a', nome: 'A' };
+    const B = { id_soggetto: 'b', nome: 'B' };
+    const C = { id_soggetto: 'c', nome: 'C' };
+
+    const formConProfili = (profili: string[], ruolo: string = 'erogato_soggetto_dominio') => new FormGroup({
+      ruolo: new FormControl(ruolo),
+      id_soggetto: new FormControl(null),
+      authTypes: new FormArray(profili.map((p: string) => new FormGroup({ profilo: new FormControl(p) })))
+    } as any);
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      component.sid = '1';
+      component.service = { id_servizio: '1', stato: 'bozza', dominio: { nome: 'dom', soggetto_referente: { nome: 'A' } } } as any;
+      (component as any)._initSoggettiApi();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const ultimaRichiesta = () => {
+      const call = mockApiService.getList.mock.calls[mockApiService.getList.mock.calls.length - 1];
+      return { url: call[0], profili: call[1].params.getAll('profilo') };
+    };
+
+    it('should filter the profiles with the subjects of the domain', () => {
+      component._soggettiDominio = [A, B];
+      expect(component._profiloUtilizzabile({ codice_interno: 'P' }, 'rest', 'dom')).toBe(true);
+      expect(component._profiloUtilizzabile({ soggetti: ['C', 'B'] }, 'rest', 'dom')).toBe(true);
+      expect(component._profiloUtilizzabile({ soggetti: ['X'] }, 'rest', 'dom')).toBe(false);
+    });
+
+    it('should filter the profiles with the domains', () => {
+      component._soggettiDominio = [A, B];
+      expect(component._profiloUtilizzabile({ domini: [{ dominio: 'altro' }, { dominio: 'dom', intermediato: true }] }, 'rest', 'dom')).toBe(true);
+      expect(component._profiloUtilizzabile({ domini: [{ dominio: 'altro' }] }, 'rest', 'dom')).toBe(false);
+      expect(component._profiloUtilizzabile({ domini: [] }, 'rest', 'dom')).toBe(true);
+    });
+
+    it('should use the referent of the domain until the subjects are loaded', () => {
+      component._soggettiDominio = [];
+      expect(component._profiloUtilizzabile({ soggetti: ['A'] }, 'rest', 'dom')).toBe(true);
+      expect(component._profiloUtilizzabile({ soggetti: ['B'] }, 'rest', 'dom')).toBe(false);
+    });
+
+    it('should load the subjects of the domain once per service', () => {
+      mockApiService.getList.mockReturnValue(of({ content: [A, B] }));
+      (component as any)._caricaSoggettiDominio();
+      (component as any)._caricaSoggettiDominio();
+      expect(mockApiService.getList).toHaveBeenCalledTimes(1);
+      expect(ultimaRichiesta()).toEqual({ url: 'servizi/1/soggetti-api', profili: null });
+      expect(component._soggettiDominio).toEqual([A, B]);
+    });
+
+    it('should not ask for the admitted subjects with a single subject in the domain', () => {
+      component._isEdit = true;
+      component._soggettiDominio = [A];
+      component._formGroup = formConProfili(['P1']);
+      (component as any)._aggiornaSoggettiApi();
+      vi.advanceTimersByTime(300);
+      expect(mockApiService.getList).not.toHaveBeenCalled();
+    });
+
+    it('should take the first admitted subject on creation and show it in the role label', () => {
+      mockApiService.getList.mockReturnValue(of({ content: [C, B] }));
+      component._isNew = true;
+      component._isEdit = true;
+      component._soggettiDominio = [A, B, C];
+      component._formGroup = formConProfili(['P1', 'P2', 'P1']);
+      (component as any)._aggiornaSoggettiApi();
+      vi.advanceTimersByTime(300);
+      expect(ultimaRichiesta().profili).toEqual(['P1', 'P2']);
+      expect(component._formGroup.get('id_soggetto')?.value).toBe('c');
+      expect(component._soggettoApi()?.nome).toBe('C');
+    });
+
+    it('should keep the current subject in edit when still admitted', () => {
+      mockApiService.getList.mockReturnValue(of({ content: [C, B] }));
+      component._isNew = false;
+      component._isEdit = true;
+      component.servizioApi = { soggetto: B } as any;
+      component._soggettiDominio = [A, B, C];
+      component._formGroup = formConProfili(['P1']);
+      (component as any)._aggiornaSoggettiApi();
+      vi.advanceTimersByTime(300);
+      expect(component._formGroup.get('id_soggetto')?.value).toBe('b');
+    });
+
+    it('should keep the choice of the gestore while admitted', () => {
+      mockApiService.getList.mockReturnValue(of({ content: [C, B] }));
+      component._isNew = true;
+      component._isEdit = true;
+      component._soggettiDominio = [A, B, C];
+      component._formGroup = formConProfili(['P1']);
+      (component as any)._aggiornaSoggettiApi();
+      vi.advanceTimersByTime(300);
+      component._formGroup.get('id_soggetto')?.setValue('b');
+      component._onChangeSoggettoApi();
+
+      mockApiService.getList.mockReturnValue(of({ content: [A, B] }));
+      (component._formGroup.get('authTypes') as FormArray).at(0).get('profilo')?.setValue('P2');
+      (component as any)._aggiornaSoggettiApi();
+      vi.advanceTimersByTime(300);
+      expect(component._formGroup.get('id_soggetto')?.value).toBe('b');
+    });
+
+    it('should signal profiles that exclude every subject of the domain', () => {
+      mockApiService.getList.mockReturnValue(of({ content: [] }));
+      component._isNew = true;
+      component._isEdit = true;
+      component._soggettiDominio = [A, B];
+      component._formGroup = formConProfili(['P1']);
+      (component as any)._aggiornaSoggettiApi();
+      vi.advanceTimersByTime(300);
+      expect(component._profiliSenzaSoggetto).toBe(true);
+      expect(component._soggettoApi()?.nome).toBe('A');
+    });
+
+    it('should signal profiles with different invocation URLs in the domain', () => {
+      component._isEdit = true;
+      component.service = { ...component.service, fruizione: false } as any;
+      component._profili = [
+        { codice_interno: 'P1', etichetta: 'Profilo 1', domini: [{ dominio: 'dom', url_prefix_collaudo: 'https://x' }] },
+        { codice_interno: 'P2', etichetta: 'Profilo 2', domini: [{ dominio: 'dom' }] }
+      ];
+      component._formGroup = formConProfili(['P1']);
+      expect(component._profiliUrlDiscordanti).toBeNull();
+      component._formGroup = formConProfili(['P1', 'P2']);
+      const esito = component._profiliUrlDiscordanti;
+      expect(esito).toEqual({ profilo: 'P1', profiloDiscordante: 'P2' });
+      component._messaggioProfiliUrlDiscordanti(esito!);
+      expect(mockTranslate.instant).toHaveBeenCalledWith('APP.MESSAGE.ERROR.VAL.400.PROFILO.URL.INVOCAZIONE',
+        { profilo: 'Profilo 1', profiloDiscordante: 'Profilo 2', dominio: 'dom' });
+      component._isEdit = false;
+      expect(component._profiliUrlDiscordanti).toBeNull();
+    });
+
+    it('should name the organization of the subject of the API in the role label', () => {
+      component._isEdit = false;
+      component.service = { dominio: { soggetto_referente: { nome: 'A', organizzazione: { nome: 'Ente' } } } } as any;
+      component.servizioApi = { soggetto: { ...B, organizzazione: { nome: 'Ente B' } } } as any;
+      expect(component._organizzazioneApiNome()).toBe('Ente B');
+      component.servizioApi = { soggetto: B } as any;
+      expect(component._organizzazioneApiNome()).toBe('Ente');
+      component.service = { dominio: { soggetto_referente: { nome: 'A' } } } as any;
+      expect(component._organizzazioneApiNome()).toBe('B');
+    });
+
+    it('should show the subject of the API outside edit, otherwise the domain default', () => {
+      component._isEdit = false;
+      component.servizioApi = { soggetto: B } as any;
+      expect(component._soggettoApi()?.nome).toBe('B');
+      component.servizioApi = {} as any;
+      expect(component._soggettoApi()?.nome).toBe('A');
+    });
+
+    it('should offer the choice only to the gestore with more subjects in the domain', () => {
+      component._isEdit = true;
+      component._soggettiDominio = [A, B];
+      mockAuthenticationService.isGestore.mockReturnValue(false);
+      expect(component._mostraSceltaSoggetto).toBe(false);
+      mockAuthenticationService.isGestore.mockReturnValue(true);
+      expect(component._mostraSceltaSoggetto).toBe(true);
+      component._soggettiDominio = [A];
+      expect(component._mostraSceltaSoggetto).toBe(false);
+      mockAuthenticationService.isGestore.mockReturnValue(false);
+    });
+
+    it('should send the subject only for the gestore', () => {
+      component._isEdit = true;
+      component._soggettiDominio = [A, B];
+      component._formGroup = formConProfili([], 'erogato_soggetto_aderente');
+      const body = { nome: 'api', versione: 1, ruolo: 'erogato_soggetto_aderente', id_servizio: '1', protocollo: 'rest', id_soggetto: 'b' };
+
+      mockAuthenticationService.isGestore.mockReturnValue(false);
+      expect(component._prepareBodySaveApi({ ...body }).id_soggetto).toBeUndefined();
+      expect((component._prepareBodyUpdateApi({ ...body }) as any).identificativo.id_soggetto).toBeUndefined();
+
+      mockAuthenticationService.isGestore.mockReturnValue(true);
+      expect(component._prepareBodySaveApi({ ...body }).id_soggetto).toBe('b');
+      expect((component._prepareBodyUpdateApi({ ...body }) as any).identificativo.id_soggetto).toBe('b');
+      mockAuthenticationService.isGestore.mockReturnValue(false);
     });
   });
 });

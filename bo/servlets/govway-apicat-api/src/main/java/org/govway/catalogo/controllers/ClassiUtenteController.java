@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
 import org.govway.catalogo.ApiV1Controller;
 import org.govway.catalogo.assembler.ClasseUtenteDettaglioAssembler;
 import org.govway.catalogo.assembler.ClasseUtenteItemAssembler;
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.ClasseUtenteAuthorization;
 import org.govway.catalogo.core.dao.specifications.ClasseUtenteSpecification;
 import org.govway.catalogo.core.orm.entity.ClasseUtenteEntity;
@@ -76,6 +77,9 @@ public class ClassiUtenteController implements ClassiUtenteApi {
 	@Autowired
 	private ClasseUtenteAuthorization authorization;   
 
+	@Autowired
+	private AuditContesto auditContesto;
+
 	private Logger logger = LoggerFactory.getLogger(ClassiUtenteController.class);
 
 	@Override
@@ -89,6 +93,7 @@ public class ClassiUtenteController implements ClassiUtenteApi {
 			return this.service.runTransaction( () -> {
 
 				ClasseUtenteEntity entity = this.dettaglioAssembler.toEntity(classeUtenteCreate);
+				this.auditContesto.registraRisorsa(entity.getIdClasseUtente(), entity.getNome());
 
 				if(this.service.exists(entity)) {
 					throw new ConflictException(ErrorCode.CLS_409, java.util.Map.of("nome", classeUtenteCreate.getNome()));
@@ -121,6 +126,7 @@ public class ClassiUtenteController implements ClassiUtenteApi {
 			this.logger.info("Invocazione in corso ...");     
 			ClasseUtenteEntity entity = this.service.findByIdClasseUtente(idClasseUtente)
 					.orElseThrow(() -> new NotFoundException(ErrorCode.CLS_404, java.util.Map.of("idClasseUtente", idClasseUtente.toString())));
+			this.auditContesto.registraRisorsa(entity.getIdClasseUtente(), entity.getNome());
 
 			this.authorization.authorizeDelete(entity);
 			this.logger.debug("Autorizzazione completata con successo");     
@@ -218,6 +224,7 @@ public class ClassiUtenteController implements ClassiUtenteApi {
 				this.logger.info("Invocazione in corso ...");     
 				ClasseUtenteEntity entity = this.service.findByIdClasseUtente(idClasseUtente)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.CLS_404, java.util.Map.of("idClasseUtente", idClasseUtente.toString())));
+				this.auditContesto.registraRisorsa(entity.getIdClasseUtente(), entity.getNome());
 
 				this.authorization.authorizeUpdate(classeUtenteUpdate,entity);
 				this.logger.debug("Autorizzazione completata con successo");     

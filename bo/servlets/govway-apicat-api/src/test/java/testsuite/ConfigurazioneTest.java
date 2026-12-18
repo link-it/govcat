@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.govway.catalogo.OpenAPI2SpringBoot;
@@ -24,6 +25,7 @@ import org.govway.catalogo.controllers.OrganizzazioniController;
 import org.govway.catalogo.controllers.ServiziController;
 import org.govway.catalogo.controllers.SoggettiController;
 import org.govway.catalogo.controllers.UtentiController;
+import org.govway.catalogo.core.business.utils.UrlInvocazioneProfiloDominio;
 import org.govway.catalogo.core.services.ClasseUtenteService;
 import org.govway.catalogo.core.services.UtenteService;
 import org.govway.catalogo.exception.BadRequestException;
@@ -31,6 +33,8 @@ import org.govway.catalogo.exception.NotAuthorizedException;
 import org.govway.catalogo.servlets.model.Adesione;
 import org.govway.catalogo.servlets.model.Configurazione;
 import org.govway.catalogo.servlets.model.ConfigurazioneNoteVetrina;
+import org.govway.catalogo.servlets.model.ConfigurazioneProfilo;
+import org.govway.catalogo.servlets.model.ConfigurazioneProfiloDominio;
 import org.govway.catalogo.servlets.model.ConfigurazioneRuolo;
 import org.govway.catalogo.servlets.model.ConfigurazioneServizio;
 import org.govway.catalogo.servlets.model.Dominio;
@@ -61,7 +65,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 
 @ExtendWith(SpringExtension.class)  // JUnit 5 extension
 @SpringBootTest(classes = OpenAPI2SpringBoot.class)
@@ -143,10 +146,7 @@ public class ConfigurazioneTest {
 
     /** Lo stesso mapper con cui OpenAPI2SpringBoot legge il configurazione.json. */
     private static ObjectMapper configurazioneMapper() {
-        ObjectMapper om = new ObjectMapper();
-        om.setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
-        om.registerModule(OpenAPI2SpringBoot.stepWizardStatiAliasModule());
-        return om;
+        return OpenAPI2SpringBoot.configurazioneObjectMapper();
     }
 
     @Test
@@ -194,5 +194,54 @@ public class ConfigurazioneTest {
         assertThrows(JsonMappingException.class, () -> om.readValue(
                 "{\"note_vetrina\":{\"abilitato\":true,\"ruoli_abilitati\":[\"referente_tecnico\"]}}",
                 ConfigurazioneServizio.class));
+    }
+
+    @Test
+    void testDominiProfiloStringheEOggetti() throws Exception {
+        // retrocompatibilita': il solo nome del dominio vale come oggetto con il solo campo dominio
+        ConfigurazioneProfilo profilo = configurazioneMapper().readValue(
+                "{\"codice_interno\":\"P\",\"domini\":[\"Interno\",{\"dominio\":\"Regione\",\"intermediato\":true,"
+                + "\"url_invocazione\":\"#prefix#/#nome#\",\"url_prefix_collaudo\":\"https://coll\",\"url_prefix_produzione\":\"https://prod\"}]}",
+                ConfigurazioneProfilo.class);
+
+        assertEquals(2, profilo.getDomini().size());
+        assertEquals("Interno", profilo.getDomini().get(0).getDominio());
+        assertNull(profilo.getDomini().get(0).isIntermediato());
+        assertNull(profilo.getDomini().get(0).getUrlPrefixCollaudo());
+
+        ConfigurazioneProfiloDominio regione = profilo.getDomini().get(1);
+        assertEquals("Regione", regione.getDominio());
+        assertTrue(regione.isIntermediato());
+        assertEquals("#prefix#/#nome#", regione.getUrlInvocazione());
+        assertEquals("https://coll", regione.getUrlPrefixCollaudo());
+        assertEquals("https://prod", regione.getUrlPrefixProduzione());
+    }
+
+    @Test
+    void testUrlInvocazioneProfiliTuttiIProfiliNellOrdine() {
+        ConfigurazioneProfilo conDomini = new ConfigurazioneProfilo().codiceInterno("B")
+                .addDominiItem(new ConfigurazioneProfiloDominio().dominio("Regione").urlPrefixCollaudo("https://coll"))
+                // ripetuta identica (anche nel vecchio formato a soli nomi): tollerata
+                .addDominiItem(new ConfigurazioneProfiloDominio().dominio("Regione").urlPrefixCollaudo("https://coll"))
+                .addDominiItem(new ConfigurazioneProfiloDominio().dominio("Regione").intermediato(true).urlPrefixCollaudo("https://frui"));
+        ConfigurazioneProfilo senzaDomini = new ConfigurazioneProfilo().codiceInterno("A");
+
+        Map<String, List<UrlInvocazioneProfiloDominio>> voci = OpenAPI2SpringBoot.toUrlInvocazioneProfili(List.of(conDomini, senzaDomini));
+
+        assertEquals(List.of("B", "A"), List.copyOf(voci.keySet()));
+        assertEquals(2, voci.get("B").size());
+        assertTrue(voci.get("A").isEmpty());
+    }
+
+    @Test
+    void testUrlInvocazioneProfiliVociAmbigueBloccanoLAvvio() {
+        ConfigurazioneProfilo ambiguo = new ConfigurazioneProfilo().codiceInterno("P")
+                .addDominiItem(new ConfigurazioneProfiloDominio().dominio("Regione").urlPrefixCollaudo("https://uno"))
+                .addDominiItem(new ConfigurazioneProfiloDominio().dominio("Regione").urlPrefixCollaudo("https://due"));
+        assertThrows(IllegalStateException.class, () -> OpenAPI2SpringBoot.toUrlInvocazioneProfili(List.of(ambiguo)));
+
+        ConfigurazioneProfilo senzaNome = new ConfigurazioneProfilo().codiceInterno("P")
+                .addDominiItem(new ConfigurazioneProfiloDominio().urlPrefixCollaudo("https://uno"));
+        assertThrows(IllegalStateException.class, () -> OpenAPI2SpringBoot.toUrlInvocazioneProfili(List.of(senzaNome)));
     }
 }

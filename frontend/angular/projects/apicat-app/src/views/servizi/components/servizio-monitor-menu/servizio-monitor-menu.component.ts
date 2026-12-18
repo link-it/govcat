@@ -28,6 +28,7 @@ import { Grant } from '@app/model/grant';
 
 import { MonitorDropdwnComponent } from '../monitor-dropdown/monitor-dropdown.component';
 import { QUERY_PARAM_AMBIENTE } from '../../ambiente-servizio';
+import { gestioneServizioVisibile } from '../../gestione-servizio';
 
 /** Menu del servizio (comunicazioni, monitoraggio, gestione e vetrina) per le pagine collegate al servizio, come in vetrina. */
 @Component({
@@ -81,10 +82,7 @@ export class ServizioMonitorMenuComponent {
 
     readonly gestione = computed<boolean>(() => {
         const _ruoli = this.ruoli();
-        if (!_ruoli) { return false; }
-        return this.servizio()?.package
-            ? this.authenticationService.isGestore(_ruoli)
-            : this.authenticationService.canManagement('servizio', 'servizio', this.servizio()?.stato, _ruoli);
+        return !!_ruoli && gestioneServizioVisibile(this.authenticationService, this.servizio(), _ruoli);
     });
 
     /** Con i permessi caricati c'è almeno la voce della vetrina. */

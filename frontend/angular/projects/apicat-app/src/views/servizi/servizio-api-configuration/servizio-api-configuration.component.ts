@@ -71,16 +71,6 @@ interface ApiForm {
 export const EROGATO_SOGGETTO_DOMINIO: string = 'erogato_soggetto_dominio';
 export const EROGATO_SOGGETTO_ADERENTE: string = 'erogato_soggetto_aderente';
 
-type Campo = {
-  nome_gruppo: string;
-  nome: string;
-  [key: string]: any;
-};
-
-type Raggruppamento = {
-  [gruppo: string]: { nome: string; valore: any }[];
-};
-
 @Component({
   selector: 'app-servizio-api-configuration',
   templateUrl: 'servizio-api-configuration.component.html',
@@ -731,8 +721,7 @@ export class ServizioApiConfigurationComponent implements OnInit, OnDestroy, Aft
     if (this.servizioApi?.proprieta_custom?.length) {
       _index = this.servizioApi.proprieta_custom?.findIndex((item: any) => item.gruppo === _environment);
       if (_index !== -1) {
-        const _property = this.servizioApi.proprieta_custom[_index].proprieta.find((item: any) => item.nome === 'identificativo_eservice_pdnd');
-        // _eservice = _property.valore;
+        // _eservice = this.servizioApi.proprieta_custom[_index].proprieta.find((item: any) => item.nome === 'identificativo_eservice_pdnd')?.valore;
       }
     }
     return _eservice;
@@ -1105,6 +1094,7 @@ export class ServizioApiConfigurationComponent implements OnInit, OnDestroy, Aft
 
   _canEditMapper = (): boolean => {
     if (this.authenticationService.isGestore(this._grant?.ruoli)) { return true; }
+    if (this.authenticationService.isSolaLettura()) { return false; }
     const mandatoryClasses: string[] = this.authenticationService._getClassesMandatory('servizio', 'api', this.service?.stato || '');
     return !mandatoryClasses.some((item: string) => item === this.environmentId);
   }

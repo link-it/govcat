@@ -244,7 +244,8 @@
                       <li class="purpose-card" [class.is-waiting]="!!purpose.waitingForApproval">
                         <div class="purpose-main">
                           <span class="purpose-title">{{ purpose.title || purpose.id }}</span>
-                          <span class="purpose-state" [attr.data-state]="purpose.state">{{ _statoLabel('PURPOSE_STATE', purpose.state) | translate }}</span>
+                          @let notaRifiuto = _notaRifiuto(purpose);
+                          <span class="purpose-state" [attr.data-state]="purpose.state" [tooltip]="notaRifiuto" container="body" [isDisabled]="!notaRifiuto">{{ _statoLabel('PURPOSE_STATE', purpose.state) | translate }}</span>
                           @if (purpose.state === 'SUSPENDED') {
                             @let sospesaDa = _sospensioni(purpose, false);
                             @if (sospesaDa.length) {

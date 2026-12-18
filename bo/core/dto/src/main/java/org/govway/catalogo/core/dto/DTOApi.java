@@ -50,6 +50,10 @@ public class DTOApi {
     private boolean finalitaConfigurata;
     private String finalita;
 
+    // Soggetti GovWay dell'API (Issue 479): le API di un'adesione possono avere soggetti diversi
+    private DTOSoggetto soggettoErogatore;
+    private DTOSoggetto soggettoFruitore;
+
     public DTOApi(String nomeApi, Integer versioneApi, RUOLO ruolo, PROTOCOLLO protocollo, Map<String, String> estensioni,List<DTOAdesioneAPI> adesioneApi) {
         this.nomeApi = nomeApi;
         this.versioneApi = versioneApi;
@@ -108,6 +112,21 @@ public class DTOApi {
     public void setFinalita(boolean configurata, String finalita) {
         this.finalitaConfigurata = configurata;
         this.finalita = finalita;
+    }
+
+    /** Soggetto erogatore GovWay dell'API, null se non indicato: vale quello dell'adesione. */
+    public DTOSoggetto getSoggettoErogatore() {
+        return soggettoErogatore;
+    }
+
+    /** Soggetto fruitore GovWay dell'API (solo fruizioni), null se non indicato: vale quello dell'adesione. */
+    public DTOSoggetto getSoggettoFruitore() {
+        return soggettoFruitore;
+    }
+
+    public void setSoggetti(DTOSoggetto soggettoErogatore, DTOSoggetto soggettoFruitore) {
+        this.soggettoErogatore = soggettoErogatore;
+        this.soggettoFruitore = soggettoFruitore;
     }
 
 }

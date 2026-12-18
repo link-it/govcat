@@ -111,6 +111,9 @@ public enum ErrorCode {
     /** Rimozione di un periodo di rate limiting su cui ci sono quote di adesioni non archiviate */
     API_400_RATE_LIMITING_FRUITORI("Periodo di rate limiting con quote assegnate ai fruitori"),
 
+    /** Soggetto dell'API non tra i soggetti del dominio ammessi dai profili dell'API (Issue 479) */
+    API_400_SOGGETTO("Soggetto non ammesso per l'API"),
+
     /** Allegato servizio duplicato */
     SRV_400_DUPLICATE("Allegato servizio duplicato"),
 
@@ -213,6 +216,9 @@ public enum ErrorCode {
     /** Adesione disabilitata non attivabile sul dominio: servizi del dominio con adesione abilitata */
     DOM_400_ADESIONE_DISABILITATA("Adesione disabilitata non attivabile sul dominio"),
 
+    /** Soggetto tolto dal dominio ma ancora associato ad API dei servizi del dominio (Issue 479) */
+    DOM_400_SOGGETTO_IN_USO("Soggetto del dominio associato ad API"),
+
     // ==================== SOGGETTI ====================
 
     /** Soggetto non trovato */
@@ -247,6 +253,9 @@ public enum ErrorCode {
 
     /** Soggetto già esistente in altra organizzazione */
     SOG_409_IN_ORG("Soggetto già esistente in altra organizzazione"),
+
+    /** Soggetto associato a domini con soggetti di un'altra organizzazione (Issue 479) */
+    SOG_400_DOMINIO_ORGANIZZAZIONE("Soggetto associato a domini di un'altra organizzazione"),
 
     // ==================== UTENTI ====================
 
@@ -496,6 +505,9 @@ public enum ErrorCode {
 
     // ==================== NOTIFICHE ====================
 
+    /** Operazione non trovata nel registro di audit o non visibile all'utente (Issue 411) */
+    AUD_404("Operazione non trovata nel registro di audit"),
+
     /** Notifica non trovata */
     NTF_404("Notifica non trovata"),
 
@@ -537,7 +549,7 @@ public enum ErrorCode {
     /** API indicata nel monitoraggio senza configurazione nell'ambiente richiesto */
     MON_400_API_AMBIENTE("API non configurata nell'ambiente monitorato"),
 
-    /** Soggetto indicato nel monitoraggio diverso dal soggetto referente del dominio del servizio */
+    /** Soggetto indicato nel monitoraggio diverso dai soggetti delle API del servizio (Issue 479) */
     MON_400_SOGGETTO("Soggetto non coerente con il servizio monitorato"),
 
     /** Monitoraggio del servizio non consentito con i ruoli dell'utente sul servizio */
@@ -601,14 +613,26 @@ public enum ErrorCode {
     /** Operazione di scrittura verso la PDND riservata agli utenti con ruolo PDND amministratore */
     AUT_403_RUOLO_PDND("Operazione riservata agli utenti con ruolo PDND amministratore"),
 
+    /** Catalogo in modalità sola lettura (generale.sola_lettura): le scritture sono riservate al gestore (Issue 477) */
+    AUT_403_SOLA_LETTURA("Catalogo in modalità sola lettura: operazione consentita al solo gestore"),
+
     /** Un amministratore organizzazione può operare solo sui domini il cui soggetto referente appartiene alla propria organizzazione di sessione; lo stesso vale per amministratore e operatore API che creano un servizio o ne cambiano il dominio */
     AUT_403_AMM_ORG_DOMINIO_FUORI_ORG("Dominio non appartenente all'organizzazione di sessione dell'amministratore"),
+
+    /** Il referente di un dominio, se non ne amministra l'organizzazione, può rimuovere solo i referenti tecnici del dominio (Issue 488) */
+    AUT_403_REFERENTE_DOMINIO_RIMOZIONE("Il referente del dominio può rimuovere solo i referenti tecnici"),
 
     /** Un amministratore organizzazione può approvare la richiesta cambio organizzazione solo quando è amministratore dell'organizzazione target */
     AUT_403_AMM_ORG_NOT_TARGET("L'amministratore non è target della richiesta di cambio organizzazione"),
 
     /** Gruppo di proprietà custom riservato al gestore */
     AUT_403_GRUPPO_RISERVATO_GESTORE("Gruppo di proprietà custom modificabile solo dal gestore"),
+
+    /** Soggetto dell'API diverso da quello calcolato, scelto da un utente diverso dal gestore (Issue 479) */
+    AUT_403_SOGGETTO_API("Soggetto dell'API selezionabile solo dal gestore"),
+
+    /** Soggetto aderente di una fruizione diverso dal default del dominio, scelto da un utente diverso dal gestore (Issue 479) */
+    AUT_403_SOGGETTO_ADESIONE("Soggetto aderente della fruizione selezionabile solo dal gestore"),
 
     /** Gruppo di proprietà custom non modificabile: nessun ruolo dell'utente è tra i ruoli abilitati del gruppo */
     AUT_403_GRUPPO_RUOLI_ABILITATI("Gruppo di proprietà custom non modificabile con i ruoli dell'utente"),
@@ -645,8 +669,11 @@ public enum ErrorCode {
     /** Profilo non ammesso nel dominio del servizio */
     VAL_400_PROFILO_DOMINIO("Profilo non ammesso nel dominio"),
 
-    /** Profilo non ammesso per il soggetto referente del dominio */
-    VAL_400_PROFILO_SOGGETTO("Profilo non ammesso per il soggetto referente del dominio"),
+    /** Nessun soggetto del dominio ammesso dai profili dell'API (Issue 479) */
+    VAL_400_PROFILO_SOGGETTO("Profili non ammessi per i soggetti del dominio"),
+
+    /** Profili dell'API con URL di invocazione predefinite diverse nel dominio del servizio */
+    VAL_400_PROFILO_URL_INVOCAZIONE("Profili con URL di invocazione diverse nel dominio"),
 
     /** Profilo non compatibile con il tipo di API (REST/SOAP) */
     VAL_400_PROFILO_COMPATIBILITA("Profilo non compatibile con il tipo di API"),

@@ -421,14 +421,6 @@
   }
   .api-allegati-hd > .bi { color: var(--ink-3, #506a80); }
 
-  .referent-role-tag {
-    align-self: center; flex-shrink: 0;
-    display: inline-flex; align-items: center;
-    padding: 3px 10px; border-radius: 999px;
-    font-size: 11.5px; font-weight: 500;
-    background: var(--surface-3); color: var(--ink-2);
-    border: 1px solid var(--line); white-space: nowrap;
-  }
 }
 
 @keyframes lnk-pulse {

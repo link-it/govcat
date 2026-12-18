@@ -29,6 +29,7 @@ import org.govway.catalogo.ApiV1Controller;
 import org.govway.catalogo.ImageUtils;
 import org.govway.catalogo.assembler.GruppoDettaglioAssembler;
 import org.govway.catalogo.assembler.GruppoItemAssembler;
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.GruppoAuthorization;
 import org.govway.catalogo.core.dao.specifications.GruppoSpecification;
 import org.govway.catalogo.core.orm.entity.GruppoEntity;
@@ -81,6 +82,9 @@ public class GruppiController implements GruppiApi {
     @Autowired
 	private Configurazione configurazione;
 
+	@Autowired
+	private AuditContesto auditContesto;
+
 	private Logger logger = LoggerFactory.getLogger(GruppiController.class);
 
 	@Override
@@ -101,6 +105,7 @@ public class GruppiController implements GruppiApi {
 			return this.service.runTransaction( () -> {
 
 				GruppoEntity entity = this.dettaglioAssembler.toEntity(gruppoCreate);
+				this.auditContesto.registraRisorsa(entity.getIdGruppo(), entity.getNome());
 
 				if(this.service.existsByNome(entity)) {
 					throw new ConflictException(ErrorCode.GRP_409, Map.of("nome", gruppoCreate.getNome()));
@@ -136,6 +141,7 @@ public class GruppiController implements GruppiApi {
 				this.logger.info("Invocazione in corso ...");     
 				GruppoEntity gruppo = this.service.find(idGruppo)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.GRP_404, Map.of("idGruppo", idGruppo.toString())));
+				this.auditContesto.registraRisorsa(gruppo.getIdGruppo(), gruppo.getNome());
 	
 				this.authorization.authorizeDelete(gruppo);
 				this.logger.debug("Autorizzazione completata con successo");     
@@ -248,6 +254,7 @@ public class GruppiController implements GruppiApi {
 				this.logger.info("Invocazione in corso ...");
 				GruppoEntity entity = this.service.find(idGruppo)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.GRP_404, Map.of("idGruppo", idGruppo.toString())));
+				this.auditContesto.registraRisorsa(entity.getIdGruppo(), entity.getNome());
 
 				this.authorization.authorizeUpdate(gruppoUpdate, entity);
 

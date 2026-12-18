@@ -41,7 +41,7 @@ describe('TaxonomyDetailsComponent', () => {
     component = new TaxonomyDetailsComponent(
       mockRoute, mockRouter, mockTranslate, mockModalService,
       mockConfigService, mockTools, mockEventsManager,
-      mockApiService, mockUtils, mockNavigationService
+      mockApiService, mockUtils, mockNavigationService, { isSolaLettura: () => false } as any
     );
   });
 
@@ -212,7 +212,7 @@ describe('TaxonomyDetailsComponent', () => {
     const comp = new TaxonomyDetailsComponent(
       mockRouteNew, mockRouter, mockTranslate, mockModalService,
       mockConfigService, mockTools, mockEventsManager,
-      mockApiService, mockUtils, mockNavigationService
+      mockApiService, mockUtils, mockNavigationService, { isSolaLettura: () => false } as any
     );
     comp.ngOnInit();
     expect(comp._isNew).toBe(true);

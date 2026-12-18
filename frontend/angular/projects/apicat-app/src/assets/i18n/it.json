@@ -20,11 +20,12 @@
 		},
 		"ORGANIZATION_MANAGE": {
 			"Title": "Gestione organizzazione",
-			"HelpText": "Da questa sezione puoi gestire utenti e domini dell'organizzazione.",
-			"AddTooltip": "Aggiungi un utente all'organizzazione",
+			"Sezioni": "Sezioni della gestione organizzazione",
 			"TabUtenti": "Utenti",
 			"TabDomini": "Domini",
-			"TabUtentiPending": "Utenti da gestire"
+			"FiltroAssociati": "Associati",
+			"FiltroDaGestire": "Da gestire",
+			"DaGestireCount": "Utenti da gestire: {{n}}"
 		},
 		"RUOLI": {
 			"AmministratoreOrganizzazione": "Amministratore organizzazione",
@@ -320,6 +321,411 @@
 			"TITLE": {
 				"AltreProprieta": "Altre proprietà",
 				"Audit": "Audit"
+			}
+		},
+		"AUDIT_OPS": {
+			"TITLE": {
+				"RegistroOperazioni": "Audit",
+				"LeMieOperazioni": "Le mie operazioni"
+			},
+			"PLACEHOLDER": {
+				"Search": "Cerca per utente (principal) o filtra le operazioni..."
+			},
+			"LABEL": {
+				"Filtri": "Filtri dell'audit",
+				"Data": "Data",
+				"DataDa": "Dal",
+				"DataA": "Al",
+				"Principal": "Utente (principal)",
+				"Risorsa": "Oggetto",
+				"Utente": "Utente",
+				"Origine": "Origine",
+				"Ambito": "Ambito",
+				"TipoOperazione": "Tipo di operazione",
+				"Esito": "Esito",
+				"Ambiente": "Ambiente",
+				"Operazione": "Operazione",
+				"TipoRisorsa": "Tipo di oggetto",
+				"IdRisorsa": "Identificativo dell'oggetto"
+			},
+			"MENU": {
+				"RegistroServizio": "Audit",
+				"RegistroAdesione": "Audit"
+			},
+			"MESSAGE": {
+				"OperazioneHelp": "Nome esatto dell'operazione, ad esempio updateStatoAdesione.",
+				"RisorsaCancellata": "Le operazioni restano nell'audit anche dopo la cancellazione dell'oggetto."
+			},
+			"BUTTON": {
+				"ApriServizio": "Apri il servizio",
+				"ApriAdesione": "Apri l'adesione",
+				"ApriDominio": "Apri il dominio",
+				"ApriClient": "Apri il client",
+				"ApriSoggetto": "Apri il soggetto",
+				"ApriUtente": "Apri l'utente",
+				"ApriApi": "Apri l'API",
+				"ApriOrganizzazione": "Apri l'organizzazione",
+				"ApriClasseUtente": "Apri la classe utente",
+				"ApriTassonomia": "Apri la tassonomia",
+				"ApriGruppo": "Apri il gruppo"
+			},
+			"SECTION": {
+				"Chi": "Chi",
+				"Risorsa": "Oggetto",
+				"Dettaglio": "Dettaglio",
+				"Come": "Autenticazione",
+				"Contenuti": "Contenuti dell'operazione",
+				"DatiTecnici": "Dati tecnici"
+			},
+			"FIELD": {
+				"stato_http": "Stato HTTP",
+				"codice_errore": "Codice d'errore",
+				"id_errore": "Identificativo errore",
+				"campo": "Campo",
+				"messaggio_errore": "Errore",
+				"per_conto_di": "Per conto di",
+				"ruolo": "Ruolo",
+				"ruolo_pdnd": "Ruolo PDND",
+				"nome_organizzazione": "Organizzazione",
+				"ruoli_risorsa": "Ruoli sull'oggetto",
+				"richiesta": "Richiesta",
+				"query": "Parametri",
+				"durata": "Durata",
+				"modalita_autenticazione": "Modalità di autenticazione",
+				"token_issuer": "Emittente del token",
+				"token_subject": "Soggetto del token",
+				"token_client": "Client del token",
+				"token_id": "Identificativo del token"
+			},
+			"DETTAGLIO": {
+				"cambi_stato": "Cambi di stato",
+				"rate_limiting": "Rate limiting dell'adesione",
+				"quote_api": "Quote dell'API",
+				"operazioni_pdnd": "Operazioni invocate sulla PDND",
+				"Altro": "Altri dati",
+				"Prima": "Prima",
+				"Dopo": "Dopo",
+				"QuotaApiPeriodo": "API · periodo",
+				"AmbientePeriodo": "Ambiente / periodo",
+				"TotalePrima": "Totale prima",
+				"TotaleDopo": "Totale dopo",
+				"FruitorePrima": "Per fruitore prima",
+				"FruitoreDopo": "Per fruitore dopo",
+				"stato_precedente": "Stato precedente",
+				"stato": "Stato",
+				"stato_configurazione": "Stato della configurazione",
+				"tentativo": "Tentativo",
+				"messaggio": "Messaggio"
+			},
+			"ORIGINE": {
+				"utente": "Utente",
+				"batch": "Configurazione automatica"
+			},
+			"AMBITO": {
+				"catalogo": "Catalogo",
+				"pdnd": "PDND",
+				"monitoraggio": "Monitoraggio",
+				"configurazione_govway": "Configurazione GovWay"
+			},
+			"TIPO_OPERAZIONE": {
+				"lettura": "Lettura",
+				"scrittura": "Scrittura"
+			},
+			"ERRORE_HTTP": {
+				"400": "Richiesta non valida",
+				"401": "Autenticazione richiesta",
+				"403": "Operazione non autorizzata",
+				"404": "Risorsa non trovata",
+				"409": "Operazione in conflitto con lo stato della risorsa",
+				"422": "Richiesta non valida semanticamente",
+				"429": "Troppe richieste",
+				"500": "Errore interno del server",
+				"502": "Servizio esterno non raggiungibile",
+				"503": "Servizio non disponibile",
+				"Default": "Operazione non riuscita"
+			},
+			"ESITO": {
+				"ok": "Riuscita",
+				"ko": "Fallita"
+			},
+			"AMBIENTE": {
+				"collaudo": "Collaudo",
+				"produzione": "Produzione"
+			},
+			"MONITORAGGIO": {
+				"RicercaTransazioni": "Ricerca delle transazioni",
+				"DettaglioTransazione": "Dettaglio della transazione",
+				"Statistiche": "Statistiche",
+				"VerificaCertificati": "Verifica dei certificati",
+				"VerificaRateLimiting": "Verifica del rate limiting",
+				"VerificaTimeout": "Verifica dei timeout",
+				"VerificaBackend": "Verifica del backend"
+			},
+			"MODALITA_AUTENTICAZIONE": {
+				"HEADER": "Header HTTP",
+				"OIDC_JWT": "Token OIDC",
+				"ANONIMO": "Anonimo",
+				"BATCH": "Batch"
+			},
+			"RUOLO_RISORSA": {
+				"gestore": "Gestore",
+				"richiedente": "Richiedente",
+				"referente": "Referente",
+				"referente_tecnico": "Referente tecnico",
+				"referente_superiore": "Referente del dominio",
+				"referente_tecnico_superiore": "Referente tecnico del dominio"
+			},
+			"OPERAZIONE": {
+				"createServizio": "Creazione del servizio",
+				"updateServizio": "Modifica del servizio",
+				"deleteServizio": "Eliminazione del servizio",
+				"updateStatoServizio": "Cambio di stato del servizio",
+				"createApi": "Creazione dell'API",
+				"updateApi": "Modifica dell'API",
+				"deleteAPI": "Eliminazione dell'API",
+				"createAdesione": "Creazione dell'adesione",
+				"updateAdesione": "Modifica dell'adesione",
+				"deleteAdesione": "Eliminazione dell'adesione",
+				"updateStatoAdesione": "Cambio di stato dell'adesione",
+				"updateStatoAdesioni": "Cambio di stato di più adesioni",
+				"updateRateLimitingCollaudoAdesione": "Modifica del rate limiting dell'adesione (collaudo)",
+				"updateRateLimitingProduzioneAdesione": "Modifica del rate limiting dell'adesione (produzione)",
+				"verificaRateLimitingCollaudoAdesione": "Verifica del rate limiting dell'adesione (collaudo)",
+				"verificaRateLimitingProduzioneAdesione": "Verifica del rate limiting dell'adesione (produzione)",
+				"createDominio": "Creazione del dominio",
+				"updateDominio": "Modifica del dominio",
+				"deleteDominio": "Eliminazione del dominio",
+				"createOrganizzazione": "Creazione dell'organizzazione",
+				"updateOrganizzazione": "Modifica dell'organizzazione",
+				"deleteOrganizzazione": "Eliminazione dell'organizzazione",
+				"createSoggetto": "Creazione del soggetto",
+				"updateSoggetto": "Modifica del soggetto",
+				"deleteSoggetto": "Eliminazione del soggetto",
+				"createUtente": "Creazione dell'utente",
+				"updateUtente": "Modifica dell'utente",
+				"deleteUtente": "Eliminazione dell'utente",
+				"createClient": "Creazione del client",
+				"updateClient": "Modifica del client",
+				"deleteClient": "Eliminazione del client",
+				"getClientSecret": "Lettura del secret del client",
+				"createReferenteServizio": "Aggiunta di un referente del servizio",
+				"deleteReferenteServizio": "Rimozione di un referente del servizio",
+				"createReferenteAdesione": "Aggiunta di un referente dell'adesione",
+				"deleteReferenteAdesione": "Rimozione di un referente dell'adesione",
+				"configurazioneAutomaticaAdesione": "Configurazione automatica dell'adesione",
+				"updateProfilo": "Modifica del profilo",
+				"updateProfiloOrganization": "Richiesta di cambio dell'organizzazione del profilo",
+				"deleteProfiloOrganizationPending": "Annullamento della richiesta di cambio organizzazione",
+				"inviaCodiceCambioEmail": "Invio del codice per il cambio email",
+				"verificaCodiceCambioEmail": "Verifica del codice per il cambio email",
+				"confermaEmailJwt": "Conferma dell'email di registrazione",
+				"modificaEmail": "Modifica dell'email di registrazione",
+				"inviaCodiceVerifica": "Invio del codice di verifica della registrazione",
+				"verificaCodice": "Verifica del codice di registrazione",
+				"completaRegistrazione": "Completamento della registrazione",
+				"selezionaOrganizzazioneRegistrazione": "Scelta dell'organizzazione nella registrazione",
+				"rimuoviOrganizzazioneRegistrazione": "Rimozione dell'organizzazione dalla registrazione",
+				"updateNotifica": "Modifica della notifica",
+				"addUtenteOrganizzazione": "Aggiunta di un utente all'organizzazione",
+				"updateRuoloUtenteOrganizzazione": "Modifica del ruolo di un utente nell'organizzazione",
+				"removeUtenteOrganizzazione": "Rimozione di un utente dall'organizzazione",
+				"updateClientStato": "Cambio di stato del client",
+				"createClasseUtente": "Creazione della classe utente",
+				"updateClasseUtente": "Modifica della classe utente",
+				"deleteClasseUtente": "Eliminazione della classe utente",
+				"createReferenteClasseUtente": "Aggiunta di un utente alla classe utente",
+				"deleteReferenteClasseUtente": "Rimozione di un utente dalla classe utente",
+				"rifiutaUtenteOrganizationPending": "Rifiuto della richiesta di adesione all'organizzazione",
+				"updateUtenteSettings": "Modifica delle impostazioni dell'utente",
+				"addDominioUtente": "Aggiunta di un dominio all'utente",
+				"deleteDominioUtente": "Rimozione di un dominio dall'utente",
+				"updateUtenteSettingsNotifiche": "Modifica delle impostazioni delle notifiche",
+				"createGruppo": "Creazione del gruppo",
+				"updateGruppo": "Modifica del gruppo",
+				"deleteGruppo": "Eliminazione del gruppo",
+				"createReferenteDominio": "Aggiunta di un referente del dominio",
+				"deleteReferenteDominio": "Rimozione di un referente del dominio",
+				"updateStatoMessaggioServizio": "Cambio di stato del servizio con messaggio",
+				"associaComponentePackage": "Aggiunta di un componente al package",
+				"deleteComponentePackage": "Rimozione di un componente dal package",
+				"addGruppoServizio": "Aggiunta del servizio a un gruppo",
+				"deleteGruppoServizio": "Rimozione del servizio da un gruppo",
+				"addCategorieServizio": "Aggiunta di categorie al servizio",
+				"deleteCategoriaServizio": "Rimozione di una categoria dal servizio",
+				"createMessaggioServizio": "Invio di una comunicazione sul servizio",
+				"updateMessaggioServizio": "Modifica di una comunicazione sul servizio",
+				"deleteMessaggioServizio": "Eliminazione di una comunicazione sul servizio",
+				"createAllegatoMessaggioServizio": "Aggiunta di un allegato a una comunicazione sul servizio",
+				"deleteAllegatoMessaggioServizio": "Rimozione di un allegato da una comunicazione sul servizio",
+				"createAllegatoServizio": "Aggiunta di un allegato al servizio",
+				"updateAllegatoServizio": "Modifica di un allegato del servizio",
+				"deleteAllegatoServizio": "Eliminazione di un allegato del servizio",
+				"updateAllegatoAPI": "Modifica di un allegato dell'API",
+				"deleteAllegatoAPI": "Eliminazione di un allegato dell'API",
+				"createAllegatoAPI": "Aggiunta di un allegato all'API",
+				"createTassonomia": "Creazione della tassonomia",
+				"updateTassonomia": "Modifica della tassonomia",
+				"deleteTassonomia": "Eliminazione della tassonomia",
+				"createTassonomiaCategoria": "Creazione di una categoria della tassonomia",
+				"deleteCategoria": "Eliminazione di una categoria della tassonomia",
+				"updateCategoria": "Modifica di una categoria della tassonomia",
+				"listaRisorseApi": "Lettura delle risorse dalla specifica dell'API",
+				"listaOperazioniWsdl": "Lettura delle operazioni dal WSDL",
+				"createMessaggioAdesione": "Invio di una comunicazione sull'adesione",
+				"updateMessaggioAdesione": "Modifica di una comunicazione sull'adesione",
+				"deleteMessaggioAdesione": "Eliminazione di una comunicazione sull'adesione",
+				"createAllegatoMessaggioAdesione": "Aggiunta di un allegato a una comunicazione sull'adesione",
+				"deleteAllegatoMessaggioAdesione": "Rimozione di un allegato da una comunicazione sull'adesione",
+				"updateStatoMessaggioAdesione": "Cambio di stato dell'adesione con messaggio",
+				"retryConfigurazioneAutomaticaAdesione": "Nuovo tentativo di configurazione automatica dell'adesione",
+				"saveConfigurazioneCustomProduzioneAdesione": "Modifica della configurazione dell'adesione (produzione)",
+				"saveConfigurazioneCustomCollaudoAdesione": "Modifica della configurazione dell'adesione (collaudo)",
+				"saveClientCollaudoAdesione": "Modifica del client dell'adesione (collaudo)",
+				"deleteClientCollaudoAdesione": "Rimozione del client dell'adesione (collaudo)",
+				"saveClientProduzioneAdesione": "Modifica del client dell'adesione (produzione)",
+				"deleteClientProduzioneAdesione": "Rimozione del client dell'adesione (produzione)",
+				"saveErogazioneCollaudoAdesione": "Modifica di un'erogazione dell'adesione (collaudo)",
+				"deleteErogazioneCollaudoAdesione": "Rimozione di un'erogazione dell'adesione (collaudo)",
+				"saveErogazioneProduzioneAdesione": "Modifica di un'erogazione dell'adesione (produzione)",
+				"deleteErogazioneProduzioneAdesione": "Rimozione di un'erogazione dell'adesione (produzione)"
+			},
+			"OPERAZIONE_PDND": {
+				"getStatus": "Verifica dello stato della PDND",
+				"get_status": "Verifica dello stato della PDND",
+				"getAgreement": "Lettura della richiesta di fruizione",
+				"getAgreements": "Ricerca delle richieste di fruizione",
+				"getAgreementByPurpose": "Lettura della richiesta di fruizione della finalità",
+				"getAgreementPurposes": "Lettura delle finalità della richiesta di fruizione",
+				"getAgreementAttributes": "Lettura degli attributi della richiesta di fruizione",
+				"approveAgreement": "Approvazione della richiesta di fruizione",
+				"rejectAgreement": "Rifiuto della richiesta di fruizione",
+				"suspendAgreement": "Sospensione della richiesta di fruizione",
+				"unsuspendAgreement": "Riattivazione della richiesta di fruizione",
+				"getPurpose": "Lettura della finalità",
+				"approvePurpose": "Approvazione della finalità",
+				"rejectPurpose": "Rifiuto della finalità",
+				"suspendPurpose": "Sospensione della finalità",
+				"unsuspendPurpose": "Riattivazione della finalità",
+				"getEService": "Lettura dell'e-service",
+				"getEServiceDescriptors": "Lettura delle versioni dell'e-service",
+				"getEServiceDescriptor": "Lettura della versione dell'e-service",
+				"downloadEServiceDescriptorDocument": "Download di un documento dell'e-service",
+				"downloadEServiceDescriptorInterface": "Download dell'interfaccia dell'e-service",
+				"getOrganization": "Lettura dell'ente",
+				"getOrganizationEServices": "Ricerca degli e-service dell'ente",
+				"upsertTenant": "Assegnazione di un attributo all'ente",
+				"revokeTenantAttribute": "Revoca di un attributo all'ente",
+				"createCertifiedAttribute": "Creazione di un attributo certificato",
+				"getAttribute": "Lettura dell'attributo",
+				"getClient": "Lettura del client",
+				"getJWKPublicKey": "Lettura della chiave pubblica",
+				"getSubscribers": "Ricerca dei fruitori",
+				"getEventsFromId": "Lettura degli eventi",
+				"getEservicesEventsFromId": "Lettura degli eventi degli e-service",
+				"getKeysEventsFromId": "Lettura degli eventi delle chiavi"
+			},
+			"TIPO_RISORSA": {
+				"adesioni": "Adesione",
+				"adesioni-export": "Esportazione delle adesioni",
+				"api": "API",
+				"audit": "Audit",
+				"aziende-esterne": "Azienda esterna",
+				"classi-utente": "Classe utente",
+				"client": "Client",
+				"configurazione": "Configurazione",
+				"domini": "Dominio",
+				"gruppi": "Gruppo",
+				"notifiche": "Notifica",
+				"organizzazioni": "Organizzazione",
+				"profilo": "Profilo",
+				"registrazione": "Registrazione",
+				"servizi": "Servizio",
+				"servizi-export": "Esportazione dei servizi",
+				"servizi_gruppi": "Servizi e gruppi",
+				"soggetti": "Soggetto",
+				"tags": "Tag",
+				"tassonomie": "Tassonomia",
+				"tools": "Strumenti",
+				"utenti": "Utente",
+				"agreements": "Accordo",
+				"attributes": "Attributo",
+				"clients": "Client PDND",
+				"eservices": "E-service",
+				"events": "Eventi",
+				"keys": "Chiave",
+				"organizations": "Ente",
+				"purposes": "Finalità",
+				"subscribers": "Fruitori",
+				"applicativi": "Applicativo",
+				"diagnostica": "Diagnostica",
+				"erogazioni": "Erogazione",
+				"fruizioni": "Fruizione",
+				"token-policy": "Token policy"
+			},
+			"CONTENUTI": {
+				"diff": "Modifiche applicate",
+				"payload": "Richiesta ricevuta",
+				"Parametri": "Parametri",
+				"Payload": "Body della richiesta",
+				"Prima": "Prima",
+				"Dopo": "Dopo",
+				"Aggiunti": "Aggiunti",
+				"Rimossi": "Rimossi",
+				"TroncatoBreve": "Troncato",
+				"Troncato": "Contenuto troncato: superava la dimensione massima",
+				"ModificheTroncate": "Elenco delle modifiche troncato",
+				"Nessuno": "Nessun contenuto registrato",
+				"NonVisualizzabile": "Valore modificato: la differenza non è visualizzabile (dato riservato, troncato o binario)",
+				"FilePayload": "File nel body",
+				"DIGEST_TOOLTIP": "Impronta {{algoritmo}} del file: identifica il contenuto caricato",
+				"DIGEST_COPIA": "Copia impronta"
+			},
+			"CAMPO": {
+				"raw_data": "Contenuto del file"
+			},
+			"AZIONE": {
+				"creazione": "Creazione",
+				"modifica": "Modifica",
+				"eliminazione": "Eliminazione"
+			},
+			"ENTITA": {
+				"adesione": "Adesione",
+				"adesione_rate_limiting": "Rate limiting dell'adesione",
+				"allegato_api": "Allegato dell'API",
+				"allegato_servizio": "Allegato del servizio",
+				"api": "API",
+				"api_config": "Configurazione dell'API",
+				"api_config_rate_limiting": "Rate limiting dell'API",
+				"api_config_url_invocazione": "URL di invocazione dell'API",
+				"auth_type": "Autenticazione prevista",
+				"azienda_esterna": "Azienda esterna",
+				"categoria": "Categoria",
+				"classe_utente": "Classe utente",
+				"client": "Client",
+				"client_adesione": "Client dell'adesione",
+				"documento": "Documento",
+				"dominio": "Dominio",
+				"erogazione": "Erogazione",
+				"estensione_adesione": "Dato dell'adesione",
+				"estensione_api": "Dato dell'API",
+				"estensione_client": "Dato del client",
+				"gruppo": "Gruppo",
+				"messaggio_adesione": "Messaggio dell'adesione",
+				"messaggio_servizio": "Messaggio del servizio",
+				"organizzazione": "Organizzazione",
+				"package_servizio": "Componente del package",
+				"referente_adesione": "Referente dell'adesione",
+				"referente_dominio": "Referente del dominio",
+				"referente_servizio": "Referente del servizio",
+				"servizio": "Servizio",
+				"servizio_gruppo": "Gruppo del servizio",
+				"soggetto": "Soggetto",
+				"stato_adesione": "Stato dell'adesione",
+				"stato_servizio": "Stato del servizio",
+				"tag": "Tag",
+				"tassonomia": "Tassonomia",
+				"utente": "Utente",
+				"utente_organizzazione": "Utente dell'organizzazione"
 			}
 		},
 		"AUTHENTICATION": {
@@ -708,7 +1114,7 @@
 				"ViewSubtitle": "Dati del dominio e opzioni applicate ai suoi servizi.",
 				"GeneraleTag": "DOMINIO",
 				"GeneraleTitle": "Informazioni generali",
-				"GeneraleDesc": "Nome, descrizione, tag e soggetto referente del dominio.",
+				"GeneraleDesc": "Nome, descrizione, tag e soggetti del dominio.",
 				"VisibilitaTag": "ACCESSO",
 				"VisibilitaTitle": "Visibilità",
 				"VisibilitaDesc": "Chi può vedere i servizi del dominio.",
@@ -727,7 +1133,10 @@
 			},
 			"MESSAGE": {
 				"RemoveConfirm": "Confermi di voler eliminare il dominio **{{nome}}**? L'operazione non è reversibile.",
-				"MultiAdesioneHelp": "Attivalo solo se tutti i servizi del dominio devono essere multi adesione: il flag impone la multi adesione a ogni servizio del dominio. Se nel dominio convivono servizi multi adesione e servizi ad adesione singola, lascia il flag disattivato e imposta la multi adesione sui singoli servizi."
+				"ConfirmChangeOrganization": "Il dominio passa a un'altra organizzazione: alle API dei servizi del dominio viene riassegnato in automatico il soggetto. Vuoi continuare?",
+				"MultiAdesioneHelp": "La multi adesione consente alla stessa organizzazione aderente di avere più adesioni allo stesso servizio. Attivalo solo se tutti i servizi del dominio devono essere multi adesione: il flag impone la multi adesione a ogni servizio del dominio. Se nel dominio convivono servizi multi adesione e servizi ad adesione singola, lascia il flag disattivato e imposta la multi adesione sui singoli servizi.",
+				"OtherSubjectsHelp": "Soggetti referenti dell'organizzazione, da associare alle API dei servizi del dominio. Il soggetto referente è sempre compreso ed è il soggetto di default.",
+				"ChooseOrganizationFirst": "Scegli prima l'organizzazione"
 			},
 			"VALIDATION": {
 				"NameAlreadyExists": "Esiste già un dominio con questo nome. Scegline un altro."
@@ -741,9 +1150,11 @@
 				"DominiDeprecati": "Domini deprecati",
 				"IncludiDeprecati": "Includi domini deprecati",
 				"Name": "Nome",
+				"Organization": "Organizzazione",
+				"OtherSubjects": "Altri soggetti",
 				"Private": "privato",
 				"Public": "pubblico",
-				"ReferentSubject": "Soggetto referente",
+				"ReferentSubject": "Soggetto referente (default)",
 				"Reserved": "riservato",
 				"SkipCollaudo": "Consenti di saltare il collaudo",
 				"SoloDeprecati": "Solo deprecati",
@@ -919,6 +1330,17 @@
 				"Add": "Aggiungi gruppo",
 				"Edit": "Modifica gruppo",
 				"Root": "Root"
+			},
+			"SECTION": {
+				"EditSubtitle": "Compila i dati del gruppo.",
+				"ViewSubtitle": "Dati del gruppo.",
+				"GeneraleTag": "GRUPPO",
+				"GeneraleTitle": "Informazioni generali",
+				"GeneraleDesc": "Posizione nell'albero, nome, descrizioni e logo del gruppo."
+			},
+			"MESSAGE": {
+				"HaFigli": "Il gruppo contiene altri gruppi: per eliminarlo, sposta o elimina prima i gruppi contenuti.",
+				"NessunLogo": "Nessun logo"
 			}
 		},
 		"HTTP": {
@@ -1075,7 +1497,7 @@
 			"Dimensione": "Dimensione",
 			"DisabilitaAdesione": "Disabilita l'adesione",
 			"DistributionType": "Tipo di distribuzione",
-			"DocumentazioneTecnica": "Documentazione tecnica",
+			"DocumentazioneTecnica": "Descrizione estesa tecnico/funzionale",
 			"Documents": "Documenti",
 			"Domain": "Dominio",
 			"DueDate": "Data di scadenza",
@@ -1182,6 +1604,7 @@
 			"Operazione": "Operazione",
 			"Ora": "Ora",
 			"orario": "Orario",
+			"OtherActions": "Altre azioni",
 			"Organization": "Organizzazione",
 			"OrganizationExternalID": "ID esterno dell'organizzazione",
 			"OrganizationID": "ID Organizzazione",
@@ -1290,6 +1713,7 @@
 			"Role": "Ruolo",
 			"RootGroup": "Nessun padre",
 			"ruolo": "Ruolo",
+			"ruolo_api": "Chi espone l'API",
 			"ruolo_referente": "Ruolo referente",
 			"ScheduledExpeditionDate": "Data di spedizione pianificata",
 			"SearchType": "Tipo ricerca",
@@ -1379,13 +1803,13 @@
 			"TYP": "Tipo",
 			"Type": "Tipo",
 			"Url": "Url",
-			"url_collaudo": "Base Url interna (Collaudo)",
+			"url_collaudo": "Base URL di backend (Collaudo)",
 			"rate_limiting": {
 				"quota_totale": "Rate limiting: quota totale",
 				"quota_fruitore": "Rate limiting: quota massima per aderente"
 			},
 			"url_esposizione": "Url esposizione",
-			"url_produzione": "Base Url interna (Produzione)",
+			"url_produzione": "Base URL di backend (Produzione)",
 			"url_redirezione": "Url redirezione",
 			"UrlInvocazione": "URL Invocazione",
 			"User": "Utente",
@@ -1425,6 +1849,7 @@
 				"id_logico": "Identificativo univoco dell'adesione, utile per distinguere più adesioni della stessa organizzazione allo stesso servizio.",
 				"referente": "Indica il responsabile organizzativo di questa adesione (es. responsabile CED, referente aziendale). Riceverà le comunicazioni istituzionali relative al servizio.",
 				"referente_tecnico": "Indica chi gestirà l'integrazione tecnica e supporterà nella compilazione dell'adesione (es. fornitore software, system integrator). Può coincidere con il referente se è la stessa persona. Riceverà le comunicazioni di natura tecnica.",
+				"tipo_referente": "Il referente è il responsabile organizzativo dell'adesione; il referente tecnico ne cura l'integrazione tecnica e riceve le comunicazioni tecniche.",
 				"FORM": {
 					"POPOVER": {
 						"id_servizio-": "Descrizione campo **id_servizio** con più righe e testo markdown.\n- Item 1\n- item 2",
@@ -1439,6 +1864,7 @@
 				"POPOVER": {
 					"nome": ""
 				},
+				"ruolo": "Nella quasi totalità dei casi l'API è esposta da chi eroga il servizio ed è chiamata dalle organizzazioni aderenti, quindi va lasciato il valore predefinito. Scegliere \"Organizzazione aderente\" solo se ogni aderente deve esporre l'API per ricevere chiamate da chi eroga il servizio, per esempio una callback con l'esito di una richiesta inviata in precedenza. La scelta non può essere modificata dopo la creazione dell'API.",
 				"url_invocazione": "URL su cui l'API è esposta in questo ambiente, scelte fra quelle censite in configurazione."
 			},
 			"SERVICE": {
@@ -1453,16 +1879,20 @@
 				"classi": "Classi utente abilitate a vedere il servizio quando la visibilità è «riservato»: solo gli utenti appartenenti alle classi indicate potranno accedervi.",
 				"referente": "Responsabile organizzativo del servizio: riceverà le comunicazioni istituzionali e approverà le adesioni.",
 				"referente_tecnico": "Responsabile tecnico del servizio: gestisce gli aspetti di integrazione e riceve le comunicazioni tecniche.",
+				"tipo_referente": "Il referente è il responsabile organizzativo del servizio e approva le adesioni; il referente tecnico ne cura l'integrazione e riceve le comunicazioni tecniche.",
+				"referente_non_in_lista": "Se il referente o il referente tecnico non compare nella lista, deve prima accedere al Catalogo per registrarsi. Poi l'amministratore della sua organizzazione, un gestore o un coordinatore deve abilitarlo come operatore API dell'organizzazione.",
 				"descrizione_sintetica": "Breve descrizione del servizio (una o due frasi) mostrata nella lista del catalogo.",
 				"tags": "Parole chiave per categorizzare il servizio e agevolarne la ricerca. Premi Invio per aggiungere ogni tag.",
 				"termini_ricerca": "Termini aggiuntivi (sinonimi, acronimi) separati da virgola, es. «anagrafe, ANPR»: migliorano la ricerca del servizio e non compaiono nella scheda.",
 				"fruizione": "Il servizio è erogato in intermediazione da un ente della tua organizzazione: andranno indicati l'ente e il soggetto erogatore.",
 				"fruizione_interna": "Il servizio è implementato all'interno della tua organizzazione.",
-				"fruizione_esterna": "Il servizio è implementato da un'organizzazione esterna. La tua organizzazione lo rende disponibile ai propri aderenti, agendo da intermediario.",
+				"fruizione_esterna": "Il servizio è implementato da una organizzazione esterna all'ente che lo rende disponibile ai propri aderenti, agendo da intermediario.",
 				"package": "Raggruppa più servizi (componenti) in un unico servizio a cui aderire; un package non ha API proprie.",
 				"skip_collaudo": "Il servizio passa direttamente in produzione: la fase di collaudo viene saltata.",
-				"adesione_disabilitata": "Il servizio resta consultabile nel catalogo ma non è possibile richiederne l'adesione.",
-				"multi_adesione": "Consente allo stesso soggetto aderente di avere più adesioni al servizio.",
+				"adesione_disabilitata": "Il servizio si consulta nel catalogo ma non si può aderire.",
+				"multi_adesione": "La stessa organizzazione aderente può avere più adesioni al servizio, per esempio per applicativi o finalità diverse. Ogni adesione ha un identificativo che la distingue.",
+				"allegati_descrittori": "I descrittori delle API (OpenAPI/Swagger, WSDL, ecc.) non vanno caricati tra gli allegati: si caricano nella sezione API, quando si crea l'API del servizio. Gli allegati servono per la documentazione (manuali, specifiche funzionali, ecc.).",
+				"opzioni_adesione": "Senza opzioni selezionate, ogni organizzazione aderente può aderire al servizio una sola volta, anche l'organizzazione erogatrice in autofruizione.",
 				"note": "Note interne sul servizio, visibili ai referenti. Nella scheda del catalogo possono essere mostrate agli utenti con i ruoli abilitati dalla configurazione."
 			},
 			"SETTINGS": {
@@ -1480,6 +1910,11 @@
 				"GeneralInformations": "Informazioni generali",
 				"GeneralInformations_sub": ""
 			}
+		},
+		"MIEI_DOMINI": {
+			"NessunDominio": "Nessun dominio da gestire",
+			"Title": "I miei domini",
+			"NessunDominioHelp": "Non risulti referente di domini dell'organizzazione in sessione: se lavori per più organizzazioni, prova a cambiarla."
 		},
 		"MENU": {
 			"AddService": "Aggiungi servizio",
@@ -1533,6 +1968,7 @@
 			"OpenInNewWindow": "Apri in una nuova finestra",
 			"Organizations": "Organizzazioni",
 			"Pdnd": "PDND",
+			"RegistroOperazioni": "Audit",
 			"Services": "Servizi",
 			"ServicesApi": "API",
 			"Settings": "Impostazioni",
@@ -1551,6 +1987,8 @@
 		},
 		"MESSAGE": {
 			"ApiModificabiliSoloDescrizioneNote": "Il servizio non è più in bozza: sono modificabili solo la descrizione e le note.",
+			"SolaLettura": "Catalogo in sola lettura: non è possibile creare o modificare servizi, adesioni e altri dati.",
+			"SolaLetturaGestore": "Catalogo in sola lettura per gli altri utenti: come gestore puoi continuare a fare modifiche.",
 			"NoElements": "Nessun elemento",
 			"AdesioneDisabilitata": "L'adesione è disabilitata per questo servizio",
 			"AdesioneGiaEsistente": "La tua organizzazione ha già un'adesione attiva. Questo servizio non consente adesioni multiple",
@@ -1626,7 +2064,7 @@
 							"DISABLED": "Adesione disabilitata per il servizio [{{servizio}}]",
 							"VISIBILITY": "Visibilità del servizio [{{servizio}}] non consente adesioni dirette",
 							"SUBJECT": {
-								"MISMATCH": "Soggetto [{{soggetto}}] non corrisponde al soggetto erogatore [{{soggettoInterno}}] della fruizione [{{servizio}}]"
+								"MISMATCH": "Soggetto [{{soggetto}}] non corrisponde ai soggetti interni [{{soggettoInterno}}] della fruizione [{{servizio}}]"
 							}
 						}
 					}
@@ -1663,7 +2101,8 @@
 								"FOUND": "URL di invocazione [{{identificativo}}] non prevista dalla configurazione per l'ambiente di {{ambiente}}"
 							}
 						},
-						"VISIBILITY": "Visibilità [{{visibilita}}] non consentita"
+						"VISIBILITY": "Visibilità [{{visibilita}}] non consentita",
+						"SOGGETTO": "Il soggetto [{{idSoggetto}}] non è tra i soggetti del dominio [{{dominio}}] ammessi dai profili dell'API: [{{soggettiAmmessi}}]"
 					},
 					"404": {
 						"DEFAULT": "API [{{idApi}}] non trovata",
@@ -1708,6 +2147,11 @@
 								"ROLE": "L'utente [{{nomeUtente}} {{cognomeUtente}}] non ha nell'organizzazione [{{orgNome}}] almeno il ruolo di Operatore API e non può esserne referente"
 							}
 						},
+						"REFERENTE": {
+							"DOMINIO": {
+								"RIMOZIONE": "Il referente del dominio può rimuovere solo i referenti tecnici"
+							}
+						},
 						"RATE": {
 							"LIMITING": {
 								"RUOLI": {
@@ -1725,8 +2169,15 @@
 								"ABILITATI": "Non hai un ruolo abilitato alla modifica del gruppo di proprietà [{{gruppo}}]"
 							}
 						},
+						"SOGGETTO": {
+							"API": "Il soggetto [{{soggetto}}] dell'API può essere scelto solo dal gestore",
+							"ADESIONE": "Il soggetto aderente [{{soggetto}}] della fruizione può essere scelto solo dal gestore: usare il soggetto di default del dominio [{{soggettoDefault}}]"
+						},
 						"RUOLO": {
 							"PDND": "Non hai il ruolo di amministratore PDND richiesto per questa operazione"
+						},
+						"SOLA": {
+							"LETTURA": "Il catalogo è in modalità sola lettura: l'operazione è consentita al solo gestore"
 						},
 						"AMM": {
 							"ORG": {
@@ -1830,6 +2281,11 @@
 						},
 						"MULTI": {
 							"ADESIONE": "Impossibile attivare la multi adesione sul dominio [{{nome}}]: {{numeroServizi}} servizi del dominio non sono multi adesione"
+						},
+						"SOGGETTO": {
+							"IN": {
+								"USO": "Impossibile togliere il soggetto [{{nomeSoggetto}}] dal dominio [{{dominio}}]: è associato a {{numeroApi}} API dei servizi del dominio"
+							}
 						}
 					},
 					"404": "Dominio [{{idDominio}}] non trovato",
@@ -1905,7 +2361,7 @@
 							}
 						},
 						"INTERVAL": "Intervallo temporale [{{inizio}} - {{fine}}] non valido",
-						"SOGGETTO": "Il soggetto [{{soggetto}}] non è il soggetto referente del dominio del servizio monitorato"
+						"SOGGETTO": "Il soggetto [{{soggetto}}] non è uno dei soggetti delle API del servizio monitorato"
 					},
 					"403": {
 						"DEFAULT": "Non hai un ruolo abilitato al monitoraggio del servizio",
@@ -1929,6 +2385,9 @@
 				"NoDeleteGruppi": "Non è possibile eliminare il gruppo.",
 				"NoDeleteReferent": "Non è possibile eliminare il referente.",
 				"NoMessageError": "Non ci sono messaggi di errore.",
+				"AUD": {
+					"404": "Operazione [{{idOperazione}}] non trovata nell'audit"
+				},
 				"NTF": {
 					"400": {
 						"RECIPIENT": "Destinatario notifica [{{destinatario}}] non valido"
@@ -2032,6 +2491,9 @@
 							"ORG": {
 								"ADERENTE": "Il soggetto [{{nome}}] è il soggetto default dell'organizzazione aderente [{{organizzazione}}] e non può essere reso non aderente"
 							}
+						},
+						"DOMINIO": {
+							"ORGANIZZAZIONE": "Il soggetto [{{nome}}] è associato al dominio [{{dominio}}] insieme a soggetti di un'altra organizzazione: per spostarlo cambiare prima il soggetto referente del dominio"
 						},
 						"HAS": {
 							"DOMAINS": "Soggetto [{{nome}}] ha domini attivi"
@@ -2223,9 +2685,12 @@
 							"COMPATIBILITA": "Profilo [{{profilo}}] compatibile solo con API [{{compatibilita}}]",
 							"DOMINIO": "Profilo [{{profilo}}] non ammesso nel dominio [{{dominio}}]",
 							"GOVWAY": "Profilo di interoperabilità GovWay [{{valore}}] non valido: valori ammessi [{{valoriAmmessi}}]",
-							"SOGGETTO": "Profilo [{{profilo}}] non ammesso per il soggetto [{{soggetto}}] referente del dominio [{{dominio}}]",
+							"SOGGETTO": "Nessun soggetto del dominio [{{dominio}}] è ammesso dai profili [{{profilo}}]",
 							"TIPO": {
 								"DOMINIO": "Profilo [{{profilo}}] ammesso solo per il tipo di dominio [{{tipoDominio}}]"
+							},
+							"URL": {
+								"INVOCAZIONE": "I profili [{{profilo}}] e [{{profiloDiscordante}}] prevedono URL di invocazione diverse nel dominio [{{dominio}}]: usare profili con la stessa URL"
 							}
 						},
 						"RANGE": "Valore [{{valore}}] fuori dal range consentito [{{min}} - {{max}}]",
@@ -2250,6 +2715,9 @@
 						},
 						"COMPLEX": "Update entità complessa non valida semanticamente",
 						"DEFAULT": "Richiesta non valida semanticamente",
+						"PROFILO": {
+							"GOVWAY": "Il profilo [{{profilo}}] non è compatibile con il profilo di interoperabilità GovWay dell'API: il profilo richiede [{{profiloGovwayProfilo}}], l'API usa [{{profiloGovwayApi}}]"
+						},
 						"REFERENTI": {
 							"ORGANIZZAZIONE": "I referenti [{{referenti}}] non sono associati all'organizzazione [{{orgNome}}] con almeno il ruolo di Operatore API: sostituirli o assegnare loro il ruolo prima di spostare la risorsa nell'organizzazione"
 						}
@@ -2349,6 +2817,7 @@
 			"SelectTaxonomytHelp": "Scegli una tassonomia e premi il pulsante \"Invia\"",
 			"SelectVisibilty": "Seleziona visibilità...",
 			"Sign_in_message": "Accedi con il tuo account",
+			"SoggettoApiHelp": "Soggetto con cui l'API è configurata su GovWay, fra quelli del dominio ammessi dai profili scelti. Il primo è quello assegnato in automatico.",
 			"TypeToSearchText": "Digita per cercare...",
 			"Unimplemented": "Funzionalità attualmente non disponibile",
 			"VALIDATION": {
@@ -2476,7 +2945,7 @@
 		},
 		"PLACEHOLDER": {
 			"DescrizioneSintetica": "",
-			"DocumentazioneTecnica": "Inserisci qui la documentazione tecnica del servizio (es. specifiche, requisiti, limitazioni, ecc.)",
+			"DocumentazioneTecnica": "Inserisci qui la descrizione estesa del servizio: specifiche, requisiti, limitazioni",
 			"PasteYourPrivateKey": "Incolla qui la tua chiave privata...",
 			"Search": "Cerca...",
 			"SelectCategoria": "Seleziona una categoria",
@@ -2686,15 +3155,17 @@
 			"erogato_soggetto_dominio": "Erogata da soggetto dominio",
 			"ErogatoSoggettoAderente": {
 				"none": "",
-				"plural": "API del servizio erogate dal soggetto aderente",
-				"singular": "API del servizio erogata dal soggetto aderente",
-				"title": "API del servizio erogata dal soggetto aderente"
+				"opzione": "Organizzazione aderente (API di callback o di esito)",
+				"plural": "API esposte dalle organizzazioni aderenti",
+				"singular": "API esposta dalle organizzazioni aderenti",
+				"title": "API esposta dalle organizzazioni aderenti"
 			},
 			"ErogatoSoggettoDominio": {
 				"none": "",
-				"plural": "API del servizio erogate da {{soggetto}}",
-				"singular": "API del servizio erogata da {{soggetto}}",
-				"title": "API del servizio erogata da {{soggetto}}"
+				"opzione": "Organizzazione che eroga il servizio ({{soggetto}})",
+				"plural": "API esposte da {{soggetto}}",
+				"singular": "API esposta da {{soggetto}}",
+				"title": "API esposta da {{soggetto}}"
 			},
 			"referente": "Referente",
 			"referente_adesione": "Referente adesione",
@@ -2951,6 +3422,7 @@
 			},
 			"TITLE": {
 				"EditAttachments": "Modifica allegati",
+				"AddAttachment": "Aggiungi allegato",
 				"AddAttachment-generico": "Aggiungi allegato generico",
 				"AddAttachment-specifica": "Aggiungi allegato di specifica",
 				"AddAttachments": "Aggiungi allegati",
@@ -3243,6 +3715,16 @@
 						"Title": "Approva finalità",
 						"Description": "La finalità viene attivata con la previsione di carico richiesta dal fruitore.",
 						"Confirm": "Approva"
+					},
+					"reject": {
+						"Title": "Rifiuta aumento",
+						"Description": "La richiesta di aumento viene rifiutata: la finalità resta con la previsione di carico attuale.",
+						"Confirm": "Rifiuta"
+					},
+					"rejectFirst": {
+						"Title": "Rifiuta finalità",
+						"Description": "La finalità viene rifiutata: per usare l'e-service il fruitore dovrà presentarne una nuova.",
+						"Confirm": "Rifiuta"
 					}
 				}
 			},
@@ -3268,7 +3750,9 @@
 					"suspend": "Finalità «{{name}}» sospesa.",
 					"unsuspend": "Finalità «{{name}}» riattivata.",
 					"StillSuspended": "La sospensione dell'erogatore è stata revocata, ma la finalità resta sospesa (sospensione di: {{who}}).",
-					"approveFirst": "Finalità «{{name}}» approvata."
+					"approveFirst": "Finalità «{{name}}» approvata.",
+					"reject": "Aumento della finalità «{{name}}» rifiutato.",
+					"rejectFirst": "Finalità «{{name}}» rifiutata."
 				}
 			},
 			"FirstApprovalRequest": "Prima approvazione in attesa"
@@ -3333,9 +3817,10 @@
 			"Configurations": "Configurazioni",
 			"Connettivita": "Connettività",
 			"Dashboard": "Dashboard",
+			"DeleteGroup": "Elimina il gruppo",
 			"DeleteUserClass": "Elimina la Classe Utente",
 			"Descrizione": "Descrizione",
-			"DocumentazioneTecnica": "Documentazione tecnica",
+			"DocumentazioneTecnica": "Descrizione estesa tecnico/funzionale",
 			"Domains": "Domini",
 			"EditAdesione": "Modifica Adesione",
 			"EditApi": "Modifica API",
@@ -3693,6 +4178,8 @@
 			"componente": "Componente",
 			"default": "Default",
 			"EreditataDominio": "Ereditata dal dominio",
+			"StessaDelDominio": "Stessa visibilità del dominio ({{visibilita}})",
+			"StessaDelDominioNonScelto": "Stessa visibilità del dominio",
 			"generico": "Generico",
 			"gestore": "Gestore",
 			"private": "Privato",
@@ -3844,6 +4331,8 @@
 			},
 			"STORICO": {
 				"A": "a",
+				"ConfigurazioneAutomatica": "Configurazione automatica",
+				"ConfigurazioneAutomaticaPerConto": "Configurazione automatica (per conto di {{utente}})",
 				"Creazione": "Creazione",
 				"Da": "da",
 				"Nessuno": "Nessun cambio di stato registrato.",

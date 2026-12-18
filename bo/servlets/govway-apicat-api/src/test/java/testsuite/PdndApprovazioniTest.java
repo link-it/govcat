@@ -22,6 +22,7 @@ package testsuite;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,7 +45,10 @@ import org.govway.catalogo.servlets.pdnd.model.Agreement;
 import org.govway.catalogo.servlets.pdnd.model.AgreementRejection;
 import org.govway.catalogo.servlets.pdnd.model.AgreementState;
 import org.govway.catalogo.servlets.pdnd.model.AmbienteEnum;
+import org.govway.catalogo.servlets.pdnd.model.Attribute;
+import org.govway.catalogo.servlets.pdnd.model.AttributeSeed;
 import org.govway.catalogo.servlets.pdnd.model.Purpose;
+import org.govway.catalogo.servlets.pdnd.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.model.PurposeState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -86,6 +90,9 @@ public class PdndApprovazioniTest {
     private static final String UTENTE_GESTORE = "gestore";
     private static final UUID AGREEMENT_ID = UUID.fromString("55555555-5555-5555-5555-555555555555");
     private static final UUID PURPOSE_ID = UUID.fromString("66666666-6666-6666-6666-666666666666");
+    private static final String ORIGIN = "IPA";
+    private static final String EXTERNAL_ID = "c_x000";
+    private static final String CODICE_ATTRIBUTO = "attr-certificato";
 
     @Mock
     private SecurityContext securityContext;
@@ -207,6 +214,36 @@ public class PdndApprovazioniTest {
     }
 
     @Test
+    public void rejectPurposeSenzaRuoloPdndNonConsentito() {
+        PurposeRejection rifiuto = rifiutoFinalita();
+
+        NotAuthorizedException ex = assertThrows(NotAuthorizedException.class,
+                () -> this.controller.rejectPurpose(AmbienteEnum.COLLAUDO, PURPOSE_ID, rifiuto));
+
+        assertEquals("AUT.403.RUOLO.PDND", ex.getMessage());
+        verify(this.client, never()).rejectPurpose(PURPOSE_ID, rifiuto);
+    }
+
+    @Test
+    public void rejectPurposeConRuoloPdndAdmin() {
+        autenticaUtenteConRuoloPdndAdmin("pdnd.admin.reject.purpose");
+
+        PurposeRejection rifiuto = rifiutoFinalita();
+
+        Purpose rifiutata = new Purpose();
+        rifiutata.setId(PURPOSE_ID);
+        rifiutata.setState(PurposeState.REJECTED);
+        rifiutata.setRejectionReason(rifiuto.getRejectionReason());
+        when(this.client.rejectPurpose(PURPOSE_ID, rifiuto)).thenReturn(ResponseEntity.ok(rifiutata));
+
+        ResponseEntity<Purpose> response = this.controller.rejectPurpose(AmbienteEnum.PRODUZIONE, PURPOSE_ID, rifiuto);
+
+        assertEquals(PurposeState.REJECTED, response.getBody().getState());
+        assertEquals(rifiuto.getRejectionReason(), response.getBody().getRejectionReason());
+        verify(this.client).rejectPurpose(PURPOSE_ID, rifiuto);
+    }
+
+    @Test
     public void sospensioniSenzaRuoloPdndNonConsentite() {
         assertEquals("AUT.403.RUOLO.PDND", assertThrows(NotAuthorizedException.class,
                 () -> this.controller.suspendAgreement(AmbienteEnum.COLLAUDO, AGREEMENT_ID)).getMessage());
@@ -280,9 +317,12 @@ public class PdndApprovazioniTest {
         when(this.clientFactory.isVersioneV1()).thenReturn(true);
 
         AgreementRejection rifiuto = rifiuto();
+        PurposeRejection rifiutoFinalita = rifiutoFinalita();
 
         assertEquals("SYS.501", assertThrows(NotImplementedException.class,
                 () -> this.controller.rejectAgreement(AmbienteEnum.COLLAUDO, AGREEMENT_ID, rifiuto)).getMessage());
+        assertEquals("SYS.501", assertThrows(NotImplementedException.class,
+                () -> this.controller.rejectPurpose(AmbienteEnum.COLLAUDO, PURPOSE_ID, rifiutoFinalita)).getMessage());
         assertEquals("SYS.501", assertThrows(NotImplementedException.class,
                 () -> this.controller.suspendAgreement(AmbienteEnum.COLLAUDO, AGREEMENT_ID)).getMessage());
         assertEquals("SYS.501", assertThrows(NotImplementedException.class,
@@ -293,10 +333,18 @@ public class PdndApprovazioniTest {
                 () -> this.controller.unsuspendPurpose(AmbienteEnum.COLLAUDO, PURPOSE_ID)).getMessage());
 
         verify(this.client, never()).rejectAgreement(AGREEMENT_ID, rifiuto);
+        verify(this.client, never()).rejectPurpose(PURPOSE_ID, rifiutoFinalita);
         verify(this.client, never()).suspendAgreement(AGREEMENT_ID);
         verify(this.client, never()).unsuspendAgreement(AGREEMENT_ID);
         verify(this.client, never()).suspendPurpose(PURPOSE_ID);
         verify(this.client, never()).unsuspendPurpose(PURPOSE_ID);
+    }
+
+    /** Motivazione del rifiuto della finalita' conforme al contratto: da dieci a 250 caratteri. */
+    private PurposeRejection rifiutoFinalita() {
+        PurposeRejection rifiuto = new PurposeRejection();
+        rifiuto.setRejectionReason("Il carico richiesto non e' sostenibile");
+        return rifiuto;
     }
 
     /** Motivazione del rifiuto conforme al contratto: almeno venti caratteri. */
@@ -324,6 +372,54 @@ public class PdndApprovazioniTest {
 
         verify(this.client, never()).approveAgreement(AGREEMENT_ID);
         verify(this.client, never()).approvePurpose(PURPOSE_ID);
+    }
+
+    @Test
+    public void attributiCertificatiSenzaRuoloPdndNonConsentiti() {
+        // l'utente gestore dei test non ha ruolo PDND: anche il gestore e' escluso
+        AttributeSeed seed = attributoCertificato();
+
+        assertEquals("AUT.403.RUOLO.PDND", assertThrows(NotAuthorizedException.class,
+                () -> this.controller.createCertifiedAttribute(AmbienteEnum.COLLAUDO, seed)).getMessage());
+        assertEquals("AUT.403.RUOLO.PDND", assertThrows(NotAuthorizedException.class,
+                () -> this.controller.upsertTenant(AmbienteEnum.COLLAUDO, ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)).getMessage());
+        assertEquals("AUT.403.RUOLO.PDND", assertThrows(NotAuthorizedException.class,
+                () -> this.controller.revokeTenantAttribute(AmbienteEnum.PRODUZIONE, ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)).getMessage());
+
+        verify(this.client, never()).createCertifiedAttribute(any());
+        verify(this.client, never()).upsertTenant(any(), any(), any());
+        verify(this.client, never()).revokeTenantAttribute(any(), any(), any());
+    }
+
+    @Test
+    public void attributiCertificatiConRuoloPdndAdmin() {
+        autenticaUtenteConRuoloPdndAdmin("pdnd.admin.attributi");
+
+        AttributeSeed seed = attributoCertificato();
+        Attribute creato = new Attribute();
+        creato.setName(seed.getName());
+        when(this.client.createCertifiedAttribute(seed)).thenReturn(ResponseEntity.ok(creato));
+        when(this.client.upsertTenant(ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)).thenReturn(ResponseEntity.ok().build());
+        when(this.client.revokeTenantAttribute(ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)).thenReturn(ResponseEntity.ok().build());
+
+        assertEquals(seed.getName(),
+                this.controller.createCertifiedAttribute(AmbienteEnum.COLLAUDO, seed).getBody().getName());
+        assertEquals(200, this.controller.upsertTenant(AmbienteEnum.COLLAUDO, ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)
+                .getStatusCode().value());
+        assertEquals(200, this.controller.revokeTenantAttribute(AmbienteEnum.PRODUZIONE, ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO)
+                .getStatusCode().value());
+
+        verify(this.client).createCertifiedAttribute(seed);
+        verify(this.client).upsertTenant(ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO);
+        verify(this.client).revokeTenantAttribute(ORIGIN, EXTERNAL_ID, CODICE_ATTRIBUTO);
+    }
+
+    private AttributeSeed attributoCertificato() {
+        AttributeSeed seed = new AttributeSeed();
+        seed.setCode(CODICE_ATTRIBUTO);
+        seed.setName("Attributo di prova");
+        seed.setDescription("Attributo certificato usato nei test di autorizzazione");
+        return seed;
     }
 
     /**

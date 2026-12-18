@@ -12,10 +12,15 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.apache.commons.codec.binary.Base64;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.govway.catalogo.InfoProfilo;
 import org.govway.catalogo.OpenAPI2SpringBoot;
 import org.govway.catalogo.authorization.CoreAuthorization;
@@ -37,6 +42,8 @@ import org.govway.catalogo.exception.BadRequestException;
 import org.govway.catalogo.exception.ConflictException;
 import org.govway.catalogo.servlets.model.StatoUpdate;
 import java.util.Optional;
+import org.govway.catalogo.core.business.utils.ConfigurazioneEService;
+import org.govway.catalogo.core.business.utils.UrlInvocazioneProfiloDominio;
 import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.services.ApiService;
 import org.govway.catalogo.exception.NotAuthorizedException;
@@ -87,6 +94,7 @@ import org.govway.catalogo.servlets.model.ProtocolloDettaglioEnum;
 import org.govway.catalogo.assembler.ApiDettaglioAssembler;
 import org.govway.catalogo.servlets.model.Dominio;
 import org.govway.catalogo.servlets.model.DominioCreate;
+import org.govway.catalogo.servlets.model.DominioUpdate;
 import org.govway.catalogo.servlets.model.DownloadSpecificaAPIModeEnum;
 import org.govway.catalogo.servlets.model.Gruppo;
 import org.govway.catalogo.servlets.model.GruppoCreate;
@@ -100,6 +108,7 @@ import org.govway.catalogo.servlets.model.IdentificativoServizioUpdate;
 import org.govway.catalogo.servlets.model.Organizzazione;
 import org.govway.catalogo.servlets.model.OrganizzazioneCreate;
 import org.govway.catalogo.servlets.model.PagedModelAllegato;
+import org.govway.catalogo.servlets.model.ItemApi;
 import org.govway.catalogo.servlets.model.PagedModelItemApi;
 import org.govway.catalogo.servlets.model.ProprietaCustom;
 import org.govway.catalogo.servlets.model.ProtocolloEnum;
@@ -211,6 +220,9 @@ public class APITest {
     ApiDettaglioAssembler apiDettaglioAssembler;
 
     @Autowired
+    ConfigurazioneEService configurazioneEService;
+
+    @Autowired
     ToolsController toolsController;
 
     @PersistenceContext
@@ -218,6 +230,9 @@ public class APITest {
 
     @Autowired
     private ApiService apiService;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private static final String UTENTE_GESTORE = "gestore";
     private static UUID ID_UTENTE_GESTORE;
@@ -1054,6 +1069,38 @@ public class APITest {
         assertNotNull(response.getBody());
         assertEquals(1, response.getBody().getContent().size());
         assertEquals(responseApi.getBody().getNome(), response.getBody().getContent().get(0).getNome());
+    }
+
+    /**
+     * Issue 500: per un package l'elenco delle API filtra sui servizi componenti con una EXISTS e
+     * non con un join per componente: compaiono le API di tutti i componenti, ciascuna una volta.
+     */
+    @Test
+    void testListAPIPackageComponenti() {
+    	Dominio dominio = this.getDominio();
+    	Servizio componente1 = creaServizio("componente_package_1", dominio.getIdDominio(), false, null);
+    	Servizio componente2 = creaServizio("componente_package_2", dominio.getIdDominio(), false, null);
+    	Servizio esterno = creaServizio("servizio_fuori_package", dominio.getIdDominio(), false, null);
+    	UUID idApi1 = creaApi("API_COMPONENTE_1", 1, componente1).getBody().getIdApi();
+    	UUID idApi2 = creaApi("API_COMPONENTE_2", 1, componente2).getBody().getIdApi();
+    	assertEquals(HttpStatus.OK, creaApi("API_FUORI_PACKAGE", 1, esterno).getStatusCode());
+
+    	ServizioCreate packageCreate = CommonUtils.getServizioCreate();
+    	packageCreate.setNome("package_componenti");
+    	packageCreate.setPackage(true);
+    	packageCreate.setIdDominio(dominio.getIdDominio());
+    	UUID idPackage = serviziController.createServizio(packageCreate).getBody().getIdServizio();
+    	serviziController.associaComponentePackage(idPackage, componente1.getIdServizio());
+    	serviziController.associaComponentePackage(idPackage, componente2.getIdServizio());
+    	this.entityManager.flush();
+    	this.entityManager.clear();
+
+    	ResponseEntity<PagedModelItemApi> response = apiController.listAPI(idPackage, null, null, null, null, null, 0, 10, null);
+
+    	assertEquals(HttpStatus.OK, response.getStatusCode());
+    	assertEquals(Set.of(idApi1, idApi2),
+    			response.getBody().getContent().stream().map(ItemApi::getIdApi).collect(Collectors.toSet()));
+    	assertEquals(2L, response.getBody().getPage().getTotalElements());
     }
 
     @Test
@@ -2234,6 +2281,79 @@ public class APITest {
     	assertEquals("gruppi_auth_type.profilo", e.getParameters().get("campo"));
     }
 
+    /** Esegue il test con le voci dei domini dei profili indicate, ripristinando poi quelle della configurazione. */
+    private void conUrlInvocazioneProfili(Map<String, List<UrlInvocazioneProfiloDominio>> voci, Runnable test) {
+    	Map<String, List<UrlInvocazioneProfiloDominio>> originali = this.configurazioneEService.getUrlInvocazioneProfili();
+    	Map<String, List<UrlInvocazioneProfiloDominio>> modificate = new LinkedHashMap<>(originali);
+    	modificate.putAll(voci);
+    	try {
+    		this.configurazioneEService.setUrlInvocazioneProfili(modificate);
+    		test.run();
+    	} finally {
+    		this.configurazioneEService.setUrlInvocazioneProfili(originali);
+    	}
+    }
+
+    @Test
+    void testGetUrlInvocazioneAPIDaProfiloEDominio() {
+    	Dominio dominio = this.getDominio();
+    	Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    	conUrlInvocazioneProfili(Map.of("INTERNO_HTTPS", List.of(
+    			new UrlInvocazioneProfiloDominio(dominio.getNome(), null, "#prefix#/profilo", "https://gw-profilo-coll", null),
+    			// voce dei servizi intermediati: non si applica a un'erogazione
+    			new UrlInvocazioneProfiloDominio(dominio.getNome(), true, null, "https://gw-fruizioni-coll", null))), () -> {
+
+    		ResponseEntity<API> api = apiController.createApi(getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS"));
+    		assertEquals(HttpStatus.OK, api.getStatusCode());
+
+    		ResponseEntity<UrlInvocazioneAPI> url = apiController.getUrlInvocazioneAPI(api.getBody().getIdApi(), AmbienteEnum.COLLAUDO);
+    		assertEquals("https://gw-profilo-coll/profilo", url.getBody().getUrlInvocazione());
+    	});
+    }
+
+    @Test
+    void testCreateApiProfiliConUrlInvocazioneDiscordantiRifiutata() {
+    	Dominio dominio = this.getDominio();
+    	Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    	// INTERNO_HTTP_BASIC non ha voci per il dominio: la URL predefinita sarebbe ambigua
+    	conUrlInvocazioneProfili(Map.of("INTERNO_HTTPS", List.of(
+    			new UrlInvocazioneProfiloDominio(dominio.getNome(), null, null, "https://gw-profilo-coll", null))), () -> {
+
+    		APICreate apiCreate = getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS");
+    		AuthTypeApiResource basic = new AuthTypeApiResource();
+    		basic.setProfilo("INTERNO_HTTP_BASIC");
+    		basic.setResources(List.of("risorsa2"));
+    		apiCreate.setGruppiAuthType(List.of(apiCreate.getGruppiAuthType().get(0), basic));
+
+    		BadRequestException e = assertThrows(BadRequestException.class, () -> apiController.createApi(apiCreate));
+    		assertEquals(ErrorCode.VAL_400_PROFILO_URL_INVOCAZIONE, e.getErrorCode());
+    		assertEquals("INTERNO_HTTPS", e.getParameters().get("profilo"));
+    		assertEquals("INTERNO_HTTP_BASIC", e.getParameters().get("profiloDiscordante"));
+    		assertEquals(dominio.getNome(), e.getParameters().get("dominio"));
+    		assertEquals("gruppi_auth_type.profilo", e.getParameters().get("campo"));
+    	});
+    }
+
+    @Test
+    void testCreateApiProfiliConStessaUrlInvocazioneAccettata() {
+    	Dominio dominio = this.getDominio();
+    	Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    	UrlInvocazioneProfiloDominio voce = new UrlInvocazioneProfiloDominio(dominio.getNome(), null, null, "https://gw-profilo-coll", null);
+    	conUrlInvocazioneProfili(Map.of("INTERNO_HTTPS", List.of(voce), "INTERNO_HTTP_BASIC", List.of(voce)), () -> {
+
+    		APICreate apiCreate = getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS");
+    		AuthTypeApiResource basic = new AuthTypeApiResource();
+    		basic.setProfilo("INTERNO_HTTP_BASIC");
+    		basic.setResources(List.of("risorsa2"));
+    		apiCreate.setGruppiAuthType(List.of(apiCreate.getGruppiAuthType().get(0), basic));
+
+    		assertEquals(HttpStatus.OK, apiController.createApi(apiCreate).getStatusCode());
+    	});
+    }
+
     // Issue 457: profilo SOAP su un'API REST
     @Test
     void testCreateApiProfiloNonCompatibile() {
@@ -2847,6 +2967,69 @@ public class APITest {
     }
 
     /**
+     * Legge l'aggiornamento come il message converter REST, cosi` da distinguere la specifica assente da quella a null.
+     */
+    private ApiUpdate leggiApiUpdate(String json) throws Exception {
+    	return this.objectMapper.readValue(json, ApiUpdate.class);
+    }
+
+    // Issue 527: "specifica": null rimuove la specifica dell'ambiente e riporta il protocollo al default
+    @Test
+    void testUpdateApiRimozioneSpecifica() throws Exception {
+    	setSupportoSwagger2(true);
+    	ResponseEntity<API> api;
+    	try {
+    		api = apiController.createApi(getAPICreateConSpecifica(CommonUtils.swagger2Spec));
+    	} finally {
+    		setSupportoSwagger2(false);
+    	}
+    	assertNotNull(api.getBody().getConfigurazioneCollaudo().getSpecifica());
+
+    	// Corpo della segnalazione
+    	ApiUpdate apiUpdate = leggiApiUpdate("{\"configurazione_collaudo\":{\"protocollo\":\"rest\",\"dati_erogazione\":{},"
+    			+ "\"specifica\":null,\"url_invocazione\":[\"default\"],\"rate_limiting\":[]}}");
+
+    	ResponseEntity<API> aggiornata = apiController.updateApi(api.getBody().getIdApi(), apiUpdate, null);
+
+    	assertEquals(HttpStatus.OK, aggiornata.getStatusCode());
+    	assertNull(aggiornata.getBody().getConfigurazioneCollaudo().getSpecifica());
+    	assertEquals(ProtocolloDettaglioEnum.OPENAPI_3, aggiornata.getBody().getConfigurazioneCollaudo().getProtocolloDettaglio());
+    }
+
+    // Issue 527: un blocco senza il campo specifica (Issue 454) la lascia invariata
+    @Test
+    void testUpdateApiSpecificaAssenteInvariata() throws Exception {
+    	ResponseEntity<API> api = apiController.createApi(getAPICreateConSpecifica(CommonUtils.openApiSpec));
+    	UUID uuidSpecifica = api.getBody().getConfigurazioneCollaudo().getSpecifica().getUuid();
+
+    	ApiUpdate apiUpdate = leggiApiUpdate("{\"configurazione_collaudo\":{\"url_invocazione\":[\"default\"]}}");
+
+    	ResponseEntity<API> aggiornata = apiController.updateApi(api.getBody().getIdApi(), apiUpdate, null);
+
+    	assertEquals(HttpStatus.OK, aggiornata.getStatusCode());
+    	assertEquals(uuidSpecifica, aggiornata.getBody().getConfigurazioneCollaudo().getSpecifica().getUuid());
+    	assertEquals(ProtocolloDettaglioEnum.OPENAPI_3, aggiornata.getBody().getConfigurazioneCollaudo().getProtocolloDettaglio());
+    }
+
+    // Issue 527: con la specifica obbligatoria in configurazione la rimozione e` rifiutata
+    @Test
+    void testUpdateApiRimozioneSpecificaObbligatoriaRifiutata() throws Exception {
+    	ResponseEntity<API> api = apiController.createApi(getAPICreateConSpecifica(CommonUtils.openApiSpec));
+    	ApiUpdate apiUpdate = leggiApiUpdate("{\"configurazione_collaudo\":{\"specifica\":null}}");
+
+    	Boolean obbligatorioPrima = this.configurazione.getServizio().getApi().isSpecificaObbligatorio();
+    	this.configurazione.getServizio().getApi().setSpecificaObbligatorio(true);
+    	try {
+    		BadRequestException e = assertThrows(BadRequestException.class,
+    				() -> apiController.updateApi(api.getBody().getIdApi(), apiUpdate, null));
+    		assertEquals(ErrorCode.VAL_400_REQUIRED, e.getErrorCode());
+    		assertEquals("configurazione_collaudo.specifica", e.getParameters().get("campo"));
+    	} finally {
+    		this.configurazione.getServizio().getApi().setSpecificaObbligatorio(obbligatorioPrima);
+    	}
+    }
+
+    /**
      * Crea una API con le URL di invocazione indicate associate alle specifiche dei due ambienti.
      * Gli identificativi disponibili sono quelli della configurazione di test
      * (collaudo: gw_esterno, gw_dedicato; produzione: gw_esterno) piu` "default".
@@ -3429,5 +3612,282 @@ public class APITest {
     	} finally {
     		ripristina.run();
     	}
+    }
+
+    // ==================== Issue 479: soggetti del dominio e soggetto dell'API ====================
+
+    private static final String SOGGETTO_DEFAULT = "nome_soggetto";
+
+    /**
+     * Dominio con il soggetto di default (nome_soggetto) e i soggetti aggiuntivi indicati, tutti della stessa
+     * organizzazione. Restituisce il dominio; gli identificativi dei soggetti sono in soggettiTest.
+     */
+    private final java.util.Map<String, UUID> soggettiTest = new java.util.HashMap<>();
+
+    private Dominio getDominioConSoggetti(String... aggiuntivi) {
+    	Dominio dominio = this.getDominio();
+    	this.soggettiTest.clear();
+    	this.soggettiTest.put(SOGGETTO_DEFAULT, this.idSoggetto);
+
+    	List<UUID> idSoggetti = new ArrayList<>();
+    	for(String nome: aggiuntivi) {
+    		UUID id = creaSoggetto(nome);
+    		this.soggettiTest.put(nome, id);
+    		idSoggetti.add(id);
+    	}
+
+    	DominioUpdate update = new DominioUpdate();
+    	update.setNome(dominio.getNome());
+    	update.setIdSoggettoReferente(this.idSoggetto);
+    	update.setVisibilita(dominio.getVisibilita());
+    	update.setIdSoggetti(idSoggetti);
+    	ResponseEntity<Dominio> aggiornato = dominiController.updateDominio(dominio.getIdDominio(), update);
+    	assertEquals(HttpStatus.OK, aggiornato.getStatusCode());
+    	return aggiornato.getBody();
+    }
+
+    private APICreate getApiCreateProfili(String nome, Servizio servizio, String... profili) {
+    	APICreate apiCreate = getApiCreateDominio(nome, servizio, profili[0]);
+    	List<AuthTypeApiResource> gruppi = new ArrayList<>();
+    	for(String profilo: profili) {
+    		AuthTypeApiResource authType = new AuthTypeApiResource();
+    		authType.setProfilo(profilo);
+    		authType.setResources(List.of("risorsa_" + profilo));
+    		gruppi.add(authType);
+    	}
+    	apiCreate.setGruppiAuthType(gruppi);
+    	return apiCreate;
+    }
+
+    private String nomeSoggetto(API api) {
+    	return api.getSoggetto().getNome();
+    }
+
+    private void conSoggettiProfilo(String profilo, List<String> soggetti, Runnable test) {
+    	ConfigurazioneProfilo configurazioneProfilo = getProfiloConfigurazione(profilo);
+    	List<String> precedenti = configurazioneProfilo.getSoggetti();
+    	try {
+    		configurazioneProfilo.setSoggetti(soggetti);
+    		test.run();
+    	} finally {
+    		configurazioneProfilo.setSoggetti(precedenti);
+    	}
+    }
+
+    @Test
+    void testSoggettoApiDefaultDelDominio() {
+    	Dominio dominio = getDominioConSoggetti("soggetto_b");
+    	Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    	// nessun profilo limita i soggetti: soggetto di default del dominio
+    	API api = apiController.createApi(getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS")).getBody();
+    	assertEquals(SOGGETTO_DEFAULT, nomeSoggetto(api));
+    	assertEquals(SOGGETTO_DEFAULT, nomeSoggetto(apiController.getAPI(api.getIdApi()).getBody()));
+    }
+
+    @Test
+    void testSoggettoApiNellaLista() {
+    	Dominio dominio = getDominioConSoggetti("soggetto_b");
+    	Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+    	apiController.createApi(getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS"));
+    	APICreate conB = getApiCreateDominio("API_Y", servizio, "INTERNO_HTTPS");
+    	conB.setIdSoggetto(this.soggettiTest.get("soggetto_b"));
+    	apiController.createApi(conB);
+
+    	// il soggetto dell'API e` anche nelle liste (ItemApi), per il monitoraggio delle API
+    	Map<String, String> soggetti = apiController.listAPI(servizio.getIdServizio(), null, null, null, null, null, 0, 10, null)
+    			.getBody().getContent().stream()
+    			.collect(Collectors.toMap(ItemApi::getNome, a -> a.getSoggetto().getNome()));
+    	assertEquals(Map.of("API_X", SOGGETTO_DEFAULT, "API_Y", "soggetto_b"), soggetti);
+    }
+
+    @Test
+    void testSoggettoApiPrimoNellOrdineDelProfilo() {
+    	conSoggettiProfilo("INTERNO_HTTPS", List.of("soggetto_esterno", "soggetto_c", "soggetto_b"), () -> {
+    		Dominio dominio = getDominioConSoggetti("soggetto_b", "soggetto_c");
+    		Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    		// il primo soggetto della lista che appartiene al dominio
+    		API api = apiController.createApi(getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS")).getBody();
+    		assertEquals("soggetto_c", nomeSoggetto(api));
+    	});
+    }
+
+    @Test
+    void testSoggettoApiIntersezioneDeiProfili() {
+    	conSoggettiProfilo("INTERNO_HTTPS", List.of("soggetto_b", "soggetto_c"), () ->
+    		conSoggettiProfilo("INTERNO_HTTP_BASIC", List.of("soggetto_c"), () -> {
+    			Dominio dominio = getDominioConSoggetti("soggetto_b", "soggetto_c");
+    			Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    			// soggetto_b e` escluso dal secondo profilo; INTERNO_NO_DATI non limita i soggetti
+    			API api = apiController.createApi(getApiCreateProfili("API_X", servizio, "INTERNO_NO_DATI", "INTERNO_HTTPS", "INTERNO_HTTP_BASIC")).getBody();
+    			assertEquals("soggetto_c", nomeSoggetto(api));
+    		}));
+    }
+
+    @Test
+    void testSoggettoApiProfiloSenzaSoggettiDelDominioRifiutato() {
+    	conSoggettiProfilo("INTERNO_HTTPS", List.of("soggetto_esterno"), () -> {
+    		Dominio dominio = getDominioConSoggetti("soggetto_b");
+    		Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    		BadRequestException e = assertThrows(BadRequestException.class,
+    				() -> apiController.createApi(getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS")));
+    		assertEquals(ErrorCode.VAL_400_PROFILO_SOGGETTO, e.getErrorCode());
+    		assertEquals("INTERNO_HTTPS", e.getParameters().get("profilo"));
+    		assertEquals(dominio.getNome(), e.getParameters().get("dominio"));
+    	});
+    }
+
+    @Test
+    void testSoggettoApiSceltoDalGestore() {
+    	conSoggettiProfilo("INTERNO_HTTPS", List.of("soggetto_b", SOGGETTO_DEFAULT), () -> {
+    		Dominio dominio = getDominioConSoggetti("soggetto_b", "soggetto_c");
+    		Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    		APICreate apiCreate = getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS");
+    		apiCreate.setIdSoggetto(this.soggettiTest.get(SOGGETTO_DEFAULT));
+    		assertEquals(SOGGETTO_DEFAULT, nomeSoggetto(apiController.createApi(apiCreate).getBody()));
+
+    		// soggetto del dominio non ammesso dal profilo
+    		APICreate nonAmmesso = getApiCreateDominio("API_Y", servizio, "INTERNO_HTTPS");
+    		nonAmmesso.setIdSoggetto(this.soggettiTest.get("soggetto_c"));
+    		BadRequestException e = assertThrows(BadRequestException.class, () -> apiController.createApi(nonAmmesso));
+    		assertEquals(ErrorCode.API_400_SOGGETTO, e.getErrorCode());
+    		assertEquals("soggetto_b, " + SOGGETTO_DEFAULT, e.getParameters().get("soggettiAmmessi"));
+    		assertEquals(dominio.getNome(), e.getParameters().get("dominio"));
+    	});
+    }
+
+    @Test
+    void testSoggettoApiMantenutoSeAncoraAmmesso() {
+    	conSoggettiProfilo("INTERNO_HTTP_BASIC", List.of("soggetto_c"), () -> {
+    		Dominio dominio = getDominioConSoggetti("soggetto_b", "soggetto_c");
+    		Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    		APICreate apiCreate = getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS");
+    		apiCreate.setIdSoggetto(this.soggettiTest.get("soggetto_b"));
+    		UUID idApi = apiController.createApi(apiCreate).getBody().getIdApi();
+
+    		// profilo senza lista: la scelta del gestore resta
+    		API api = apiController.updateApi(idApi, getApiUpdateProfilo("INTERNO_NO_DATI", "r1"), null).getBody();
+    		assertEquals("soggetto_b", nomeSoggetto(api));
+
+    		// profilo che esclude soggetto_b: si passa al soggetto automatico
+    		api = apiController.updateApi(idApi, getApiUpdateProfilo("INTERNO_HTTP_BASIC", "r1"), null).getBody();
+    		assertEquals("soggetto_c", nomeSoggetto(api));
+    	});
+    }
+
+    @Test
+    void testSoggettoApiModificaRiservataAlGestore() {
+    	Dominio dominio = getDominioConSoggetti("soggetto_b");
+    	Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+    	UUID idApi = apiController.createApi(getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS")).getBody().getIdApi();
+
+    	String principalCoordinatore = "utente_coordinatore_soggetto_api";
+    	UtenteCreate coordinatore = CommonUtils.getUtenteCreate();
+    	coordinatore.setPrincipal(principalCoordinatore);
+    	coordinatore.setRuolo(RuoloUtenteEnum.COORDINATORE);
+    	CommonUtils.setOrganizzazione(coordinatore, idOrganizzazione);
+    	coordinatore.setStato(StatoUtenteEnum.ABILITATO);
+    	utentiController.createUtente(coordinatore);
+    	CommonUtils.getSessionUtente(principalCoordinatore, securityContext, authentication, utenteService);
+
+    	// il soggetto attuale si puo` reinviare
+    	Integer versione = apiController.getAPI(idApi).getBody().getVersione();
+    	ApiUpdate stessoSoggetto = getApiUpdate("API_X", versione);
+    	stessoSoggetto.getIdentificativo().setRuolo(RuoloAPIEnum.DOMINIO);
+    	stessoSoggetto.getIdentificativo().setIdSoggetto(this.soggettiTest.get(SOGGETTO_DEFAULT));
+    	assertEquals(SOGGETTO_DEFAULT, nomeSoggetto(apiController.updateApi(idApi, stessoSoggetto, null).getBody()));
+
+    	// un soggetto diverso lo sceglie solo il gestore
+    	ApiUpdate altroSoggetto = getApiUpdate("API_X", versione);
+    	altroSoggetto.getIdentificativo().setRuolo(RuoloAPIEnum.DOMINIO);
+    	altroSoggetto.getIdentificativo().setIdSoggetto(this.soggettiTest.get("soggetto_b"));
+    	NotAuthorizedException e = assertThrows(NotAuthorizedException.class, () -> apiController.updateApi(idApi, altroSoggetto, null));
+    	assertEquals(ErrorCode.AUT_403_SOGGETTO_API, e.getErrorCode());
+    	assertEquals("soggetto_b", e.getParameters().get("soggetto"));
+
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+    	assertEquals("soggetto_b", nomeSoggetto(apiController.updateApi(idApi, altroSoggetto, null).getBody()));
+    }
+
+    @Test
+    void testSoggettoApiUnivocitaPerSoggetto() {
+    	Dominio dominio = getDominioConSoggetti("soggetto_b");
+    	Servizio servizio1 = creaServizio("servizio_1", dominio.getIdDominio(), false, null);
+    	Servizio servizio2 = creaServizio("servizio_2", dominio.getIdDominio(), false, null);
+
+    	apiController.createApi(getApiCreateDominio("API_X", servizio1, "INTERNO_HTTPS"));
+
+    	// stesso nome e versione con lo stesso soggetto: conflitto
+    	ConflictException e = assertThrows(ConflictException.class,
+    			() -> apiController.createApi(getApiCreateDominio("API_X", servizio2, "INTERNO_HTTPS")));
+    	assertEquals(ErrorCode.API_409, e.getErrorCode());
+    	assertEquals(SOGGETTO_DEFAULT, e.getParameters().get("soggetto"));
+
+    	// con un altro soggetto del dominio e` un'API diversa
+    	APICreate altroSoggetto = getApiCreateDominio("API_X", servizio2, "INTERNO_HTTPS");
+    	altroSoggetto.setIdSoggetto(this.soggettiTest.get("soggetto_b"));
+    	ResponseEntity<API> creata = apiController.createApi(altroSoggetto);
+    	assertEquals(HttpStatus.OK, creata.getStatusCode());
+
+    	// il cambio di soggetto ricontrolla l'univocita`
+    	UUID idApi = creata.getBody().getIdApi();
+    	ApiUpdate update = getApiUpdate("API_X", creata.getBody().getVersione());
+    	update.getIdentificativo().setRuolo(RuoloAPIEnum.DOMINIO);
+    	update.getIdentificativo().setIdSoggetto(this.soggettiTest.get(SOGGETTO_DEFAULT));
+    	ConflictException e2 = assertThrows(ConflictException.class, () -> apiController.updateApi(idApi, update, null));
+    	assertEquals(ErrorCode.API_409, e2.getErrorCode());
+    }
+
+    @Test
+    void testSoggettoApiCambioDominioDelServizio() {
+    	Dominio dominio = getDominioConSoggetti("soggetto_b");
+    	Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+    	APICreate apiCreate = getApiCreateDominio("API_X", servizio, "INTERNO_HTTPS");
+    	apiCreate.setIdSoggetto(this.soggettiTest.get("soggetto_b"));
+    	UUID idApi = apiController.createApi(apiCreate).getBody().getIdApi();
+
+    	// nuovo dominio con soggetto_b non di default: il soggetto resta
+    	DominioCreate conB = CommonUtils.getDominioCreate();
+    	conB.setNome("dominio_con_b");
+    	conB.setIdSoggettoReferente(this.soggettiTest.get(SOGGETTO_DEFAULT));
+    	conB.setIdSoggetti(List.of(this.soggettiTest.get("soggetto_b")));
+    	UUID idDominioConB = dominiController.createDominio(conB).getBody().getIdDominio();
+    	serviziController.updateServizio(servizio.getIdServizio(), null, getServizioUpdate(servizio, idDominioConB, false, null));
+    	assertEquals("soggetto_b", nomeSoggetto(apiController.getAPI(idApi).getBody()));
+
+    	// nuovo dominio senza soggetto_b: soggetto automatico del nuovo dominio
+    	DominioCreate senzaB = CommonUtils.getDominioCreate();
+    	senzaB.setNome("dominio_senza_b");
+    	senzaB.setIdSoggettoReferente(this.soggettiTest.get(SOGGETTO_DEFAULT));
+    	UUID idDominioSenzaB = dominiController.createDominio(senzaB).getBody().getIdDominio();
+    	serviziController.updateServizio(servizio.getIdServizio(), null, getServizioUpdate(servizio, idDominioSenzaB, false, null));
+    	assertEquals(SOGGETTO_DEFAULT, nomeSoggetto(apiController.getAPI(idApi).getBody()));
+    }
+
+    @Test
+    void testListSoggettiApiServizio() {
+    	conSoggettiProfilo("INTERNO_HTTPS", List.of("soggetto_c", "soggetto_esterno", "soggetto_b"), () -> {
+    		Dominio dominio = getDominioConSoggetti("soggetto_b", "soggetto_c");
+    		Servizio servizio = creaServizio("servizio_erogazione", dominio.getIdDominio(), false, null);
+
+    		// senza profili: soggetti del dominio, prima il default
+    		List<String> soggetti = serviziController.listSoggettiApiServizio(servizio.getIdServizio(), null).getBody().getContent()
+    				.stream().map(s -> s.getNome()).toList();
+    		assertEquals(List.of(SOGGETTO_DEFAULT, "soggetto_b", "soggetto_c"), soggetti);
+
+    		// con il profilo: soggetti ammessi nell'ordine del profilo
+    		soggetti = serviziController.listSoggettiApiServizio(servizio.getIdServizio(), List.of("INTERNO_HTTPS")).getBody().getContent()
+    				.stream().map(s -> s.getNome()).toList();
+    		assertEquals(List.of("soggetto_c", "soggetto_b"), soggetti);
+
+    		BadRequestException e = assertThrows(BadRequestException.class,
+    				() -> serviziController.listSoggettiApiServizio(servizio.getIdServizio(), List.of("PROFILO_INESISTENTE")));
+    		assertEquals(ErrorCode.VAL_400_PROFILE, e.getErrorCode());
+    	});
     }
 }

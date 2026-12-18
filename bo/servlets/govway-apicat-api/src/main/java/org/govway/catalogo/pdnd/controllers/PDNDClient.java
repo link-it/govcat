@@ -45,6 +45,7 @@ import org.govway.catalogo.servlets.pdnd.model.JWK;
 import org.govway.catalogo.servlets.pdnd.model.Organization;
 import org.govway.catalogo.servlets.pdnd.model.Problem;
 import org.govway.catalogo.servlets.pdnd.model.Purpose;
+import org.govway.catalogo.servlets.pdnd.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.model.Purposes;
 import org.govway.catalogo.servlets.pdnd.model.Subscriber;
 import org.govway.catalogo.servlets.pdnd.model.Subscribers;
@@ -176,6 +177,13 @@ public class PDNDClient implements IPDNDClient {
 	 */
 	public ResponseEntity<Purpose> approvePurpose(UUID purposeId) {
 		throw notImplemented("approvePurpose");
+	}
+
+	/**
+	 * L'API PDND v1 non prevede il rifiuto di una finalita'.
+	 */
+	public ResponseEntity<Purpose> rejectPurpose(UUID purposeId, PurposeRejection purposeRejection) {
+		throw notImplemented("rejectPurpose");
 	}
 
 	/**

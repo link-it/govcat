@@ -83,6 +83,7 @@ import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.ExternalId;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Key;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Problem;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Purpose;
+import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Purposes;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.PurposeVersionState;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.PurposeVersion;
@@ -291,6 +292,27 @@ public class PDNDMockServerV3 {
 		}
 
 		return ResponseEntity.ok(approvata);
+	}
+
+	/**
+	 * Rifiuta la versione in attesa di approvazione: senza una versione corrente la finalita'
+	 * resta con la sola versione rifiutata, altrimenti mantiene lo stato della corrente, come
+	 * avviene nella PDND.
+	 */
+	public ResponseEntity<Purpose> rejectPurpose(UUID purposeId, PurposeRejection purposeRejection) {
+		checkInput(purposeId);
+
+		Purpose rifiutata = copia(readMockResponsePurpose(purposeId), Purpose.class);
+
+		PurposeVersion inAttesa = rifiutata.getWaitingForApprovalVersion();
+		if(inAttesa != null) {
+			inAttesa.setState(PurposeVersionState.REJECTED);
+			inAttesa.setRejectionReason(purposeRejection != null ? purposeRejection.getRejectionReason() : null);
+			rifiutata.setRejectedVersion(inAttesa);
+			rifiutata.setWaitingForApprovalVersion(null);
+		}
+
+		return ResponseEntity.ok(rifiutata);
 	}
 
 	public ResponseEntity<Purpose> suspendPurpose(UUID purposeId) {

@@ -19,11 +19,11 @@
 import { AfterContentChecked, Component, HostListener, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
-import { AbstractControl, FormControl, FormGroup, UntypedFormControl, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 
 import { ConfigService, Tools, SearchBarFormComponent, FieldClass, YesnoDialogBsComponent, COMPONENTS_IMPORTS } from '@linkit/components';
 import { OpenAPIService } from '@app/services/openAPI.service';
@@ -516,6 +516,7 @@ export class ServizioCategorieComponent implements OnInit, AfterContentChecked {
   }
 
   _canAddMapper = (): boolean => {
+    if (this.authenticationService.isSolaLettura()) { return false; }
     const _cnm = this.authenticationService._getClassesNotModifiable('servizio', 'servizio', this.service?.stato);
     const _lstPerm = [];
     if (_.indexOf(_cnm, 'referente') === -1) {

@@ -1,3 +1,419 @@
+2026-12-17  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: il "Registro operazioni" diventa "Audit" in menu, titoli, breadcrumb e
+	  bottoni (italiano e inglese).
+	Issue 411: la voce "Audit" di servizi e adesioni compare a chi vede "Gestione" o
+	  "Configura"; nell'adesione è anche in vetrina e nel menu tre punti del wizard.
+	Issue 411: nel dettaglio dell'audit i file sono mostrati con dimensione, algoritmo e
+	  digest abbreviato (tooltip e copia del digest completo), sia nelle modifiche sia nel body.
+	Issue 411: la gestione organizzazione è divisa nelle sezioni Utenti, Domini e Audit
+	  (navigazione a segmenti, una rotta per sezione); "Da gestire" diventa un filtro di Utenti.
+	  L'Audit di domini e utenti e i referenti dei domini mantengono il breadcrumb dell'organizzazione.
+	Issue 411: l'Audit filtrato su un oggetto (servizio, adesione, ...) ha sempre il titolo "Audit";
+	  "Le mie operazioni" resta solo per l'Audit senza filtri dell'utente senza ruoli di gestione.
+	Issue 411: nel dettaglio dell'audit i collegamenti agli oggetti (API, servizio, adesione,
+	  gruppo, ...) si aprono in una nuova scheda; il pannello resta aperto.
+	Issue 411: nei dettagli di client, domini, gruppi, soggetti, utenti e classi utente l'Audit
+	  passa nel menu tre punti; aggiunto l'Audit delle classi utente.
+	Gestione/Configura e ritorno alla vetrina di servizi e adesioni come pulsanti fuori dal menu
+	  tre punti, configurabili con AppConfig.Layout.Actions (management, backToView: "button" o "menu",
+	  default "button"). L'eliminazione del servizio passa nel menu, ultima e separata, con il motivo
+	  in tooltip se non eliminabile; nell'adesione separata dall'Audit.
+	Issue 411: nei dati tecnici del dettaglio dell'audit i parametri della query string, decodificati
+	  uno per riga (tooltip e copia con il valore originale); i contenuti dell'operazione non sono
+	  mostrati per le letture.
+	Issue 411: la tab "Configurazione GovWay" dell'audit compare solo con la configurazione automatica
+	  delle adesioni attiva.
+	Fix: il clic su un gruppo nella vetrina del servizio apre la lista nel gruppo invece di ripristinare
+	  la ricerca fissata aprendo il servizio (resta solo il filtro sugli archiviati).
+	Issue 479: nel dominio, con un solo soggetto nell'organizzazione, il soggetto referente è proposto
+	  e "Altri soggetti" è nascosto (in vista se il dominio non ne ha); nella select "Chi espone l'API"
+	  tra parentesi l'organizzazione invece del soggetto.
+	Pulsante "Altre azioni" (tre puntini) dei dettagli allineato a quello del servizio: stile non
+	  terziario e stessa distanza dagli altri pulsanti.
+	Fix: nella gestione organizzazione le liste di Utenti, Domini e Audit occupano lo spazio sotto la
+	  scheda dell'organizzazione e non tagliano più gli ultimi elementi.
+	Accessibilità: nei menu tre punti dei dettagli e nella cronologia della ricerca le voci sono
+	  elementi di elenco (tolto role="presentation"); contrasto del chip "Riuscita" nel dettaglio
+	  dell'Audit portato sopra 4.5:1.
+	Fix: rimosso dal dettaglio del dominio l'import di HasPermissionDirective non più usato (warning NG8113).
+
+2026-12-17  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 411: nei contenuti del registro di audit i contenuti binari e i file sono riportati con
+	  un oggetto {"dimensione": N, "sha256": "<hex>"} (nuovo schema ContenutoFileAudit) al posto
+	  della stringa "[N byte, sha256:...]": in diff come valore di prima/dopo (es. raw_data dei
+	  documenti, che resta il nome del campo del modello), in payload al posto dei file in base64
+	  e dei body binari. Restano stringhe i soli casi senza dati certi: file non in base64 valido
+	  e payload oltre la dimensione massima.
+	Issue 411: algoritmo del digest dei file nel registro di audit configurabile con la nuova
+	  proprietà audit.digest.algoritmo (default SHA-256; ammessi SHA-256, SHA-384, SHA-512,
+	  SHA-512/256, SHA3-256, SHA3-384 e SHA3-512, un valore diverso blocca l'avvio). L'oggetto
+	  ContenutoFileAudit diventa {"dimensione": N, "algoritmo": "SHA-256", "digest": "<hex>"}
+	  al posto di {"dimensione": N, "sha256": "<hex>"}, così ogni riga resta verificabile anche
+	  dopo un cambio di algoritmo.
+	Issue 411: nel registro di audit filtrato per un servizio o un'adesione chi vi ha un ruolo
+	  vede anche le operazioni degli altri utenti, non più solo le proprie: sul servizio (non
+	  package) quelle sul servizio e sulle sue API e, per referenti e referenti tecnici del
+	  servizio o del dominio, anche quelle sulle adesioni; sull'adesione tutte le sue operazioni.
+	  Il registro senza filtri resta invariato; il dettaglio GET /audit/{id_operazione} segue la
+	  stessa regola.
+	Issue 411: nel registro di audit è salvata anche la query string della richiesta (nuova
+	  colonna query di audit_operazioni, nuovo campo query di ItemAudit), così come ricevuta e
+	  sempre, indipendentemente da audit.analisi_contenuti; i valori dei parametri riservati
+	  (password, secret, ...) sono mascherati. La colonna è aggiunta in V2.5.2__upgrade.sql, anche
+	  con ALTER TABLE per le installazioni che hanno già creato la tabella.
+
+2026-12-16  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 527: nella modifica di un'API "specifica": null nel blocco configurazione_collaudo o
+	  configurazione_produzione non rimuoveva la specifica; ora la rimuove e riporta il protocollo
+	  al default; il campo assente la lascia invariata. Con la specifica obbligatoria in
+	  configurazione la rimozione è rifiutata (400 VAL_400_REQUIRED).
+	Issue 411: digest SHA-256 dei file nei contenuti del registro di audit, nel formato
+	  sha256:<hex> calcolato sui byte del file: in diff i contenuti binari e dei documenti
+	  diventano "[N byte, sha256:...]", in payload i file in base64 "[contenuto di N byte omesso,
+	  sha256:...]" e i body binari "[body di N byte, sha256:...]", così da identificare con
+	  certezza il file caricato e distinguere due versioni della stessa dimensione.
+
+2026-12-16  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 526: "Base Url interna" diventa "Base URL di backend" nel form dell'API e nei
+	  messaggi sui campi mancanti.
+	Issue 524: descrizione dell'API facoltativa ma, se compilata, di almeno 10 caratteri
+	  senza gli spazi iniziali e finali; le descrizioni più corte già salvate restano valide.
+	Issue 522: il campo "Ruolo" dell'API diventa "Chi espone l'API", con nuove opzioni e
+	  testo d'aiuto; titoli delle liste di API allineati ("API esposte da ...").
+	Issue 520: le opzioni di adesione spiegano anche il caso senza opzioni e parlano di
+	  organizzazione aderente; allineato l'aiuto della multi adesione del dominio.
+	Issue 515: nota negli Allegati del servizio: i descrittori delle API si caricano
+	  nella sezione API.
+	Issue 514: "Documentazione tecnica" diventa "Descrizione estesa tecnico/funzionale",
+	  con il nuovo placeholder.
+	Issue 513: nota sotto i referenti del servizio su cosa fare se la persona non
+	  compare nella lista.
+	Fix: nelle modali "Aggiungi referente" di servizio e adesione l'aiuto sotto Ruolo
+	  descriveva la tipologia del servizio; ora spiega referente e referente tecnico.
+	Issue 411: "Apri l'API" nel dettaglio del registro operazioni apre l'API nel wizard
+	  del servizio, in sola lettura nella fase delle API, invece del dettaglio classico.
+	Fix: negli alberi dei gruppi e delle categorie la freccia per chiudere i rami era
+	  invisibile (dimensione del carattere azzerata dallo stile globale).
+	Issue 411: pagina di dettaglio del gruppo (visualizzazione, modifica, creazione ed
+	  eliminazione) con il registro operazioni del gruppo; la lista apre la pagina al
+	  posto della modale.
+	Fix: il tooltip spiega perché non si può eliminare un gruppo che ne contiene altri,
+	  sia nella lista sia nel menu altre azioni.
+
+2026-12-15  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 508: percorso del file esterno govcat-configuratore.properties indicabile come quello
+	  degli altri file di configurazione (org.govway.api.catalogo.configuratore.resource.path come
+	  system property, variabile d'ambiente o chiave di govcat-batch-configurazione.properties);
+	  senza valore resta il percorso fissato al build. La configurazione di default del
+	  configuratore passa dal jar del configuratore a govcat-batch.war e non è più presente in
+	  govcat-api.war.
+	Issue 509: all'avvio di Tomcat, errori "Unable to create file" su /var/govcat/logs anche con i
+	  file log4j2 esterni configurati, perché log4j caricava da solo il log4j2.xml del WAR prima di
+	  Spring Boot. I file di logging dei WAR si chiamano log4j2-govcat-api.xml,
+	  log4j2-govcat-batch.xml e log4j2-govcat-web.xml, come i nuovi default dei file esterni in
+	  /var/govcat/conf (i file con i nomi precedenti sono ancora letti se mancano i nuovi); non serve
+	  più un log4j2.configurationFile per la fase di avvio.
+	Issue 510: nel batch org.springframework.batch a DEBUG (circa 370 KB di log al minuto), imposto
+	  dall'application.properties incluso nel jar business, che prevaleva sul file log4j2 e non era
+	  modificabile da govcat-batch-configurazione.properties. Il file è rimosso: i livelli li decide
+	  il log4j2. Nella configurazione del WAR e nel modello del file esterno org.springframework,
+	  org.hibernate e il root logger passano da debug a info (restano a debug i log del batch e del
+	  configuratore) e i log di Hibernate vanno in govcat-configurazione-batch_hibernate.log invece
+	  che nel file del batch, dove scrivevano due appender.
+
+2026-12-14  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: dettaglio del registro operazioni, valori delle modifiche su più righe con altezza
+	  massima e scorrimento; nota per i campi modificati con prima e dopo uguali (dato riservato,
+	  troncato o binario).
+	Fix vulnerabilità dipendenze FE: nuovo override di css-what 8.1.0 (GHSA-4x64-245j-54h4,
+	  GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff), usato da beasties in @angular/build.
+
+2026-12-14  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 411: analisi dei contenuti del registro di audit. In diff i testi salvati come byte
+	  (descrizione dell'API, risorse dei profili, metadati dell'utente) sono riportati come testo,
+	  i contenuti binari e i file con la sola dimensione; i campi sono confrontati sui valori
+	  originali, così compaiono anche i cambi che si leggono uguali (valori riservati mascherati,
+	  testi troncati, binari della stessa dimensione) e un'estensione riservata ricreata con un
+	  valore diverso non è più scambiata per una ricreazione identica. In payload il body è quello
+	  ricevuto, letto prima della conversione nel modello dell'API: riporta anche i campi che il
+	  modello non prevede e i null inviati, ed è salvato anche se la conversione fallisce (body non
+	  JSON come testo troncato o, se binario, con la sola dimensione).
+	Issue 497: creazione e modifica di un servizio senza il campo package, risposta 500 invece del
+	  servizio salvato come non package.
+
+2026-12-12  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: registro operazioni, contenuti dell'operazione nel dettaglio in accordion chiusi
+	  (modifiche per entità o parametri e body della richiesta) se audit.analisi_contenuti è
+	  attiva; autenticazione nella sezione "Chi"; tipo di oggetto senza identificativi nella
+	  lista; tab degli ambiti solo nel registro completo e in quello dell'organizzazione.
+	Issue 411: menu laterale, voce attiva in base alla sola sezione dell'URL (il registro di una
+	  risorsa non evidenzia più anche "Registro operazioni").
+
+2026-12-11  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 505: rifiuto delle finalità PDND in attesa di approvazione (prima attivazione o aumento)
+	  con motivazione da 10 a 250 caratteri; finalità rifiutate in coda all'elenco con la motivazione
+	  nel tooltip; etichetta dell'operazione nel registro.
+	Issue 497: form API, profili filtrati per dominio con i domini come oggetti; lista dei domini
+	  vuota equivale a nessun vincolo; avviso se i profili scelti hanno URL di invocazione diverse
+	  nel dominio del servizio.
+
+2026-12-11  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 411: nuova analisi dei contenuti del registro di audit, configurata con
+	  audit.analisi_contenuti di configurazione.json: diff salva le sole modifiche effettivamente
+	  applicate al database dalle operazioni riuscite (entità create, modificate ed eliminate con i
+	  campi prima e dopo, elementi aggiunti e rimossi dalle collezioni, senza le ricreazioni
+	  identiche), payload salva parametri e body della richiesta (file in base64 sostituiti dalla
+	  dimensione, valori riservati mascherati), disabled (default) non salva né mostra nulla. Nuova
+	  colonna contenuti di audit_operazioni ed endpoint GET /audit/{id_operazione} con il dettaglio
+	  dell'operazione e i contenuti; la lista resta senza contenuti. Nome della risorsa anche per
+	  registrazione dei nuovi utenti, notifiche, oggetti letti dalla PDND senza API del catalogo
+	  (e-service, finalità, attributi, enti) e monitoraggio senza API (erogazione o soggetto GovWay
+	  del path); l'API delle operazioni PDND si ricava anche dall'elenco degli accordi restituito.
+	Issue 497: la URL di invocazione predefinita di un'API può dipendere dai suoi profili, dal
+	  dominio del servizio e dal fatto che il servizio sia intermediato (fruizione) o no. I domini
+	  dei profili (servizio.api.profili[].domini) diventano oggetti con nome del dominio,
+	  intermediato (opzionale), url_invocazione, url_prefix_collaudo e url_prefix_produzione; il
+	  solo nome resta accettato. I valori si inseriscono nella catena di risoluzione dopo API e
+	  servizio e prima di dominio, soggetto e configurazione generale; la voce specifica per il tipo
+	  di servizio prevale su quella generica. Un'API con più profili che portano a URL diverse è
+	  rifiutata con 400 VAL.400.PROFILO.URL.INVOCAZIONE. Le URL aggiuntive (Issue 351) non cambiano.
+
+2026-12-10  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: registro operazioni adeguato al nuovo contratto di GET /audit: ruoli con i valori
+	  degli enum dell'API; nel dettaglio link all'API coinvolta e a organizzazione, classe utente
+	  e tassonomia.
+	Issue 477: sola lettura allineata al backend: opzione letta solo da generale.sola_lettura,
+	  errore AUT.403.SOLA.LETTURA, scritture PDND bloccate salvo la ricerca degli e-service.
+
+2026-12-10  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 477: nuova modalità sola lettura, attivabile con il flag generale.sola_lettura di
+	  configurazione.json (default false). Con il flag a true gli utenti diversi dal gestore
+	  consultano servizi e adesioni con le regole di visibilità di sempre, ma ogni operazione di
+	  scrittura (creazione, modifica, cancellazione, cambio di stato, scritture verso la PDND) è
+	  rifiutata con 403 AUT.403.SOLA.LETTURA. Restano disponibili le operazioni di consultazione
+	  esposte in POST (monitoraggio, analisi delle specifiche, token OIDC) e le operazioni
+	  personali: profilo, cambio email, richiesta di associazione a un'organizzazione, notifiche
+	  segnate come lette, registrazione dei nuovi utenti e le proprie impostazioni.
+	Issue 504: l'analisi delle risorse di una specifica OpenAPI 3 (POST /tools/lista-risorse-api)
+	  falliva con DOC.500 se un'operazione definiva il requestBody come riferimento ai components
+	  ($ref a #/components/requestBodies/...). I riferimenti interni vengono ora risolti, anche in
+	  catena; un riferimento non risolvibile o esterno (URL o file, mai scaricato dal server) non
+	  blocca più l'analisi: l'operazione è elencata senza content type. In caso di errore il log
+	  riporta la causa originale.
+	Issue 505: nuova operazione POST /pdnd/v1/{ambiente}/purposes/{purposeId}/reject per rifiutare
+	  la versione di una finalità in attesa di approvazione (prima attivazione o aumento delle
+	  chiamate giornaliere), con motivazione obbligatoria da 10 a 250 caratteri notificata al
+	  fruitore. Come le altre operazioni sul ciclo di vita è riservata al ruolo PDND amministratore
+	  (403 AUT.403.RUOLO.PDND) e disponibile solo con l'API PDND v3 (501 SYS.501 con la v1); invoca
+	  l'operazione rejectPurpose esposta da PagoPA sul gateway m2m v3. Il modello Purpose dell'API
+	  PDND esposta prevede ora lo stato REJECTED e il motivo del rifiuto (rejectionReason): la
+	  finalità con la sola versione rifiutata è restituita dalla lettura e dall'elenco delle
+	  finalità dell'accordo, mentre prima la lettura rispondeva 500 INT.500.PDND e l'elenco la
+	  ometteva. Invariato l'esito della verifica delle finalità nel rate limiting (RIFIUTATA).
+
+2026-12-09  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: link al registro operazioni nel dettaglio di domini, client, soggetti e utenti
+	  (filtro su tipo e id dell'oggetto); pulsanti "Registro operazioni" senza testo blu al passaggio
+	  del mouse, anche nella gestione organizzazione.
+	Issue 411: nuovo layout del dettaglio dell'operazione (chip con esito, ambito, tipo e ambiente,
+	  schede Chi/Oggetto/Dettaglio, dati tecnici richiudibili); link a dominio, client, soggetto e
+	  utente; etichette per tutte le operazioni del catalogo; pulsanti del registro apribili in una
+	  nuova scheda con Ctrl/Cmd o il tasto centrale.
+
+2026-12-07  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: registro operazioni, titolo della riga con operazione e nome dell'oggetto, senza
+	  codice HTTP; tab per ambito al posto del filtro; etichette leggibili per le operazioni PDND;
+	  nel dettaglio autenticazione dopo l'utente; "Risorsa" rinominata "Oggetto"; voce di menu
+	  "Registro operazioni" senza "del servizio"/"dell'adesione".
+	Issue 479: form del dominio con l'organizzazione prima del soggetto referente (fissa per chi non
+	  è gestore o coordinatore); togliere il referente non svuota gli altri soggetti; nel form
+	  dell'API il soggetto è sotto le autenticazioni.
+
+	* [CI/CD]
+	Issue 506: la pipeline GitHub pubblica gli script SQL di creazione e drop del database
+	  (govcat.sql e govcat_drop.sql per PostgreSQL, MySQL, Oracle, H2 e Derby) come artifact
+	  sql-scripts di ogni build e, sui tag, come asset govcat-sql-<tag>.zip della release.
+	  Il job build_BE fallisce se uno degli script non viene generato.
+
+2026-12-04  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Fix vulnerabilità dipendenze FE: overrides aggiornati a tar 8.1.2 (tra cui GHSA-ph3c-p786-j4rp),
+	  minimatch 11.0.10, glob 14.0.7, dompurify 3.5.1; nuovi override di cross-spawn 7.1.2 e
+	  terser 5.51.4. DOMPurify 3.4.17 incorporato in swagger-ui-dist ancora da aggiornare (nessuna
+	  release di swagger-ui con la versione corretta).
+	Issue 501: wizard servizi, dopo un errore di cambio stato resta sulla fase con i pulsanti (es.
+	  Produzione per un servizio pubblicato in collaudo) invece di tornare al Collaudo.
+	Issue 477: sola lettura applicata anche a "I miei domini" (modifica del dominio e rimozione dei
+	  referenti); il referente consulta dominio e referenti senza comandi di modifica.
+
+2026-12-03  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 411: registro operazioni, errori tradotti con i parametri della risposta (una voce per
+	  campo non valido, identificativo errore copiabile per gli errori interni); voce "Registro
+	  operazioni del servizio" spostata nel menu "tre punti", visibile anche in vetrina.
+	Pagine collegate al servizio e all'adesione (comunicazioni, registro, ...): aperte dalla gestione,
+	  il breadcrumb riporta alla gestione e non più alla vetrina.
+	Issue 488: voce "I miei domini" nel menu utente per il referente di dominio (non per
+	  l'amministratore dell'organizzazione corrente): elenco dei propri domini, modifica senza
+	  eliminazione, referenti con la sola rimozione dei referenti tecnici.
+	Issue 488: referenti del dominio a card con aggiunta inline, come nella gestione del servizio;
+	  nuovo componente card del referente (nome, email, ruolo) usato nei wizard servizi e adesioni.
+	Issue 488: "Aggiungi referente" del wizard adesioni allineato al wizard servizi e ai referenti
+	  del dominio, con un'unica form condivisa.
+	Vetrina adesione: "Configura" ultima voce del menu tre puntini, come "Gestione" nella vetrina del
+	  servizio; il menu tre puntini non mostra più divisori isolati (in testa, in coda o doppi).
+
+2026-12-03  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 500: la ricerca dei servizi filtrata per profilo con più profili selezionati generava una
+	  catena di join per ogni profilo, con un numero di righe intermedie esponenziale che in
+	  produzione ha saturato lo spazio temporaneo del database. I filtri per profilo, tag, categoria
+	  e gruppo di GET /servizi e il filtro per servizi componenti di un package di GET /api usano ora
+	  subquery EXISTS: risultati invariati (profili, categorie e gruppi in OR, tag in AND), una sola
+	  riga per servizio o API. Nuovo timeout delle query JPA nelle API e nel batch
+	  (db.query.timeout_secondi, default 300 secondi, 0 = nessun limite): alla scadenza la query
+	  viene annullata sul database invece di continuare dopo l'abbandono del client.
+	Issue 499: le operazioni sugli attributi certificati dell'API /pdnd/v1 (creazione
+	  dell'attributo, assegnazione e revoca a un ente) erano eseguibili da qualsiasi utente
+	  autenticato con le credenziali del catalogo; richiedono ora il ruolo PDND amministratore,
+	  come le altre scritture verso la PDND (403 AUT.403.RUOLO.PDND). Con l'API PDND v1, dove il
+	  ruolo non è assegnabile, le tre operazioni non sono più disponibili: non sono usate dalla
+	  console né dal batch.
+
+2026-12-02  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 479: dominio con più soggetti (altri soggetti dell'organizzazione del referente, conferma
+	  al cambio di organizzazione); il gestore sceglie il soggetto dell'API fra quelli ammessi dai
+	  profili, indicato nell'etichetta del ruolo; monitoraggio e PDND usano il soggetto dell'API;
+	  adesioni a servizi di fruizione sul soggetto di default, scelta solo per il gestore.
+	Tradotto l'errore VAL.422.PROFILO.GOVWAY (profilo non compatibile con il profilo di
+	  interoperabilità GovWay dell'API).
+	Issue 411: nuova vista "Registro operazioni" sul registro di audit, con filtri e dettaglio
+	  dell'operazione (cambi di stato, quote prima e dopo, errore tradotto); in Gestione per il
+	  gestore, "Le mie operazioni" nel menu utente per gli altri; aperta da servizio, adesione e
+	  gestione organizzazione come pagina figlia. Storico stati e comunicazioni: cambi di stato del
+	  batch come "Configurazione automatica (per conto di ...)".
+
+2026-12-02  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 488: il referente (non tecnico) di un dominio gestisce i propri domini. Può modificarli,
+	  con l'organizzazione del dominio in sessione e ruolo operatore API o amministratore, alle
+	  stesse condizioni dell'amministratore dell'organizzazione (soggetto referente solo della
+	  stessa organizzazione), ma non eliminarli. Tra i referenti aggiunge referenti e referenti
+	  tecnici e rimuove solo i referenti tecnici (403 AUT.403.REFERENTE.DOMINIO.RIMOZIONE per un
+	  referente, sé stesso compreso), salvo che sia anche amministratore dell'organizzazione del
+	  dominio. Nuovo filtro GET /domini?miei_domini=true per i domini di cui l'utente è referente;
+	  la verifica del nome (GET /domini/exists) è ammessa anche al referente di dominio.
+	Issue 498: visibilità dei servizi per classi utente. Le classi contano solo se la visibilità
+	  effettiva del servizio è riservato: quelle del servizio se è riservato (impostato o ereditato
+	  dal dominio), quelle del dominio solo se il servizio ne eredita la visibilità. Un servizio
+	  privato o pubblico di un dominio riservato non è più visibile, né in elenco né in dettaglio,
+	  agli utenti delle classi del dominio; un servizio riservato è visibile solo alle proprie
+	  classi. Stessa regola nel catalogo per gruppi.
+
+2026-12-01  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 411: registro di audit delle operazioni (tabella audit_operazioni). Sono registrate le
+	  scritture sulle API del catalogo, tutte le richieste verso la PDND e il monitoraggio GovWay
+	  (letture ed export compresi), le letture del catalogo che interrogano la PDND, la lettura del
+	  secret dei client e le configurazioni automatiche eseguite dal batch; non le altre letture né le
+	  verifiche check_only. Ogni riga riporta utente, ruolo globale e PDND, organizzazione di sessione
+	  con il ruolo, ruoli dell'utente sul servizio o sull'adesione coinvolti, modalità di autenticazione
+	  e riferimenti del token OIDC (issuer, subject, jti, client; il token non viene salvato),
+	  operazione, risorsa con il suo nome al momento dell'operazione (letto prima delle
+	  cancellazioni; nelle creazioni anche l'identificativo della risorsa creata), servizio, adesione
+	  e API coinvolti, ambiente, esito con codice d'errore e un dettaglio sintetico (stato precedente
+	  e nuovo nei cambi di stato, quote di rate limiting prima e dopo, operazioni PDND invocate; per
+	  gli errori i dati della risposta che alimentano i placeholder del messaggio tradotto, i campi
+	  non validi e l'identificativo degli errori interni scritto nel log). Le operazioni sugli
+	  elementi di servizi, adesioni e API (allegati, messaggi, gruppi, ...) riportano la risorsa del
+	  path; quelle PDND l'API del catalogo collegata all'e-service (proprietà
+	  identificativo_eservice_pdnd), quelle di monitoraggio l'API e l'adesione dei filtri. Le righe non
+	  hanno chiavi esterne e restano dopo la cancellazione delle entità; un errore del registro
+	  finisce nel log e non fa fallire l'operazione.
+	Issue 411: nuova API GET /audit con filtri (date, utente, origine, ambito, tipo di operazione,
+	  operazione, risorsa, servizio, adesione, API, organizzazione, esito, ambiente) e visibilità per
+	  ruolo: gestore e coordinatore vedono tutto, l'amministratore di organizzazione le operazioni nel
+	  contesto della sua organizzazione o sui suoi servizi e adesioni, gli altri utenti le proprie. I
+	  ruoli sono restituiti con i valori degli enum dell'API (gestore, admin, operatore_api, ...).
+	Issue 411: il batch registra ogni tentativo di configurazione con origine batch e l'utente per
+	  conto del quale opera; lo storico stati e le comunicazioni delle adesioni espongono il nuovo
+	  campo origine (utente/batch) dei cambi di stato. Pulizia del registro configurabile
+	  (audit.conservazione_giorni, default nessuna). Modifiche al database in V2.5.2__upgrade.sql.
+
+2026-12-01  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 495: visibilità del servizio, l'opzione ereditata diventa "Stessa visibilità del dominio
+	  (<visibilità del dominio>)" in creazione e modifica, con le altre opzioni tradotte; visibilità
+	  e classi una sotto l'altra.
+	Issue 494: allegati, con più file selezionati ognuno mantiene il proprio nome e tipo (prima
+	  prendevano tutti quelli dell'ultimo); allegati dei servizi un file alla volta, delle API
+	  ancora multipli. Componente di upload: icona non più focalizzabile e id del campo univoco.
+	Issue 477: catalogo in sola lettura (opzione generale.sola_lettura del config remoto, in attesa
+	  del BE; fallback AppConfig.SolaLettura): per tutti tranne il gestore niente creazione, modifica
+	  e cambi di stato (comandi nascosti, pagine di creazione reindirizzate, scritture bloccate);
+	  restano permessi profilo, notifiche, registrazione e richiesta di associazione. Avviso in pagina.
+	Issue 493: wizard adesione, la fase Produzione resta consultabile (e conclusa) per le adesioni
+	  archiviate che l'avevano raggiunta, anche con il servizio archiviato; l'adesione archiviata si
+	  apre sulla fase dello stato precedente. Invariato il blocco dei passaggi verso la produzione.
+
+2026-11-30  Giovanni De Luca <giovanni.deluca@link.it>
+
+	* [GovwayAPICatalogo]
+	Issue 479: più soggetti per dominio. Il dominio ha una lista di soggetti (id_soggetti/soggetti), della
+	  stessa organizzazione, di cui il soggetto referente è il soggetto di default; un soggetto può stare
+	  in più domini. Non si può togliere dal dominio un soggetto usato da API dei suoi servizi; spostando
+	  il dominio in un'altra organizzazione le API ricevono il soggetto automatico del nuovo dominio.
+	Issue 479: soggetto sull'API (id_soggetto/soggetto), che con nome e versione ne determina
+	  l'univocità ed è l'erogatore su GovWay per le erogazioni e il fruitore interno per le fruizioni
+	  (batch, monitoraggio, URL di invocazione, export CSV). Il soggetto è assegnato automaticamente: il
+	  primo, nell'ordine della lista soggetti del profilo di autenticazione, che appartiene al dominio
+	  (intersezione se l'API ha più profili), altrimenti il soggetto di default. Lo può scegliere solo il
+	  gestore; nelle modifiche si mantiene se ancora ammesso. Il soggetto è riportato anche nelle liste
+	  delle API. Nuova API GET /servizi/{id_servizio}/soggetti-api con i soggetti ammessi per i profili
+	  indicati.
+	Issue 479: adesioni ai servizi di fruizione, aderisce uno dei soggetti del dominio: il soggetto di
+	  default, oppure un altro soggetto del dominio scelto dal gestore (resta accettato il soggetto
+	  attuale delle adesioni esistenti).
+	Issue 479: modifiche al database nello script di upgrade V2.5.2__upgrade.sql (rieseguibile subito
+	  prima dell'avvio della nuova versione) e nello script V2.5.2__cleanup.sql da eseguire dopo il
+	  ritiro della precedente.
+
 2026-11-27  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

@@ -30,6 +30,7 @@ import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 
 import org.govway.catalogo.core.orm.entity.*;
 import org.govway.catalogo.core.orm.entity.ApiEntity.RUOLO;
@@ -94,27 +95,27 @@ public class ApiSpecification implements Specification<ApiEntity> {
 
 		if(serviziList != null) {
 			if(!serviziList.isEmpty()) {
-				ArrayList<Predicate> preds2 = new ArrayList<>();
-				
-				for(UUID servizio: serviziList) {
-					preds2.add(cb.equal(root.join(ApiEntity_.servizi).get(ServizioEntity_.idServizio), servizio.toString())); 
-				}
-				
-				predLst.add(cb.or(preds2.toArray(new Predicate[]{})));
+				// EXISTS e non un join per ogni servizio: i join multipli moltiplicano le righe (Issue 500)
+				Subquery<Integer> subServizi = query.subquery(Integer.class);
+				Join<ApiEntity, ServizioEntity> servizioJoin = subServizi.correlate(root).join(ApiEntity_.servizi);
+				subServizi.select(cb.literal(1)).where(servizioJoin.get(ServizioEntity_.idServizio)
+						.in(serviziList.stream().map(UUID::toString).toList()));
+				predLst.add(cb.exists(subServizi));
 			} else {
 				predLst.add(cb.disjunction());
 			}
 		}
 		
-		// I filtri su soggetto referente, intermediazione ed ente erogatore condividono UN SOLO join
-		// sui servizi: usando join distinti la condizione diventerebbe "esiste un servizio con quel
-		// referente E (un altro) servizio intermediato", mentre devono valere sullo stesso servizio.
-		if (idSoggetto.isPresent() || servizioIntermediato.isPresent() || filtraSoggettoErogatore || statoServizioEscluso.isPresent()) {
-			Join<ApiEntity, ServizioEntity> servizioJoin = root.join(ApiEntity_.servizi);
+		// Soggetto dell'API (Issue 479): erogatore per le erogazioni, fruitore interno per le fruizioni
+		if (idSoggetto.isPresent()) {
+			predLst.add(cb.equal(root.get(ApiEntity_.soggetto).get(SoggettoEntity_.idSoggetto), idSoggetto.get().toString()));
+		}
 
-			if (idSoggetto.isPresent()) {
-				predLst.add(cb.equal(servizioJoin.get(ServizioEntity_.dominio).get(DominioEntity_.soggettoReferente).get(SoggettoEntity_.idSoggetto), idSoggetto.get().toString()));
-			}
+		// I filtri su intermediazione, ente erogatore e stato condividono UN SOLO join sui servizi:
+		// usando join distinti la condizione diventerebbe "esiste un servizio intermediato E (un
+		// altro) servizio con quell'erogatore", mentre devono valere sullo stesso servizio.
+		if (servizioIntermediato.isPresent() || filtraSoggettoErogatore || statoServizioEscluso.isPresent()) {
+			Join<ApiEntity, ServizioEntity> servizioJoin = root.join(ApiEntity_.servizi);
 
 			if (servizioIntermediato.isPresent()) {
 				predLst.add(cb.equal(servizioJoin.get(ServizioEntity_.fruizione), servizioIntermediato.get()));

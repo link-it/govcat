@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 
 import org.govway.catalogo.ApiV1Controller;
 import org.govway.catalogo.assembler.NotificaDettaglioAssembler;
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.assembler.NotificaEngineAssembler;
 import org.govway.catalogo.assembler.NotificaItemAssembler;
 import org.govway.catalogo.authorization.CoreAuthorization;
@@ -46,6 +47,7 @@ import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.govway.catalogo.core.orm.entity.TIPO_REFERENTE;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.govway.catalogo.core.services.AdesioneService;
+import org.govway.catalogo.core.services.AuditOperazioneUtils;
 import org.govway.catalogo.core.services.NotificaService;
 import org.govway.catalogo.core.services.OrganizzazioneService;
 import org.govway.catalogo.core.services.ServizioService;
@@ -81,6 +83,9 @@ public class NotificheController implements NotificheApi {
 
 	@Autowired
 	private NotificaService service;
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	@Autowired
 	private UtenteService utenteService;
@@ -406,6 +411,7 @@ public class NotificheController implements NotificheApi {
 				this.logger.info("Invocazione in corso ...");     
 				NotificaEntity entity = this.service.find(idNotifica)
 						.orElseThrow(() -> new NotFoundException(ErrorCode.NTF_404, Map.of("idNotifica", idNotifica.toString())));
+				this.auditContesto.registraRisorsa(entity.getIdNotifica(), getDescrizioneAudit(entity));
 
 				if(!this.coreAuthorization.isAdmin()) {
 					if(!this.coreAuthorization.getUtenteSessione().getId().equals(entity.getDestinatario().getId())) {
@@ -435,6 +441,20 @@ public class NotificheController implements NotificheApi {
 			this.logger.error("Invocazione terminata con errore: " +e.getMessage(),e);
 			throw new InternalException(ErrorCode.SYS_500);
 		}
+	}
+
+	/**
+	 * Nome della notifica nel registro di audit (Issue 411): l'adesione o il servizio a cui si
+	 * riferisce o, in mancanza, il suo oggetto.
+	 */
+	private static String getDescrizioneAudit(NotificaEntity notifica) {
+		if(notifica.getAdesione() != null) {
+			return AuditOperazioneUtils.getDescrizione(notifica.getAdesione());
+		}
+		if(notifica.getServizio() != null) {
+			return AuditOperazioneUtils.getDescrizione(notifica.getServizio());
+		}
+		return notifica.getInfoOggetto();
 	}
 
 	@Override

@@ -31,6 +31,7 @@ import { NavigationService } from '@app/services/navigation.service';
 import { Page } from '../../models/page';
 
 import { CommonModule } from '@angular/common';
+import { AuthenticationService } from '@app/services/authentication.service';
 
 const fake_ambiente = [ 'collaudo', 'produzione'];
 
@@ -134,12 +135,18 @@ export class ClientsComponent implements OnInit, AfterViewInit, AfterContentChec
     private readonly eventsManagerService: EventsManagerService,
     public apiService: OpenAPIService,
     private readonly utils: UtilService,
-    private readonly navigationService: NavigationService
+    private readonly navigationService: NavigationService,
+    private readonly authenticationService: AuthenticationService
   ) {
     this.config = this.configService.getConfiguration();
     this._useNewSearchUI = true; // this.config.AppConfig.Search.newLayout || false;
 
     this._initSearchForm();
+  }
+
+  /** Catalogo in sola lettura per l'utente corrente. */
+  get _solaLettura(): boolean {
+    return this.authenticationService.isSolaLettura();
   }
 
   @HostListener('window:resize') _onResize() {

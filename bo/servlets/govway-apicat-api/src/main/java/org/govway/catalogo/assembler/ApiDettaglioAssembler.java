@@ -32,8 +32,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.govway.catalogo.APIDatiAmbienteUpdateConPresenza;
 import org.govway.catalogo.controllers.APIController;
+import org.govway.catalogo.core.business.utils.ConfigurazioneEService;
 import org.govway.catalogo.core.business.utils.EServiceBuilder;
+import org.govway.catalogo.core.business.utils.UrlInvocazioneProfiloResolver;
 import org.govway.catalogo.core.business.utils.OpenapiUtils;
 import org.govway.catalogo.core.business.utils.SwaggerUtils;
 import org.govway.catalogo.core.business.utils.WsdlUtils;
@@ -54,6 +57,7 @@ import org.govway.catalogo.exception.BadRequestException;
 import org.govway.catalogo.exception.InternalException;
 import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.exception.ErrorCode;
+import org.govway.catalogo.services.SoggettoApiService;
 import org.govway.catalogo.services.ProfiloGovwayService;
 import org.govway.catalogo.services.RateLimitingService;
 import org.govway.catalogo.servlets.model.API;
@@ -99,6 +103,12 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 	private Logger logger = LoggerFactory.getLogger(ApiDettaglioAssembler.class);
 
 	@Autowired
+	private SoggettoItemAssembler soggettoItemAssembler;
+
+	@Autowired
+	private SoggettoApiService soggettoApiService;
+
+	@Autowired
 	private DocumentoAssembler allegatoAssembler;
 	
 	@Autowired
@@ -118,6 +128,9 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 
 	@Autowired
 	private Configurazione configurazione;
+
+	@Autowired
+	private ConfigurazioneEService configurazioneEService;
 
 	@Autowired
 	private ProfiloGovwayService profiloGovwayService;
@@ -191,6 +204,9 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 
 		dettaglio.setServizio(this.servizioItemAssembler.toModel(entity.getServizio()));
 		dettaglio.setRuolo(this.apiEngineAssembler.toRuolo(entity.getRuolo()));
+		if(entity.getSoggetto() != null) {
+			dettaglio.setSoggetto(this.soggettoItemAssembler.toModel(entity.getSoggetto()));
+		}
 
 		dettaglio.setProprietaCustom(this.apiEngineAssembler.getApiProprietaCustom(entity));
 		
@@ -321,7 +337,10 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 				|| (Objects.equals(src.getNome(), entity.getNome())
 						&& Objects.equals(src.getVersione(), entity.getVersione())
 						&& src.getRuolo() != null
-						&& this.apiEngineAssembler.toRuolo(src.getRuolo()).equals(entity.getRuolo()));
+						&& this.apiEngineAssembler.toRuolo(src.getRuolo()).equals(entity.getRuolo())
+						// soggetto assente: la console del referente non lo invia (Issue 479)
+						&& (src.getIdSoggetto() == null
+								|| (entity.getSoggetto() != null && src.getIdSoggetto().toString().equals(entity.getSoggetto().getIdSoggetto()))));
 	}
 
 	private boolean isInvariato(DatiGenericiApiUpdate src, ApiEntity entity) {
@@ -434,13 +453,19 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 
 		DocumentoEntity specificaPrecedente = entity.getSpecifica();
 
+		// Specifica assente: resta invariata; a null: viene rimossa (Issue 527)
+		boolean specificaRimossa = specificaPrecedente != null && APIDatiAmbienteUpdateConPresenza.isSpecificaRimossa(src);
+
 		if(src.getSpecifica()!=null) {
 			entity.setSpecifica(this.allegatoAssembler.toEntity(src.getSpecifica(), entity.getSpecifica(), this.apiEngineAssembler.getUtenteSessione()));
+		} else if(specificaRimossa) {
+			checkSpecifica(null, collaudo);
+			entity.setSpecifica(null);
 		}
 
 		boolean specificaModificata = isContenutoModificato(specificaPrecedente, entity.getSpecifica());
 
-		// Protocollo assente: resta quello dell'ambiente, ricalcolato solo se cambia la specifica.
+		// Protocollo assente: resta quello dell'ambiente, ricalcolato solo se cambia o viene rimossa la specifica.
 		// Obbligatorio solo quando l'ambiente non ha ancora un protocollo.
 		ProtocolloEnum protocollo = src.getProtocollo() != null ? src.getProtocollo() : this.apiEngineAssembler.toProtocollo(entity.getProtocollo());
 		if(protocollo == null) {
@@ -448,7 +473,7 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 					Map.of(PARAM_CAMPO, (collaudo ? "configurazione_collaudo" : "configurazione_produzione") + ".protocollo"));
 		}
 
-		if(src.getProtocollo() != null || specificaModificata) {
+		if(src.getProtocollo() != null || specificaModificata || specificaRimossa) {
 			entity.setProtocollo(toProtocollo(protocollo, entity.getSpecifica(), specificaModificata));
 		}
 
@@ -484,6 +509,8 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 			entity.getAuthType().addAll(getAuthType(src.getGruppiAuthType(), entity));
 		}
 
+		// Il soggetto dipende dai profili ed e` usato dalle verifiche successive (Issue 479)
+		this.soggettoApiService.assegnaSoggetto(entity, src.getIdSoggetto());
 		this.profiloGovwayService.checkProfili(entity);
 		this.rateLimitingService.checkRateLimiting(entity);
 
@@ -752,19 +779,14 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 				}
 					
 				if(p.getDomini()!= null && !p.getDomini().isEmpty()) {
-					if(!p.getDomini().stream().anyMatch(dNome -> dNome.equals(d.getNome()))) {
+					if(p.getDomini().stream().noneMatch(pd -> d.getNome().equals(pd.getDominio()))) {
 						throw new BadRequestException(ErrorCode.VAL_400_PROFILO_DOMINIO,
 								Map.of(PARAM_PROFILO, gruppo.getProfilo(), "dominio", d.getNome(), PARAM_CAMPO, GRUPPI_AUTH_TYPE_PROFILO));
 					}
 				}
 					
-				if(p.getSoggetti()!= null && !p.getSoggetti().isEmpty()) {
-					if(!p.getSoggetti().stream().anyMatch(dNome -> dNome.equals(d.getSoggettoReferente().getNome()))) {
-						throw new BadRequestException(ErrorCode.VAL_400_PROFILO_SOGGETTO,
-								Map.of(PARAM_PROFILO, gruppo.getProfilo(), "soggetto", d.getSoggettoReferente().getNome(), "dominio", d.getNome(), PARAM_CAMPO, GRUPPI_AUTH_TYPE_PROFILO));
-					}
-				}
-					
+				// La lista dei soggetti del profilo vincola il soggetto dell'API: vedi SoggettoApiService (Issue 479)
+
 				ConfigurazioneCompatibilitaApiEnum comp = null;
 
 				// Il collaudo puo` mancare (es. API in bozza con la sola produzione): si usa la configurazione disponibile (Issue 412)
@@ -797,7 +819,28 @@ public class ApiDettaglioAssembler extends RepresentationModelAssemblerSupport<A
 		} else {
 			throw new BadRequestException(ErrorCode.VAL_400_REQUIRED, Map.of(PARAM_CAMPO, "gruppi_auth_type"));
 		}
+
+		checkUrlInvocazioneProfili(authTypeSet, entity);
+
 		return authTypeSet;
+	}
+
+	/**
+	 * I profili dell'API devono portare alla stessa URL di invocazione predefinita nel dominio del
+	 * servizio, altrimenti la URL sarebbe ambigua.
+	 */
+	private void checkUrlInvocazioneProfili(List<AuthTypeEntity> authTypes, ApiEntity entity) {
+		Set<String> profili = authTypes.stream().map(AuthTypeEntity::getProfilo).collect(Collectors.toSet());
+		String dominio = entity.getServizio().getDominio().getNome();
+
+		UrlInvocazioneProfiloResolver.Esito esito = UrlInvocazioneProfiloResolver.risolvi(
+				this.configurazioneEService.getUrlInvocazioneProfili(), profili, dominio, entity.getServizio().isFruizione());
+
+		if(esito.isDiscordante()) {
+			throw new BadRequestException(ErrorCode.VAL_400_PROFILO_URL_INVOCAZIONE,
+					Map.of(PARAM_PROFILO, esito.profilo(), "profiloDiscordante", esito.profiloDiscordante(),
+							"dominio", dominio, PARAM_CAMPO, GRUPPI_AUTH_TYPE_PROFILO));
+		}
 	}
 
 	public ConfigurazioneTokenPolicy toTokenPolicyModel(ApiEntity entity) {

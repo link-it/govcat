@@ -79,6 +79,14 @@ public class ApiEntity {
     @Column(nullable=false)
 	private Integer versione;
 
+    /**
+     * Soggetto dell'API (Issue 479), uno dei soggetti del dominio del servizio: erogatore su GovWay per le
+     * erogazioni, fruitore interno per le fruizioni. Con nome e versione determina l'univocita` dell'API.
+     */
+	@ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_soggetto", referencedColumnName = "id")
+	private SoggettoEntity soggetto;
+
     @Column(nullable=false)
     @Enumerated(EnumType.STRING)
 	private RUOLO ruolo;

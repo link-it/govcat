@@ -60,14 +60,6 @@ public class ServizioBuilder {
 
 		// Valori uguali per tutte le api del servizio: calcolati una sola volta.
 
-		// Soggetto Erogatore: per le fruizioni è l'ente erogatore indicato sul servizio,
-		// il referente del dominio è il fruitore interno.
-		SoggettoEntity erogatore = this.eServiceBuilder.getSoggettoErogatore(servizioEntity);
-		String nomeErogatore = erogatore != null ? erogatore.getNome() : "";
-		String organizzazioneErogatore = getNomeOrganizzazione(erogatore);
-		SoggettoEntity fruitore = getSoggettoFruitore(servizioEntity);
-		String nomeFruitore = fruitore != null ? fruitore.getNome() : "";
-		String organizzazioneFruitore = getNomeOrganizzazione(fruitore);
 		String intermediato = servizioEntity.isFruizione() ? "Sì" : "No";
 
 		// Ambienti previsti dallo stato del servizio: le URL di invocazione di un ambiente non
@@ -90,10 +82,14 @@ public class ServizioBuilder {
 			this.logger.debug("Servizio: " + servizioEntity.getNome() + " api: " + api.getNome());
 			Servizio s = new Servizio();
 
-			s.setErogatore(nomeErogatore);
-			s.setOrganizzazioneErogatore(organizzazioneErogatore);
-			s.setFruitore(nomeFruitore);
-			s.setOrganizzazioneFruitore(organizzazioneFruitore);
+			// Soggetto Erogatore: per le fruizioni è l'ente erogatore indicato sul servizio,
+			// il soggetto dell'API è il fruitore interno (Issue 479).
+			SoggettoEntity erogatore = this.eServiceBuilder.getSoggettoErogatore(api);
+			SoggettoEntity fruitore = getSoggettoFruitore(api);
+			s.setErogatore(erogatore != null ? erogatore.getNome() : "");
+			s.setOrganizzazioneErogatore(getNomeOrganizzazione(erogatore));
+			s.setFruitore(fruitore != null ? fruitore.getNome() : "");
+			s.setOrganizzazioneFruitore(getNomeOrganizzazione(fruitore));
 			s.setIntermediato(intermediato);
 			s.setDominio(nomeDominio);
 
@@ -184,16 +180,12 @@ public class ServizioBuilder {
 	}
 
 	/**
-	 * Soggetto fruitore: valorizzato solo per i servizi intermediati, dove il soggetto referente
-	 * del dominio è il fruitore interno e non l'erogatore (vedi EServiceBuilder.getSoggettoErogatore).
+	 * Soggetto fruitore: valorizzato solo per i servizi intermediati, dove il soggetto dell'API
+	 * è il fruitore interno e non l'erogatore (vedi EServiceBuilder.getSoggettoErogatore).
 	 * Per le erogazioni le colonne del fruitore restano vuote: non esiste un fruitore interno.
 	 */
-	private SoggettoEntity getSoggettoFruitore(ServizioEntity servizioEntity) {
-		if(!servizioEntity.isFruizione() || servizioEntity.getDominio() == null) {
-			return null;
-		}
-
-		return servizioEntity.getDominio().getSoggettoReferente();
+	private SoggettoEntity getSoggettoFruitore(ApiEntity api) {
+		return api.getServizio().isFruizione() ? api.getSoggetto() : null;
 	}
 
 	private String getNomeOrganizzazione(SoggettoEntity soggetto) {

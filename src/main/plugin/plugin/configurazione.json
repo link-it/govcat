@@ -2,6 +2,7 @@
   "generale": {
     "site": "https://esempio.it",
     "pdnd_version": "v3",
+    "sola_lettura": false,
     "whitelist_vetrina": [
       "GET /configurazione",
       "GET /profilo",
@@ -2385,5 +2386,8 @@
       "nome": "ComuneEsempio-PDND",
       "tipo_soggetto_govway": "ModI"
     }
+  },
+  "audit": {
+    "analisi_contenuti": "disabled"
   }
 }

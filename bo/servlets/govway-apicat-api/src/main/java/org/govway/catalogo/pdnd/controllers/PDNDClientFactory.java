@@ -19,6 +19,8 @@
  */
 package org.govway.catalogo.pdnd.controllers;
 
+import org.govway.catalogo.audit.AuditContesto;
+import org.govway.catalogo.audit.AuditPdndClient;
 import org.govway.catalogo.servlets.model.Configurazione;
 import org.govway.catalogo.servlets.model.PdndVersionEnum;
 import org.govway.catalogo.servlets.pdnd.client.api.GatewayApi;
@@ -62,6 +64,10 @@ public class PDNDClientFactory {
 	@Qualifier("PDNDClientV3Produzione")
 	private org.govway.catalogo.servlets.pdnd.v3.client.api.impl.ApiClient apiClientV3Produzione;
 
+	/** Segnala al registro di audit le operazioni invocate (Issue 411); assente nei test senza contesto Spring. */
+	@Autowired(required = false)
+	private AuditContesto auditContesto;
+
 	private IPDNDClient clientCollaudo;
 	private IPDNDClient clientProduzione;
 
@@ -72,9 +78,9 @@ public class PDNDClientFactory {
 		if(this.clientCollaudo == null || isVersioneCambiata()) {
 			resetClient();
 
-			this.clientCollaudo = isVersioneV1()
+			this.clientCollaudo = traccia(isVersioneV1()
 					? new PDNDClient(new GatewayApi(this.apiClientCollaudo), new HealthApi(this.apiClientCollaudo))
-					: new PDNDClientV3(new org.govway.catalogo.servlets.pdnd.v3.client.api.GatewayApi(this.apiClientV3Collaudo));
+					: new PDNDClientV3(new org.govway.catalogo.servlets.pdnd.v3.client.api.GatewayApi(this.apiClientV3Collaudo)), "collaudo");
 
 			this.logger.debug("Client PDND ambiente [collaudo] versione [{}]", getVersione().getValue());
 		}
@@ -86,14 +92,18 @@ public class PDNDClientFactory {
 		if(this.clientProduzione == null || isVersioneCambiata()) {
 			resetClient();
 
-			this.clientProduzione = isVersioneV1()
+			this.clientProduzione = traccia(isVersioneV1()
 					? new PDNDClient(new GatewayApi(this.apiClientProduzione), new HealthApi(this.apiClientProduzione))
-					: new PDNDClientV3(new org.govway.catalogo.servlets.pdnd.v3.client.api.GatewayApi(this.apiClientV3Produzione));
+					: new PDNDClientV3(new org.govway.catalogo.servlets.pdnd.v3.client.api.GatewayApi(this.apiClientV3Produzione)), "produzione");
 
 			this.logger.debug("Client PDND ambiente [produzione] versione [{}]", getVersione().getValue());
 		}
 
 		return this.clientProduzione;
+	}
+
+	private IPDNDClient traccia(IPDNDClient client, String ambiente) {
+		return this.auditContesto != null ? AuditPdndClient.traccia(client, this.auditContesto, ambiente) : client;
 	}
 
 	private boolean isVersioneCambiata() {

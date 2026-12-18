@@ -104,11 +104,11 @@ public class AdesioneCsvBuilder {
 
 		AdesioneCsv a = new AdesioneCsv();
 
-		// Soggetto Erogatore: per le fruizioni è l'ente erogatore indicato sul servizio,
-		// il referente del dominio è il fruitore interno.
-		SoggettoEntity erogatore = this.eServiceBuilder.getSoggettoErogatore(servizioEntity);
-		a.setErogatore(erogatore != null ? erogatore.getNome() : "");
-		a.setOrganizzazioneErogatore(getNomeOrganizzazione(erogatore));
+		// Soggetto Erogatore: per le fruizioni è l'ente erogatore indicato sul servizio, per le
+		// erogazioni i soggetti delle API (Issue 479), della stessa organizzazione.
+		List<SoggettoEntity> erogatori = this.eServiceBuilder.getSoggettiErogatori(servizioEntity);
+		a.setErogatore(erogatori.stream().map(SoggettoEntity::getNome).collect(Collectors.joining(", ")));
+		a.setOrganizzazioneErogatore(erogatori.isEmpty() ? "" : getNomeOrganizzazione(erogatori.get(0)));
 
 		// Servizio: nome, versione e uuid su colonne distinte
 		a.setServizio(servizioEntity.getNome());

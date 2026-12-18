@@ -42,7 +42,6 @@ import java.util.UUID;
 import org.govway.catalogo.exception.ClientApiException;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.NotFoundException;
-import org.govway.catalogo.pdnd.controllers.FinalitaRifiutataException;
 import org.govway.catalogo.pdnd.controllers.PDNDClientV3;
 import org.govway.catalogo.servlets.pdnd.model.AgreementState;
 import org.govway.catalogo.servlets.pdnd.model.AttributeKind;
@@ -383,6 +382,70 @@ class PDNDClientV3Test {
 	}
 
 	@Test
+	void ilRifiutoDellaPrimaAttivazioneRendeRifiutataLaFinalita() throws Exception {
+		GatewayApi api = mock(GatewayApi.class);
+
+		ArgumentCaptor<org.govway.catalogo.servlets.pdnd.v3.model.PurposeRejection> inviato =
+				ArgumentCaptor.forClass(org.govway.catalogo.servlets.pdnd.v3.model.PurposeRejection.class);
+		when(api.rejectPurpose(eq(PURPOSE_ID), inviato.capture())).thenReturn(finalitaRifiutata());
+
+		org.govway.catalogo.servlets.pdnd.model.Purpose response =
+				new PDNDClientV3(api).rejectPurpose(PURPOSE_ID, rifiutoFinalita()).getBody();
+
+		assertEquals(MOTIVO_RIFIUTO, inviato.getValue().getRejectionReason());
+		assertEquals(PURPOSE_ID, response.getId());
+		assertEquals(PurposeState.REJECTED, response.getState());
+		assertEquals(MOTIVO_RIFIUTO, response.getRejectionReason());
+	}
+
+	@Test
+	void ilRifiutoDiUnAumentoLasciaLaFinalitaNelloStatoCorrente() throws Exception {
+		GatewayApi api = mock(GatewayApi.class);
+
+		Purpose finalita = purpose(PurposeVersionState.ACTIVE, 1000);
+		finalita.setRejectedVersion(new PurposeVersion()
+				.id(UUID.randomUUID())
+				.state(PurposeVersionState.REJECTED)
+				.dailyCalls(50000)
+				.rejectionReason(MOTIVO_RIFIUTO));
+		when(api.rejectPurpose(eq(PURPOSE_ID), any())).thenReturn(finalita);
+
+		org.govway.catalogo.servlets.pdnd.model.Purpose response =
+				new PDNDClientV3(api).rejectPurpose(PURPOSE_ID, rifiutoFinalita()).getBody();
+
+		assertEquals(PurposeState.ACTIVE, response.getState());
+		assertEquals(1000, response.getThroughput());
+		assertNull(response.getWaitingForApproval());
+		assertNull(response.getRejectionReason());
+	}
+
+	@Test
+	void ilConflittoDelRifiutoDellaFinalitaEPropagato() throws Exception {
+		GatewayApi api = mock(GatewayApi.class);
+		when(api.rejectPurpose(eq(PURPOSE_ID), any())).thenThrow(
+				new ApiException(409, "Conflict"));
+
+		PDNDClientV3 client = new PDNDClientV3(api);
+		org.govway.catalogo.servlets.pdnd.model.PurposeRejection rifiuto = rifiutoFinalita();
+		ClientApiException e = assertThrows(ClientApiException.class, () -> client.rejectPurpose(PURPOSE_ID, rifiuto));
+
+		assertEquals(409, e.getE().getCode());
+	}
+
+	@Test
+	void lEserviceDellaFinalitaEDatoAllOsservatore() throws Exception {
+		GatewayApi api = mock(GatewayApi.class);
+		when(api.approvePurpose(PURPOSE_ID)).thenReturn(purpose(PurposeVersionState.ACTIVE, 1000));
+		java.util.List<UUID> eservice = new java.util.ArrayList<>();
+		PDNDClientV3 client = new PDNDClientV3(api);
+		client.setOsservatoreEservice(eservice::add);
+
+		client.approvePurpose(PURPOSE_ID);
+
+		assertEquals(java.util.List.of(ESERVICE_ID), eservice);
+	}
+
+	@Test
 	void ilRifiutoDellAccordoInoltraLaMotivazione() throws Exception {
 		GatewayApi api = mock(GatewayApi.class);
 
@@ -595,23 +658,19 @@ class PDNDClientV3Test {
 	}
 
 	@Test
-	void laFinalitaRifiutataSiRiconosceERestaUnErroreInterno() throws Exception {
+	void laFinalitaRifiutataEEspostaConStatoEMotivo() throws Exception {
 		GatewayApi api = mock(GatewayApi.class);
+		when(api.getPurpose(PURPOSE_ID)).thenReturn(finalitaRifiutata());
 
-		Purpose finalita = purpose(PurposeVersionState.REJECTED, 2000);
-		finalita.setTitle("Finalita' rifiutata");
-		finalita.setRejectedVersion(finalita.getCurrentVersion());
-		finalita.setCurrentVersion(null);
-		when(api.getPurpose(PURPOSE_ID)).thenReturn(finalita);
+		org.govway.catalogo.servlets.pdnd.model.Purpose response =
+				new PDNDClientV3(api).getPurpose(PURPOSE_ID).getBody();
 
-		PDNDClientV3 client = new PDNDClientV3(api);
-		FinalitaRifiutataException e = assertThrows(FinalitaRifiutataException.class, () -> client.getPurpose(PURPOSE_ID));
-
-		// per l'API PDND esposta resta INT.500.PDND, come prima (Issue 486)
-		assertEquals(ErrorCode.INT_500_PDND, e.getErrorCode());
-		assertEquals(PURPOSE_ID, e.getPurposeId());
-		assertEquals("Finalita' rifiutata", e.getTitolo());
-		assertEquals("REJECTED", e.getStato());
+		// Issue 505: prima era un INT.500.PDND (stato non rappresentabile nel modello esposto)
+		assertEquals(PurposeState.REJECTED, response.getState());
+		assertEquals("Finalita' rifiutata", response.getTitle());
+		assertEquals(2000, response.getThroughput());
+		assertEquals(MOTIVO_RIFIUTO, response.getRejectionReason());
+		assertNull(response.getWaitingForApproval());
 	}
 
 	@Test
@@ -630,6 +689,26 @@ class PDNDClientV3Test {
 
 		assertEquals(PurposeState.ACTIVE, response.getState());
 		assertEquals(1000, response.getThroughput());
+		// il motivo del rifiuto dell'aumento non e' riportato: lo stato esposto e' della versione corrente
+		assertNull(response.getRejectionReason());
+	}
+
+	@Test
+	void leFinalitaRifiutateSonoEsposteNellElenco() throws Exception {
+		GatewayApi api = mock(GatewayApi.class);
+
+		org.govway.catalogo.servlets.pdnd.v3.model.Purposes purposes =
+				new org.govway.catalogo.servlets.pdnd.v3.model.Purposes();
+		purposes.setResults(List.of(finalitaRifiutata()));
+
+		when(api.getAgreementPurposes(eq(AGREEMENT_ID), any(), eq(0))).thenReturn(purposes);
+
+		org.govway.catalogo.servlets.pdnd.model.Purposes response =
+				new PDNDClientV3(api).getAgreementPurposes(AGREEMENT_ID).getBody();
+
+		assertEquals(1, response.getPurposes().size());
+		assertEquals(PurposeState.REJECTED, response.getPurposes().get(0).getState());
+		assertEquals(MOTIVO_RIFIUTO, response.getPurposes().get(0).getRejectionReason());
 	}
 
 	@Test
@@ -638,7 +717,9 @@ class PDNDClientV3Test {
 
 		org.govway.catalogo.servlets.pdnd.v3.model.Purposes purposes =
 				new org.govway.catalogo.servlets.pdnd.v3.model.Purposes();
-		purposes.setResults(List.of(purpose(PurposeVersionState.REJECTED, 100)));
+		Purpose senzaVersioni = purpose(PurposeVersionState.ACTIVE, 100);
+		senzaVersioni.setCurrentVersion(null);
+		purposes.setResults(List.of(senzaVersioni));
 
 		when(api.getAgreementPurposes(eq(AGREEMENT_ID), any(), eq(0))).thenReturn(purposes);
 
@@ -923,6 +1004,25 @@ class PDNDClientV3Test {
 		Tenant tenant = tenant();
 		tenant.setId(PRODUCER_ID);
 		return tenant;
+	}
+
+	private static final String MOTIVO_RIFIUTO = "Il carico richiesto non e' sostenibile dal servizio";
+
+	/** Finalita' con la sola versione rifiutata, come la restituisce la PDND v3. */
+	private Purpose finalitaRifiutata() {
+		Purpose finalita = purpose(PurposeVersionState.REJECTED, 2000);
+		finalita.setTitle("Finalita' rifiutata");
+		finalita.getCurrentVersion().setRejectionReason(MOTIVO_RIFIUTO);
+		finalita.setRejectedVersion(finalita.getCurrentVersion());
+		finalita.setCurrentVersion(null);
+		return finalita;
+	}
+
+	private org.govway.catalogo.servlets.pdnd.model.PurposeRejection rifiutoFinalita() {
+		org.govway.catalogo.servlets.pdnd.model.PurposeRejection rifiuto =
+				new org.govway.catalogo.servlets.pdnd.model.PurposeRejection();
+		rifiuto.setRejectionReason(MOTIVO_RIFIUTO);
+		return rifiuto;
 	}
 
 	private Purpose purpose(PurposeVersionState state, int dailyCalls) {

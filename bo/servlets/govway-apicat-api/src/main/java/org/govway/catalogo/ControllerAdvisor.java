@@ -31,6 +31,7 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.exception.AbstractGovCatException;
 import org.govway.catalogo.exception.ClientApiException;
 import org.govway.catalogo.exception.ErrorCode;
@@ -41,6 +42,7 @@ import org.govway.catalogo.servlets.model.Problem;
 import org.govway.catalogo.servlets.pdnd.client.api.impl.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -80,9 +82,13 @@ public class ControllerAdvisor extends AbstractControllerAdvisor {
 
 	private record Violazione(ErrorCode errorCode, String campo, Map<String, String> params) {}
 
+	/** Riporta nel registro di audit l'errore restituito al client; assente negli unit test dell'advisor. */
+	@Autowired(required = false)
+	private AuditContesto auditContesto;
+
 	@Override
 	protected ResponseEntity<Object> toEntity(Exception ex, HttpStatus status) {
-		return new ResponseEntity<>(toProblem(ex, status), status);
+		return risposta(toProblem(ex, status), status, getErrorCode(ex), null);
 	}
 
 	/**
@@ -99,7 +105,22 @@ public class ControllerAdvisor extends AbstractControllerAdvisor {
 		}
 		params.put(PARAM_ID_ERRORE, idErrore);
 		problem.getErrori().get(0).setParams(params);
-		return new ResponseEntity<>(problem, HttpStatus.INTERNAL_SERVER_ERROR);
+		return risposta(problem, HttpStatus.INTERNAL_SERVER_ERROR, ex.getErrorCode(), idErrore);
+	}
+
+	/**
+	 * Risposta di errore, riportata anche nel registro di audit con il codice e i dati che
+	 * alimentano i placeholder del messaggio tradotto.
+	 */
+	private ResponseEntity<Object> risposta(Problem problem, HttpStatus status, ErrorCode errorCode, String idErrore) {
+		if(this.auditContesto != null) {
+			this.auditContesto.registraErrore(errorCode != null ? errorCode.getCode() : null, idErrore, problem.getErrori());
+		}
+		return new ResponseEntity<>(problem, status);
+	}
+
+	private static ErrorCode getErrorCode(Exception ex) {
+		return ex instanceof AbstractGovCatException gce ? gce.getErrorCode() : null;
 	}
 
 	private Problem toProblem(Exception ex, HttpStatus status) {
@@ -177,7 +198,7 @@ public class ControllerAdvisor extends AbstractControllerAdvisor {
 		if(!violazioni.isEmpty()) {
 			problem.setErrori(violazioni.stream().map(this::toEntitaComplessaError).toList());
 		}
-		return new ResponseEntity<>(problem, HttpStatus.BAD_REQUEST);
+		return risposta(problem, HttpStatus.BAD_REQUEST, errorCode, null);
 	}
 
 	private EntitaComplessaError toEntitaComplessaError(Violazione violazione) {

@@ -29,6 +29,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.SequenceGenerator;
@@ -88,6 +89,10 @@ public class SoggettoEntity {
 
     @OneToMany(mappedBy = "soggettoReferente", fetch = FetchType.LAZY)
 	private Set<DominioEntity> domini = new HashSet<>();
+
+    /** Domini di cui il soggetto e` uno dei soggetti (Issue 479), compresi quelli di cui e` referente */
+    @ManyToMany(mappedBy = "soggetti", fetch = FetchType.LAZY)
+	private Set<DominioEntity> dominiAssociati = new HashSet<>();
 	
     @Column(name = "url_prefix_collaudo", nullable = true)
     private String urlPrefixCollaudo;

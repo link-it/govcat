@@ -29,6 +29,7 @@
  * Do not edit the class manually.
  */
 import { RuoloAPIEnum } from './ruoloAPIEnum';
+import { ItemSoggetto } from './itemSoggetto';
 
 
 export interface ItemApi { 
@@ -37,6 +38,7 @@ export interface ItemApi {
     versione: number;
     descrizione?: string;
     ruolo: RuoloAPIEnum;
+    soggetto?: ItemSoggetto;
 }
 export namespace ItemApi {
 }

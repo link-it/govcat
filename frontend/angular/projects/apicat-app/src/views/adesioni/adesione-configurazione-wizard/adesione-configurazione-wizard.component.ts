@@ -41,7 +41,7 @@ import { NavigationService } from '@app/services/navigation.service';
 import { UtilService } from '@app/services/utils.service';
 
 import { ModalAddReferentComponent } from './modal-add-referent/modal-add-referent.component';
-import { ReferenteAddFormComponent } from './referente-add-form/referente-add-form.component';
+import { ReferenteAddFormComponent } from '@app/components/referente-add-form/referente-add-form.component';
 import { AdesioneListaClientsComponent } from './adesione-lista-clients/adesione-lista-clients.component';
 import { AdesioneDialogMockPanelComponent } from './adesione-dialog-mock-panel/adesione-dialog-mock-panel.component';
 import { AdesioneListaErogazioniComponent } from './adesione-lista-erogazioni/adesione-lista-erogazioni.component';
@@ -60,7 +60,7 @@ import { servizioNonAccessibile } from '@app/views/servizi/servizio-accessibile'
 
 import { Grant, RightsEnum } from '@app/model/grant';
 import { AmbienteEnum } from '@app/model/ambienteEnum';
-import { ReferentView, Referent } from '../adesione-view/adesione-view.component';
+import { Referent } from '../adesione-view/adesione-view.component';
 
 import * as _ from 'lodash';
 import moment from 'moment/moment';
@@ -71,6 +71,8 @@ import { NotificationBarComponent } from '@app/views/notifications/notification-
 import { AdesioneRateLimitingComponent } from './adesione-rate-limiting/adesione-rate-limiting.component';
 import { AdesioneRateLimitingVerificaComponent } from './adesione-rate-limiting-verifica/adesione-rate-limiting-verifica.component';
 import { rateLimitingMockAttivo } from '@app/views/servizi/rate-limiting.mock';
+import { SEGMENTO_REGISTRO } from '@app/views/registro-operazioni/registro-operazioni';
+import { configuraAdesioneVisibile } from '../configura-adesione';
 
 export enum AccordionType {
     GENERAL_INFO = 'accordion-general-info',
@@ -279,6 +281,15 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
      */
     _bottomActions: MenuAction[] = [];
 
+    private readonly _AUDIT_ACTION = new MenuAction({
+        type: 'menu',
+        title: 'APP.AUDIT_OPS.MENU.RegistroAdesione',
+        icon: 'journal-text',
+        subTitle: '',
+        action: SEGMENTO_REGISTRO,
+        enabled: true
+    });
+
     private readonly _DELETE_ADESIONE_ACTION = new MenuAction({
         type: 'menu',
         title: 'APP.TOOLTIP.DeleteAdesione',
@@ -408,15 +419,16 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
     /**
      * Inizializza/aggiorna `_selectedFase` allo step corrente del
      * `stepWizard` config: cerca lo step il cui array `stati`
-     * contiene lo stato corrente dell'adesione. Fallback: primo step
-     * (`info_generali`).
+     * contiene lo stato corrente dell'adesione (per un'adesione
+     * archiviata, lo stato da cui e` stata archiviata). Fallback:
+     * primo step (`info_generali`).
      */
     _initSelectedFase(): void {
         if (!this.stepWizard?.length) {
             this._selectedFase = 'info_generali';
             return;
         }
-        const currentState = this.adesione?.stato;
+        const currentState = this._statoFase();
         if (currentState) {
             // Regola speciale: `pubblicato_collaudo` e` terminale di
             // Collaudo ("configurato") ed e` anche il primo sub-step
@@ -543,52 +555,6 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
 
     togglePhaseSection(key: 'info_generali' | 'referenti'): void {
         this._phaseSectionOpen[key] = !this._phaseSectionOpen[key];
-    }
-
-    /**
-     * Issue 254 NEW LAYOUT (rev. 4): iniziali del referente per
-     * l'avatar di `.approval-card` (es. "Jannik Sinner" -> "JS").
-     *
-     * Struttura dati (vedi `loadReferents` + `interface Referent` in
-     * `adesione-view.component.ts`):
-     *   referent = { id, source: { utente: { nome, cognome, ... }, tipo, ... } }
-     *
-     * Robusto a strutture parziali / null.
-     */
-    getReferentInitials(referent: any): string {
-        const utente = referent?.source?.utente || referent?.utente || referent?.source || referent || {};
-        const nome: string = (utente.nome || '').trim();
-        const cognome: string = (utente.cognome || '').trim();
-        const a = nome ? nome[0] : '';
-        const b = cognome ? cognome[0] : '';
-        const out = (a + b).toUpperCase();
-        if (out) { return out; }
-        // fallback: due lettere dall'email aziendale o dallo username
-        const email: string = (utente.email_aziendale || utente.email || utente.username || '').trim();
-        return email.slice(0, 2).toUpperCase();
-    }
-
-    /**
-     * Issue 254 NEW LAYOUT (rev. 4): nome completo del referente
-     * (`utente.nome utente.cognome`). Robusto a strutture parziali.
-     */
-    getReferentName(referent: any): string {
-        const utente = referent?.source?.utente || referent?.utente || referent?.source || referent || {};
-        const nome: string = (utente.nome || '').trim();
-        const cognome: string = (utente.cognome || '').trim();
-        const full = `${nome} ${cognome}`.trim();
-        return full || (utente.email_aziendale || utente.email || utente.username || '');
-    }
-
-    getReferentSub(referent: any): string {
-        const utente = referent?.source?.utente || referent?.utente || referent?.source || referent || {};
-        const orgNames = (utente?.organizzazioni || [])
-            .map((o: any) => o?.organizzazione?.nome)
-            .filter(Boolean);
-        if (orgNames.length > 0) {
-            return orgNames.join(', ');
-        }
-        return utente?.organizzazione?.nome || utente?.email_aziendale || utente?.email || '';
     }
 
     /**
@@ -748,6 +714,8 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
     }
 
     ngOnInit() {
+        // Le pagine collegate (comunicazioni, registro, ...) aperte dalla gestione tornano alla gestione
+        localStorage.setItem('ADESIONI_VIEW', 'FALSE');
         this.route.params.subscribe(params => {
             if (params['id']) {
                 this.id = params['id'];
@@ -905,14 +873,16 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
         });
         this._otherActions = Object.assign([], _otherActions);
 
-        // Voci "in fondo" del dropdown: l'eliminazione adesione e'
-        // sempre l'ultima voce e visibile solo per il gestore.
-        // Divider di separazione dalle voci interne del componente.
-        this._bottomActions = _isGestore
-            ? [
-                new MenuAction({ type: 'divider', enabled: true }),
-                { ...this._DELETE_ADESIONE_ACTION }
-            ]
+        // Voci "in fondo" del dropdown: l'audit, con la stessa visibilita` di "Configura",
+        // e l'eliminazione dell'adesione, sempre ultima e solo per il gestore.
+        const _audit = configuraAdesioneVisibile(this.authenticationService, this.adesione, this.grant?.ruoli || []);
+        const _voci: MenuAction[] = [
+            ...(_audit ? [{ ...this._AUDIT_ACTION }] : []),
+            ...(_audit && _isGestore ? [new MenuAction({ type: 'divider', enabled: true })] : []),
+            ...(_isGestore ? [{ ...this._DELETE_ADESIONE_ACTION }] : [])
+        ];
+        this._bottomActions = _voci.length
+            ? [new MenuAction({ type: 'divider', enabled: true }), ..._voci]
             : [];
     }
     
@@ -1099,9 +1069,23 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
         return !!statoNome && statoNome.includes('produzione');
     }
 
-    /** Codici delle fasi da disabilitare nella `<app-wizard-fasi-bar>`. */
+    /** Stato su cui si basa la scelta della fase: per un'adesione
+     *  archiviata e` lo stato da cui e` stata archiviata. Non usarlo
+     *  per permessi e cambi di stato. */
+    _statoFase(): string | undefined {
+        const stato = this.adesione?.stato;
+        if (stato === Tools.StatoAdesione.ARCHIVIATO.Code && this.adesione?.stato_precedente) {
+            return this.adesione.stato_precedente;
+        }
+        return stato;
+    }
+
+    /** Codici delle fasi da disabilitare nella `<app-wizard-fasi-bar>`:
+     *  la fase Produzione resta consultabile se l'adesione l'ha gia`
+     *  raggiunta, anche con il servizio non piu` in produzione. */
     getDisabledFasiCodes(): string[] {
-        return this._isProduzioneBloccata() ? ['produzione'] : [];
+        const raggiunta = this._isStatoProduzione(this._statoFase() || '');
+        return this._isProduzioneBloccata() && !raggiunta ? ['produzione'] : [];
     }
 
     /** Codici delle fasi da marcare come "saltate" nella
@@ -2086,21 +2070,6 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
                 const serviceReferents: Referent[] = response.referentiServizio.content.map((item: any) => ({ ...item, tipo: `${item.tipo}_servizio` }));
                 const domainReferents: Referent[] = response.referentiDominio.content.map((item: any) => ({ ...item, tipo: `${item.tipo}_dominio` }));
 
-                const reduceReferents = (acc: ReferentView[], cur: Referent) => {
-                    const index = acc.findIndex((item: ReferentView) => item.id === cur.utente.id_utente);
-                    if (index === -1) {
-                        acc.push({
-                            id: cur.utente.id_utente,
-                            email: cur.utente.email_aziendale,
-                            name: `${cur.utente.nome} ${cur.utente.cognome}`,
-                            types: [cur.tipo !== 'referente' || !cur.utente.ruolo ? cur.tipo : cur.utente.ruolo]
-                        });
-                    } else {
-                        acc[index].types.push(cur.tipo);
-                    }
-                    return acc;
-                };
-
                 const _lc = this._referentsLoadCount;
                 let _list: any = referents.map((referent: any, index: number) => {
                     const element = {
@@ -2390,6 +2359,9 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
         if(event.action == 'delete_adesione') {
             this._confirmDeleteAdesione();
         }
+        if(event.action == SEGMENTO_REGISTRO) {
+            this.router.navigate([SEGMENTO_REGISTRO], { relativeTo: this.route });
+        }
     }
 
     _downloadSchedaAdesione() {
@@ -2414,7 +2386,7 @@ export class AdesioneConfigurazioneWizardComponent implements OnInit, OnDestroy 
 
     /** Lo skip collaudo dell'adesione e` consentito dal dominio del servizio. */
     get showSkipCollaudo(): boolean {
-        return this.isBozza && !!this.adesione?.servizio?.dominio?.skip_collaudo;
+        return this.isBozza && !!this.adesione?.servizio?.dominio?.skip_collaudo && !this.authenticationService.isSolaLettura();
     };
 
     /** Servizio senza collaudo: l'adesione non puo` prevedere il collaudo */

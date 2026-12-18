@@ -39,6 +39,7 @@ import org.govway.catalogo.assembler.ApiDettaglioAssembler;
 import org.govway.catalogo.assembler.ApiEngineAssembler;
 import org.govway.catalogo.assembler.ApiItemAssembler;
 import org.govway.catalogo.assembler.ServizioDettaglioAssembler;
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.CoreAuthorization;
 import org.govway.catalogo.authorization.ServizioAuthorization;
 import org.govway.catalogo.core.business.utils.EServiceBuilder;
@@ -67,6 +68,7 @@ import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.services.ApiUnivocitaService;
 import org.govway.catalogo.services.ProfiloGovwayService;
 import org.govway.catalogo.services.RateLimitingService;
+import org.govway.catalogo.services.SoggettoApiService;
 import org.govway.catalogo.services.RateLimitingService.QuoteApi;
 import org.govway.catalogo.servlets.api.ApiApi;
 import org.govway.catalogo.servlets.model.*;
@@ -115,6 +117,9 @@ public class APIController implements ApiApi {
 	private ProfiloGovwayService profiloGovwayService;
 
 	@Autowired
+	private SoggettoApiService soggettoApiService;
+
+	@Autowired
 	private RateLimitingService rateLimitingService;
 
 	@Autowired
@@ -131,6 +136,9 @@ public class APIController implements ApiApi {
 
 	@Autowired
 	private ServizioAuthorization servizioAuthorization;   
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	@Autowired
 	private Configurazione configurazione;
@@ -244,6 +252,7 @@ public class APIController implements ApiApi {
 
 				this.logger.info("Invocazione in corso ...");     
 				ApiEntity entity = this.dettaglioAssembler.toEntity(apiCreate);
+				this.auditContesto.registraApi(entity);
 				ServizioEntity servizio = entity.getServizio();
 				this.servizioAuthorization.authorizeModificaProprietaCustomApi(apiCreate.getProprietaCustom(), servizio);
 				this.rateLimitingService.authorizeModifica(entity, QuoteApi.VUOTE);
@@ -253,7 +262,7 @@ public class APIController implements ApiApi {
 				this.servizioAuthorization.authorizeModifica(servizio, Arrays.asList(ConfigurazioneClasseDato.IDENTIFICATIVO, ConfigurazioneClasseDato.API));
 				this.logger.debug("Autorizzazione completata con successo");     
 
-				this.apiUnivocitaService.checkUnivocita(apiCreate.getNome(), apiCreate.getVersione(), servizio);
+				this.apiUnivocitaService.checkUnivocita(entity);
 
 				this.service.save(entity);
 				API api = this.dettaglioAssembler.toModel(entity);
@@ -282,6 +291,8 @@ public class APIController implements ApiApi {
 			return this.service.runTransaction( () -> {
 
 				ApiEntity entity = findApi(idApi);
+				// registro di audit: a cancellazione avvenuta l'API non e` piu` leggibile
+				this.auditContesto.registraApi(entity);
 
 				if(!entity.getErogazioni().isEmpty()) {
 					throw new BadRequestException(ErrorCode.API_400_HAS_EROGATIONS, java.util.Map.of("nome", entity.getNome(), "versione", entity.getVersione().toString(), "count", String.valueOf(entity.getErogazioni().size())));
@@ -710,6 +721,9 @@ public class APIController implements ApiApi {
 				}
 
 				String profiloGovwayOverridePrima = this.profiloGovwayService.getOverride(entity);
+				String nomePrima = entity.getNome();
+				Integer versionePrima = entity.getVersione();
+				String idSoggettoPrima = entity.getSoggetto() != null ? entity.getSoggetto().getIdSoggetto() : null;
 				QuoteApi quoteRateLimitingPrima = this.rateLimitingService.getQuoteApi(entity);
 
 				List<ConfigurazioneClasseDato> lstClassiDato = new ArrayList<>();
@@ -719,13 +733,6 @@ public class APIController implements ApiApi {
 					// Cambiare nome, versione o ruolo re-identifica l'API: vale come modifica
 					// della composizione della lista delle API del servizio.
 					lstClassiDato.add(ConfigurazioneClasseDato.API);
-					boolean nomeCambiato = !entity.getNome().equals(apiUpdate.getIdentificativo().getNome());
-					boolean versioneCambiata = !entity.getVersione().equals(apiUpdate.getIdentificativo().getVersione());
-
-					if(nomeCambiato || versioneCambiata) {
-						this.apiUnivocitaService.checkUnivocita(apiUpdate.getIdentificativo().getNome(), apiUpdate.getIdentificativo().getVersione(), servizio);
-					}
-
 					this.dettaglioAssembler.toEntity(apiUpdate.getIdentificativo(), entity);
 
 				}
@@ -767,6 +774,17 @@ public class APIController implements ApiApi {
 				if(apiUpdate.getConfigurazioneProduzione()!=null) {
 					lstClassiDato.add(ConfigurazioneClasseDato.PRODUZIONE);
 					this.dettaglioAssembler.toEntityProduzione(apiUpdate.getConfigurazioneProduzione(), entity);
+				}
+
+				// Il soggetto dipende dai profili: si verifica sullo stato finale dell'API, mantenendo quello attuale
+				// se ancora ammesso (Issue 479)
+				if(apiUpdate.getIdentificativo()!=null || apiUpdate.getDatiSpecifica()!=null || entity.getSoggetto()==null) {
+					this.soggettoApiService.assegnaSoggetto(entity,
+							apiUpdate.getIdentificativo()!=null ? apiUpdate.getIdentificativo().getIdSoggetto() : null);
+				}
+
+				if(!entity.getNome().equals(nomePrima) || !entity.getVersione().equals(versionePrima) || !entity.getSoggetto().getIdSoggetto().equals(idSoggettoPrima)) {
+					this.apiUnivocitaService.checkUnivocita(entity);
 				}
 
 				// La compatibilita` dei profili con il profilo di interoperabilita` GovWay si verifica sullo stato

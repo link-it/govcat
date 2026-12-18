@@ -95,12 +95,14 @@ public class GruppoServizio {
 		return adesione.getSoggettoAderente();
 	}
 
+	/** Soggetto erogatore dell'API (Issue 479), altrimenti quello dell'adesione. */
 	public DTOSoggetto getSoggettoErogatore() {
-		return adesione.getSoggettoErogatore();
+		return api != null && api.getSoggettoErogatore() != null ? api.getSoggettoErogatore() : adesione.getSoggettoErogatore();
 	}
 
+	/** Soggetto fruitore dell'API (Issue 479), altrimenti quello dell'adesione. */
 	public DTOSoggetto getSoggettoFruitore() {
-		return adesione.getSoggettoFruitore();
+		return api != null && api.getSoggettoFruitore() != null ? api.getSoggettoFruitore() : adesione.getSoggettoFruitore();
 	}
 
 	public String getStatoAttuale() {

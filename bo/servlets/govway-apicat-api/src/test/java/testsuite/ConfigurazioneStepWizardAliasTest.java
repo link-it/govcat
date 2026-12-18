@@ -11,7 +11,6 @@ import org.govway.catalogo.servlets.model.ConfigurazioneStepWizardSezione;
 import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 
 /**
  * La chiave degli stati negli step del wizard si chiamava {@code stati_adesione} ed e' stata
@@ -26,10 +25,7 @@ import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 public class ConfigurazioneStepWizardAliasTest {
 
 	private ObjectMapper mapper() {
-		ObjectMapper om = new ObjectMapper();
-		om.setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
-		om.registerModule(OpenAPI2SpringBoot.stepWizardStatiAliasModule());
-		return om;
+		return OpenAPI2SpringBoot.configurazioneObjectMapper();
 	}
 
 	@Test

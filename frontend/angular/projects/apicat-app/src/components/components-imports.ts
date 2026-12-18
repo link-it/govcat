@@ -30,6 +30,7 @@ import { LnkFormFieldErrorComponent } from "@app/components/lnk-ui/form-field-er
 import { LnkFormLiveSearchComponent } from "@app/components/lnk-ui/form-live-search/form-live-search.component";
 import { LnkFieldPlaintextComponent } from "@app/components/lnk-ui/field-plaintext/field-plaintext.component";
 import { LnkRuoloNonValidoComponent } from "@app/components/lnk-ui/ruolo-non-valido/ruolo-non-valido.component";
+import { LnkReferenteCardComponent } from "@app/components/lnk-ui/referente-card/referente-card.component";
 
 export const APP_COMPONENTS_IMPORTS = [
   LnkCardComponent,
@@ -45,5 +46,6 @@ export const APP_COMPONENTS_IMPORTS = [
   LnkFormFieldErrorComponent,
   LnkFormLiveSearchComponent,
   LnkFieldPlaintextComponent,
-  LnkRuoloNonValidoComponent
+  LnkRuoloNonValidoComponent,
+  LnkReferenteCardComponent
 ] as const;

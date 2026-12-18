@@ -38,6 +38,7 @@ describe('AdesioneCreateComponent', () => {
     GetErrorMsg: vi.fn().mockReturnValue('Error'),
   } as any;
   const mockAuthService = {
+    isGestore: vi.fn().mockReturnValue(false),
     getUser: vi.fn().mockReturnValue({ id_utente: 'U1', ruolo: 'referente_servizio' }),
     getCurrentSession: vi.fn().mockReturnValue(null),
     getCurrentOrganization: vi.fn().mockReturnValue(null),
@@ -224,6 +225,35 @@ describe('AdesioneCreateComponent', () => {
       component._checkSoggetto({ organizzazione: { soggetto_default: { id_soggetto: 'DEF', nome: 'Default' } } });
       expect(component._formGroup.controls.id_soggetto.value).toBe('SR1');
       expect(component._formGroup.controls.soggetto_nome.value).toBe('Ref Dominio');
+    });
+
+    it('servizio intermediato, gestore: sceglie fra i soggetti del dominio partendo dal default (Issue 479)', () => {
+      mockApiService.getList.mockImplementation((url: string) => of({ content: url.includes('soggetti-api')
+        ? [{ id_soggetto: 'SR1', nome: 'Ref Dominio' }, { id_soggetto: 'SB', nome: 'Soggetto B' }]
+        : [{ id_soggetto: 'DEF' }, { id_soggetto: 'B' }] }));
+      mockAuthService.isGestore.mockReturnValue(true);
+      component._servizio = { id_servizio: 'S1', fruizione: true, dominio: { soggetto_referente: { id_soggetto: 'SR1', nome: 'Ref Dominio' } } } as any;
+      component._checkSoggetto({ organizzazione: { soggetto_default: { id_soggetto: 'DEF', nome: 'Default' } } });
+      expect(mockApiService.getList).toHaveBeenCalledWith('servizi/S1/soggetti-api');
+      expect(component._hideSoggettoDropdown).toBe(false);
+      expect(component._elencoSoggetti.map((s: any) => s.id_soggetto)).toEqual(['SR1', 'SB']);
+      expect(component._formGroup.controls.id_soggetto.enabled).toBe(true);
+      expect(component._formGroup.controls.id_soggetto.value).toBe('SR1');
+      expect(component._disabled_id_soggetto).toBeNull();
+      mockAuthService.isGestore.mockReturnValue(false);
+      mockApiService.getList.mockReset().mockReturnValue(of({ content: [] }));
+    });
+
+    it('servizio intermediato, non gestore: soggetto di default bloccato senza scelta (Issue 479)', () => {
+      mockApiService.getList.mockImplementation((url: string) => of({ content: url.includes('soggetti-api')
+        ? [{ id_soggetto: 'SR1', nome: 'Ref Dominio' }, { id_soggetto: 'SB', nome: 'Soggetto B' }]
+        : [{ id_soggetto: 'DEF' }, { id_soggetto: 'B' }] }));
+      component._servizio = { id_servizio: 'S1', fruizione: true, dominio: { soggetto_referente: { id_soggetto: 'SR1', nome: 'Ref Dominio' } } } as any;
+      component._checkSoggetto({ organizzazione: { soggetto_default: { id_soggetto: 'DEF', nome: 'Default' } } });
+      expect(mockApiService.getList).not.toHaveBeenCalledWith('servizi/S1/soggetti-api');
+      expect(component._hideSoggettoDropdown).toBe(true);
+      expect(component._formGroup.controls.id_soggetto.disabled).toBe(true);
+      mockApiService.getList.mockReset().mockReturnValue(of({ content: [] }));
     });
   });
 

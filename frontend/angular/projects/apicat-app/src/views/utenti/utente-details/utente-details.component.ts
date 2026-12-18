@@ -41,6 +41,8 @@ import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.d
 import { UtenteOrganizzazioneDialogComponent, UtenteOrganizzazioneDialogMode } from '@app/views/organizzazioni/organizzazione-details/organizzazione-utenti-list/utente-organizzazione-dialog.component';
 import { RuoloOrganizzazioneEnum } from '@app/model/ruoloOrganizzazioneEnum';
 import { StatoChipComponent } from '@app/components/vetrina';
+import { registroRisorsaVisibile, vedeOperazioniAltrui } from '@app/views/registro-operazioni/registro-operazioni';
+import { NavigaDirective } from '@app/directives/naviga/naviga.directive';
 
 @Component({
   selector: 'app-utente-details',
@@ -48,6 +50,7 @@ import { StatoChipComponent } from '@app/components/vetrina';
   styleUrls: ['utente-details.component.scss'],
   standalone: true,
   imports: [
+    NavigaDirective,
     CommonModule,
     ...COMPONENTS_IMPORTS,
     ...APP_COMPONENTS_IMPORTS,
@@ -84,6 +87,8 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
   _isEdit = false;
   _closeEdit = true;
   _isNew = false;
+  /** Link al registro delle operazioni dell'oggetto. */
+  _registroVisibile = false;
   _formGroup: FormGroup = new FormGroup({});
   _utente: Utente = new Utente({});
 
@@ -135,11 +140,18 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
   /** Membership evolutiva 2026-06-11: la rotta
    *  `organizzazione-manage/:id/utenti/:uid` viene risolta dal
    *  router con `data.fromOrgManage = true` e param `uid`.
-   *  Adattiamo breadcrumb e back per tornare alla tab
-   *  `utenti_pending` dell'org-manage. */
+   *  Adattiamo breadcrumb e back per tornare alla sezione
+   *  Utenti dell'org-manage, con il filtro d'origine. */
   _fromOrgManage: boolean = false;
   _fromOrgManageIdOrg: string = '';
-  _fromOrgManageTab: string = 'utenti_pending';
+  _fromOrgManageFiltro: string = '';
+
+  /** Audit dell'utente: nella gestione organizzazione resta nel suo contesto (breadcrumb dell'organizzazione). */
+  get rottaRegistro(): any[] {
+    return (this._fromOrgManage && this._fromOrgManageIdOrg)
+      ? ['/organizzazione-manage', this._fromOrgManageIdOrg, 'utenti', this.id, 'audit']
+      : ['/utenti', this.id, 'registro-operazioni'];
+  }
   _dashboardSection: string = '';
 
   minLengthTerm = 1;
@@ -219,7 +231,7 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
    *  `_fromOrgManage` → la rotta e` gia` gated dal contesto
    *  org-manage). */
   get _canEditUser(): boolean {
-    if (this._fromOrgManage) { return true; }
+    if (this._fromOrgManage) { return !this.authenticationService.isSolaLettura(); }
     return this.authenticationService.hasPermission('utenti', 'edit');
   }
 
@@ -281,6 +293,7 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
    *  cambiare il ruolo solo nella propria org). Combinato con
    *  `_isEdit` nel template per nascondere la matita in view. */
   _canEditOrgRuolo(uo: any): boolean {
+    if (this.authenticationService.isSolaLettura()) { return false; }
     const rowOrgId = uo?.organizzazione?.id_organizzazione;
     if (rowOrgId == null) { return false; }
     // Determina l'org gestita: prefer state interno gia` popolato
@@ -297,8 +310,8 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
     return String(rowOrgId) === String(managedOrgId);
   }
 
-  /** Apre la dialog di cambio ruolo (riusata da
-   *  `organizzazione-manage.openEdit`) per la riga
+  /** Apre la dialog di cambio ruolo (usata anche
+   *  dalla gestione organizzazione) per la riga
    *  dell'organizzazione corrente. Al successo invoca
    *  `PUT /organizzazioni/<orgId>/utenti/<utenteId>` con il
    *  nuovo `ruolo_organizzazione`, poi ricarica l'utente per
@@ -369,6 +382,7 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
   }
 
   ngOnInit() {
+    this._registroVisibile = registroRisorsaVisibile(this.authenticationService, 'utente');
     this._statoArr = Object.values(Stato);
     const coordinatoreAbilitato = Tools.Configurazione?.utente?.coordinatore_abilitato !== false;
     // `referente_servizio` e' deprecato in favore di `utente_organizzazione`:
@@ -384,7 +398,11 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
     // Il param org-id e` `params['id']` (parent) e l'utente-id e`
     // `params['uid']` (child).
     this.route.data.subscribe(d => {
-      if (d?.['fromOrgManage']) { this._fromOrgManage = true; }
+      if (d?.['fromOrgManage']) {
+        this._fromOrgManage = true;
+        // Nella gestione organizzazione l'utente è già raggiungibile: basta vedere le operazioni altrui
+        this._registroVisibile = vedeOperazioniAltrui(this.authenticationService);
+      }
     });
 
     this.route.params.subscribe(params => {
@@ -429,8 +447,8 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
         this._dashboardSection = val.section || '';
         this._initBreadcrumb();
       }
-      if (this._fromOrgManage && val.tab) {
-        this._fromOrgManageTab = val.tab;
+      if (this._fromOrgManage && val.filtro) {
+        this._fromOrgManageFiltro = val.filtro;
         this._initBreadcrumb();
       }
     });
@@ -762,14 +780,13 @@ export class UtenteDetailsComponent implements OnInit, OnChanges, AfterContentCh
   _initBreadcrumb() {
     const _title = this.utente ? `${this.utente.nome} ${this.utente.cognome}` : this.translate.instant('APP.TITLE.New');
     if (this._fromOrgManage && this._fromOrgManageIdOrg) {
-      // Membership evolutiva: Gestione organizzazione →
-      //   (lista utenti in attesa) → <utente>
+      // Gestione organizzazione (sezione Utenti) → <utente>
       this.breadcrumbs = [
         {
           label: 'APP.ORGANIZATION_MANAGE.Title',
-          url: `/organizzazione-manage/${this._fromOrgManageIdOrg}`,
+          url: `/organizzazione-manage/${this._fromOrgManageIdOrg}/utenti`,
           type: 'link',
-          params: { tab: this._fromOrgManageTab }
+          params: this._fromOrgManageFiltro ? { filtro: this._fromOrgManageFiltro } : {}
         },
         { label: `${_title}`, url: '', type: 'title' }
       ];

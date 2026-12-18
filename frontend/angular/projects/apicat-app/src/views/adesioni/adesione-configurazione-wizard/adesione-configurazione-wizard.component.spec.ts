@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { of, throwError, EMPTY } from 'rxjs';
+import { of, throwError, EMPTY, Subject } from 'rxjs';
 import { AdesioneConfigurazioneWizardComponent, AccordionType } from './adesione-configurazione-wizard.component';
 import { Tools } from '@linkit/components';
 import { AmbienteEnum } from '@app/model/ambienteEnum';
@@ -34,6 +34,7 @@ describe('AdesioneConfigurazioneWizardComponent', () => {
     download: vi.fn().mockReturnValue(of({ body: new Blob() })),
   } as any;
   const mockAuthService = {
+    isSolaLettura: vi.fn().mockReturnValue(false),
     isTransitionAllowedForProfiles: vi.fn().mockReturnValue(true),
     getRequiredProfiles: vi.fn().mockImplementation((e: any) => [...new Set((e?.client_richiesti || []).map((c: any) => c?.profilo).filter(Boolean))]),
     isAnonymous: vi.fn().mockReturnValue(false),
@@ -88,6 +89,17 @@ describe('AdesioneConfigurazioneWizardComponent', () => {
 
   it('should be created', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should bring the linked pages back to the management, not to the view', () => {
+    localStorage.setItem('ADESIONI_VIEW', 'TRUE');
+    const c: any = component;
+    c.route = { params: EMPTY, data: of({}), queryParams: of({}) };
+    c.eventsManagerService = { on: vi.fn(), off: vi.fn() };
+    c.translate = { instant: (k: string) => k, onLangChange: new Subject<any>() };
+    c.ngOnInit();
+    expect(localStorage.getItem('ADESIONI_VIEW')).toBe('FALSE');
+    localStorage.removeItem('ADESIONI_VIEW');
   });
 
   it('should have static Name', () => {
@@ -467,7 +479,26 @@ describe('AdesioneConfigurazioneWizardComponent', () => {
     expect(component._otherActions[1].enabled).toBe(false);
   });
 
+  it('_updateOtherActions should show the audit with the same visibility of the configuration, separated from the delete', () => {
+    const azioni = () => component._bottomActions.map((m: any) => m.action || m.type);
+    component.adesione = { stato: 'bozza' };
+    component._updateOtherActions();
+    expect(azioni()).toEqual(['divider', 'registro-operazioni']);
+    mockAuthService.isGestore.mockReturnValue(true);
+    component._updateOtherActions();
+    expect(azioni()).toEqual(['divider', 'registro-operazioni', 'divider', 'delete_adesione']);
+    mockAuthService.isGestore.mockReturnValue(false);
+    component.adesione = { stato: 'pubblicato_produzione' };
+    component._updateOtherActions();
+    expect(azioni()).toEqual([]);
+  });
+
   // -------- onActionMonitor --------
+
+  it('onActionMonitor should open the audit of the subscription', () => {
+    component.onActionMonitor({ action: 'registro-operazioni' });
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['registro-operazioni'], expect.anything());
+  });
 
   it('onActionMonitor should navigate to view on backview action', () => {
     component.onActionMonitor({ action: 'backview' });
@@ -967,6 +998,63 @@ describe('AdesioneConfigurazioneWizardComponent', () => {
       component.adesione = { servizio: {} };
       expect(component._isProduzioneBloccata()).toBe(true);
       expect(component.getDisabledFasiCodes()).toEqual(['produzione']);
+    });
+
+    it('lascia consultabile la produzione di un\'adesione archiviata da uno stato di produzione', () => {
+      component.adesione = { stato: 'archiviato', stato_precedente: 'pubblicato_produzione_senza_collaudo', servizio: { stato: 'archiviato' } };
+      expect(component.getDisabledFasiCodes()).toEqual([]);
+      component.adesione = { stato: 'archiviato', stato_precedente: 'pubblicato_produzione', servizio: { stato: 'archiviato' } };
+      expect(component.getDisabledFasiCodes()).toEqual([]);
+    });
+
+    it('mantiene bloccati i cambi di stato verso la produzione con il servizio archiviato', () => {
+      component.adesione = { stato: 'archiviato', stato_precedente: 'pubblicato_produzione', servizio: { stato: 'archiviato' } };
+      expect(component._isProduzioneBloccata()).toBe(true);
+    });
+
+    it('blocca la produzione di un\'adesione archiviata prima di raggiungerla', () => {
+      component.adesione = { stato: 'archiviato', stato_precedente: 'pubblicato_collaudo', servizio: { stato: 'archiviato' } };
+      expect(component.getDisabledFasiCodes()).toEqual(['produzione']);
+      component.adesione = { stato: 'archiviato', servizio: { stato: 'archiviato' } };
+      expect(component.getDisabledFasiCodes()).toEqual(['produzione']);
+    });
+
+    it('blocca la produzione per le adesioni non archiviate che non l\'hanno raggiunta', () => {
+      component.adesione = { stato: 'pubblicato_collaudo', servizio: { stato: 'pubblicato_collaudo' } };
+      expect(component.getDisabledFasiCodes()).toEqual(['produzione']);
+      component.adesione = { stato: 'bozza', skip_collaudo: true, servizio: { stato: 'bozza' } };
+      expect(component.getDisabledFasiCodes()).toEqual(['produzione']);
+    });
+  });
+
+  describe('_initSelectedFase', () => {
+    beforeEach(() => {
+      component.stepWizard = [
+        { code: 'info_generali', descrizione: 'Informazioni Generali', stati: [] },
+        { code: 'collaudo', descrizione: 'Collaudo', stati: ['bozza', 'richiesto_collaudo'] },
+        { code: 'produzione', descrizione: 'Produzione', stati: ['pubblicato_collaudo', 'pubblicato_produzione', 'pubblicato_produzione_senza_collaudo'] }
+      ];
+    });
+
+    it('apre un\'adesione archiviata sulla fase da cui e` stata archiviata', () => {
+      component.adesione = { stato: 'archiviato', stato_precedente: 'pubblicato_produzione_senza_collaudo' };
+      component._initSelectedFase();
+      expect(component._selectedFase).toBe('produzione');
+      component.adesione = { stato: 'archiviato', stato_precedente: 'richiesto_collaudo' };
+      component._initSelectedFase();
+      expect(component._selectedFase).toBe('collaudo');
+    });
+
+    it('apre la prima fase per un\'adesione archiviata senza stato precedente', () => {
+      component.adesione = { stato: 'archiviato' };
+      component._initSelectedFase();
+      expect(component._selectedFase).toBe('info_generali');
+    });
+
+    it('apre la fase dello stato corrente per le adesioni non archiviate', () => {
+      component.adesione = { stato: 'pubblicato_produzione' };
+      component._initSelectedFase();
+      expect(component._selectedFase).toBe('produzione');
     });
   });
 

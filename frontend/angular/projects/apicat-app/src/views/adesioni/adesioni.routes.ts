@@ -23,6 +23,7 @@ import { AdesioneDetailsComponent } from './adesione-details/adesione-details.co
 import { AdesioneCreateComponent } from './adesione-create/adesione-create.component';
 import { AdesioneViewComponent } from './adesione-view/adesione-view.component';
 import { AdesioneConfigurazioneWizardComponent } from './adesione-configurazione-wizard/adesione-configurazione-wizard.component';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const ADESIONI_ROUTES: Routes = [
   {
@@ -37,7 +38,8 @@ export const ADESIONI_ROUTES: Routes = [
       // ordine: `new/edit` matcha sia questa che `:id/edit` (id='new').
       {
         path: 'new/edit',
-        data: { breadcrumb: 'Nuova adesione' },
+        canActivate: [solaLetturaGuard],
+        data: { breadcrumb: 'Nuova adesione', solaLetturaRedirect: ['/adesioni'] },
         component: AdesioneCreateComponent
       },
       {
@@ -69,6 +71,11 @@ export const ADESIONI_ROUTES: Routes = [
         path: ':id/configurazioni',
         data: { breadcrumb: 'configurazioni' },
         loadChildren: () => import('./adesione-configurazioni/adesione-configurazioni.routes').then(m => m.ADESIONE_CONFIGURAZIONI_ROUTES)
+      },
+      {
+        path: ':id/registro-operazioni',
+        data: { breadcrumb: 'RegistroOperazioni', registro: 'adesione' },
+        loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES)
       }
     ]
   }

@@ -87,4 +87,31 @@ describe('ServizioAllegatoAddFormComponent', () => {
       expect(component.f['tipologia'].value).toBe('generico');
     });
   });
+
+  describe('un file alla volta', () => {
+    beforeEach(() => {
+      Tools.Configurazione = { servizio: { visibilita_allegati_consentite: ['pubblico'] } } as any;
+      mockAuthenticationService = { isGestore: vi.fn().mockReturnValue(true) };
+      component = new ServizioAllegatoAddFormComponent({} as any, mockAuthenticationService);
+      component.multiple = false;
+      component.draftMode = true;
+      component.ngOnInit();
+    });
+
+    it('should require a file before saving', () => {
+      expect(component.editFormGroup.invalid).toBe(true);
+      component.descrittoreChange({ file: 'manuale.pdf', type: 'application/pdf', data: 'QQ==' });
+      expect(component.editFormGroup.valid).toBe(true);
+    });
+
+    it('should save a single attachment with the chosen name', () => {
+      const savedSpy = vi.spyOn(component.saved, 'emit');
+      component.descrittoreChange({ file: 'manuale.pdf', type: 'application/pdf', data: 'QQ==' });
+      component.f['filename'].setValue('Manuale utente.pdf');
+      component.save(component.editFormGroup.value);
+      expect(savedSpy).toHaveBeenCalledWith({
+        allegati: [expect.objectContaining({ filename: 'Manuale utente.pdf', content_type: 'application/pdf', content: 'QQ==' })]
+      });
+    });
+  });
 });

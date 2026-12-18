@@ -57,11 +57,16 @@ export class NavigationService {
    * Usa Location.prepareExternalUrl per includere il baseHref.
    */
   openInNewTab(route: any[], queryParams?: any): void {
+    window.open(this.externalUrl(route, queryParams), '_blank');
+  }
+
+  /**
+   * URL della route da usare come `href`: prepareExternalUrl aggiunge
+   * il baseHref (es. /apicat-app/).
+   */
+  externalUrl(route: any[], queryParams?: any): string {
     const urlTree = this.router.createUrlTree(route, { queryParams });
-    const url = this.router.serializeUrl(urlTree);
-    // prepareExternalUrl aggiunge il baseHref (es. /apicat-app/) all'URL
-    const fullUrl = this.location.prepareExternalUrl(url);
-    window.open(fullUrl, '_blank');
+    return this.location.prepareExternalUrl(this.router.serializeUrl(urlTree));
   }
 
   /**

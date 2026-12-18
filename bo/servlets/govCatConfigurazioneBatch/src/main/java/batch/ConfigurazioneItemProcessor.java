@@ -28,6 +28,7 @@ import java.util.UUID;
 
 
 import org.govway.catalogo.core.configurazione.ConfigurazioneAdesioneInput;
+import org.govway.catalogo.core.configurazione.AbstractEsitoConfigurazione;
 import org.govway.catalogo.core.configurazione.EsitoConfigurazioneAdesione;
 import org.govway.catalogo.core.configurazione.IConfigurazioneExecutor;
 import org.govway.catalogo.core.dao.repositories.ClientRepository;
@@ -39,6 +40,7 @@ import org.govway.catalogo.core.orm.entity.AdesioneEntity.STATO_CONFIGURAZIONE;
 import org.govway.catalogo.core.orm.entity.AmbienteEnum;
 import org.govway.catalogo.core.orm.entity.ClientAdesioneEntity;
 import org.govway.catalogo.core.orm.entity.ClientEntity;
+import org.govway.catalogo.core.orm.entity.OrigineOperazione;
 import org.govway.catalogo.core.orm.entity.StatoAdesioneEntity;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.slf4j.Logger;
@@ -59,6 +61,14 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
 	
 	@Value("${configurazione-automatica.batch.configurazioneExecutorClass}")
 	private String configurazioneExecutorClass;
+
+	/**
+	 * Percorso del file esterno del configuratore, risolto come quello degli altri file di
+	 * configurazione (system property, variabile d'ambiente, properties del batch). Se assente
+	 * il configuratore usa il percorso fissato al build nella sua configurazione di default.
+	 */
+	@Value("${org.govway.api.catalogo.configuratore.resource.path:}")
+	private String configuratoreResourcePath;
 
 	@Autowired
 	private UtenteRepository utenteRepository;
@@ -83,6 +93,9 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
     @Autowired
 	IntermediateStateService updateService;
 
+    @Autowired
+	AuditConfigurazioneBatch auditConfigurazioneBatch;
+
     private final List<Map<String, String>> statoConf;
 
 
@@ -104,13 +117,27 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
     
 	@Bean(name ="configurazioneExecutorClass") 
 	public IConfigurazioneExecutor configurazioneExecutor() throws Exception {
-		Object obj = Class.forName(this.configurazioneExecutorClass).getDeclaredConstructor().newInstance();
+		return istanziaExecutor(this.configurazioneExecutorClass, this.configuratoreResourcePath);
+	}
 
-		if(obj instanceof IConfigurazioneExecutor) {
-			return (IConfigurazioneExecutor) obj;
-		} else {
-			throw new Exception("Classe ["+this.configurazioneExecutorClass+"] non implementa l'interfaccia [" + IConfigurazioneExecutor.class + "]");
+	/**
+	 * Un executor con un costruttore che accetta una stringa riceve il percorso del suo file di
+	 * configurazione esterno; gli altri sono istanziati con il costruttore senza argomenti.
+	 */
+	static IConfigurazioneExecutor istanziaExecutor(String className, String resourcePath) throws Exception {
+		Class<?> clazz = Class.forName(className);
+
+		if(!IConfigurazioneExecutor.class.isAssignableFrom(clazz)) {
+			throw new Exception("Classe ["+className+"] non implementa l'interfaccia [" + IConfigurazioneExecutor.class + "]");
 		}
+
+		Object obj;
+		try {
+			obj = clazz.getDeclaredConstructor(String.class).newInstance(resourcePath);
+		} catch (NoSuchMethodException e) {
+			obj = clazz.getDeclaredConstructor().newInstance();
+		}
+		return (IConfigurazioneExecutor) obj;
 	}
 
 	
@@ -119,6 +146,7 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
 	@Override
 	public AdesioneEntity process(AdesioneEntity entity) throws Exception {
 		logger.info("[Processor] Configurazione della adesione [ {} ] in corso",entity.getIdAdesione());
+		long inizio = System.currentTimeMillis();
 
 		entity.setStatoConfigurazione(STATO_CONFIGURAZIONE.IN_CODA);
 		updateService.updateIntermediateState(entity);
@@ -142,6 +170,7 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
 			logger.error("[Processor] Adesione [ {} ]: {}", entity.getIdAdesione(), messaggio);
 			entity.setStatoConfigurazione(STATO_CONFIGURAZIONE.KO);
 			entity.setMessaggioConfigurazione(messaggio);
+			this.auditConfigurazioneBatch.registra(entity, null, statoInConf, inizio, AuditConfigurazioneBatch.AUTORE_NON_DETERMINATO, messaggio);
 			return entity;
 		}
 
@@ -176,6 +205,8 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
 			e.setStato(statoFinale);
 			e.setData(new Date());
 			e.setUtente(autore.get());
+			// cambio di stato eseguito dal batch per conto dell'utente che ha richiesto la configurazione (Issue 411)
+			e.setOrigine(OrigineOperazione.BATCH);
 			logger.debug("# stati:  {}", entity.getStati().size());
 			entity.getStati().add(e);
 			entity.getStati().forEach(s -> logger.debug("[Processor] stato durante la gestione della adesione: uuid={}, stato={}, data={}", s.getUuid(), s.getStato(), s.getData()));
@@ -201,6 +232,9 @@ public class ConfigurazioneItemProcessor implements ItemProcessor<AdesioneEntity
 			}
 			break;
 		}
+
+		String codiceErrore = AbstractEsitoConfigurazione.ESITO.OK.equals(configurato.getEsito()) ? null : String.valueOf(configurato.getEsito());
+		this.auditConfigurazioneBatch.registra(entity, autore.get(), statoInConf, inizio, codiceErrore, configurato.getMessaggioErrore());
 
 		logger.info("[Processor] Configurazione della adesione [ {} ] completata",entity.getIdAdesione());
 

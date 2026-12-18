@@ -818,7 +818,7 @@ describe('ServizioAllegatiComponent', () => {
             isNew: true,
             isEdit: false,
             current: undefined,
-            multiple: true,
+            multiple: false,
           }),
         })
       );

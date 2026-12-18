@@ -47,6 +47,8 @@ import { catchError } from 'rxjs/operators';
 import { servizioNonAccessibile } from '@app/views/servizi/servizio-accessibile';
 import { ComponentAuthTypeEnum } from '@app/model/componentAuthTypeEnum';
 import { Grant } from '@app/model/grant';
+import { SEGMENTO_REGISTRO } from '@app/views/registro-operazioni/registro-operazioni';
+import { configuraAdesioneVisibile } from '../configura-adesione';
 
 import * as _ from 'lodash';
 declare const saveAs: any;
@@ -332,7 +334,7 @@ export class AdesioneViewComponent implements OnInit {
 
   public grant: Grant | null = null;
   
-  _otherActions: MenuAction[] = [];
+  _bottomActions: MenuAction[] = [];
   
   constructor(
     private readonly router: Router,
@@ -374,7 +376,6 @@ export class AdesioneViewComponent implements OnInit {
   }
 
   public _onScrollToTop() {
-    const _curPos = this.myScroll.nativeElement.scrollTop;
     this.myScroll.nativeElement.scrollTop = 0;
   }
 
@@ -382,29 +383,30 @@ export class AdesioneViewComponent implements OnInit {
     this.router.navigate([event.url]);
   }
 
-  updateOtherAction() {
-    this._otherActions = []
-    const _statiFinali = ['pubblicato_produzione', 'pubblicato_produzione_senza_collaudo'];
-    const _isStatoFinale = _statiFinali.includes(this.adesione?.stato || '');
-    const _grant = this.grant?.ruoli || [];
-    const _isGestore = this.authenticationService.isGestore(_grant);
-    const _canSempreModificareReferenti = this.authenticationService._isDatoSempreModificabile('adesione', 'referenti', _grant);
-    if (!_isStatoFinale || _isGestore || _canSempreModificareReferenti) {
-      this._otherActions = [
-          new MenuAction({
-            type: 'menu',
-            title: 'APP.ADESIONI.TITLE.Configure',
-            icon: 'gear',
-            subTitle: '',
-            action: 'configura',
-            enabled: true
-          }),
-          new MenuAction({
-            type: 'divider',
-            title: '',
-            enabled: true
-          })
-        ];
+  updateBottomActions() {
+    this._bottomActions = [];
+    if (configuraAdesioneVisibile(this.authenticationService, this.adesione, this.grant?.ruoli || [])) {
+      // Ultime voci del menu, come "Audit" e "Gestione" nella vetrina del servizio
+      this._bottomActions = [
+        new MenuAction({ type: 'divider', enabled: true }),
+        new MenuAction({
+          type: 'menu',
+          title: 'APP.AUDIT_OPS.MENU.RegistroAdesione',
+          icon: 'journal-text',
+          subTitle: '',
+          action: SEGMENTO_REGISTRO,
+          enabled: true
+        }),
+        new MenuAction({
+          type: 'menu',
+          title: 'APP.ADESIONI.TITLE.Configure',
+          icon: 'gear',
+          subTitle: '',
+          action: 'configura',
+          principale: 'gestione',
+          enabled: true
+        })
+      ];
     }
   }
 
@@ -469,6 +471,9 @@ export class AdesioneViewComponent implements OnInit {
         break;
       case 'gestione':
         this._navigateRelative(mouseEvent, ['..']);
+        break;
+      case SEGMENTO_REGISTRO:
+        this._navigateRelative(mouseEvent, ['..', SEGMENTO_REGISTRO]);
         break;
       case 'comunicazioni':
       default:
@@ -538,7 +543,7 @@ export class AdesioneViewComponent implements OnInit {
               this.environment = 'produzione';
             }
 
-            this.updateOtherAction();
+            this.updateBottomActions();
             
             this.loadReferents();
             this.onEnvironmentChange();

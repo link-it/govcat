@@ -36,23 +36,23 @@
           </button>
         </div>
       }
-      @if (!_isEdit && !_spin) {
+      @if (!_isEdit && !_spin && !_solaLettura) {
         <div class="position-relative">
           <button aria-label="Modifica" aria-expanded="false" type="button" class="btn btn-default btn-md gl-button btn-icon" [tooltip]="'APP.TOOLTIP.EditUser' | translate" (click)="_editTaxonomy()">
             <i class="bi bi-pencil"></i>
           </button>
         </div>
       }
-      @if (!_isEdit && !_spin) {
-        <div role="group" class="btn-group- ms-1">
+      @if (!_isEdit && !_spin && !_solaLettura) {
+        <div role="group" class="btn-group- ms-2">
           <div class="dropdown b-dropdown gl-new-dropdown btn-group">
-            <button aria-label="Altre azioni" aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle btn-default-tertiary dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" id="other_actions">
+            <button aria-label="Altre azioni" aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" id="other_actions">
               <i class="bi bi-three-dots-vertical"></i>
             </button>
             <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
               <div class="gl-new-dropdown-inner">
                 <ul class="gl-new-dropdown-contents" aria-labelledby="sort_toggle">
-                  <li role="presentation" class="gl-new-dropdown-item">
+                  <li class="gl-new-dropdown-item">
                     <button type="button" class="dropdown-item" (click)="_confirmDelection()">
                       <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
                         <i class="bi bi-trash text-danger"></i>

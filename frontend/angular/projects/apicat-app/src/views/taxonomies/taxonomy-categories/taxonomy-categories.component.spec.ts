@@ -46,7 +46,7 @@ describe('TaxonomyCategoriesComponent', () => {
     component = new TaxonomyCategoriesComponent(
       mockRoute, mockRouter, mockModalService, mockTranslate,
       mockConfigService, mockTools, mockEventsManager,
-      mockApiService, mockUtils
+      mockApiService, mockUtils, { isSolaLettura: () => false } as any
     );
   });
 

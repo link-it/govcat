@@ -21,6 +21,7 @@ import { Routes } from '@angular/router';
 import { SoggettiComponent } from './soggetti.component';
 import { SoggettoDetailsComponent } from './soggetti-details/soggetto-details.component';
 import { funzioneMonitoraggioGuard } from '../../guard/funzione-monitoraggio.guard';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const SOGGETTI_ROUTES: Routes = [
   {
@@ -33,7 +34,8 @@ export const SOGGETTI_ROUTES: Routes = [
       },
       {
         path: ':id',
-        data: { breadcrumb: ':id' },
+        canActivate: [solaLetturaGuard],
+        data: { breadcrumb: ':id', solaLetturaNuovo: 'id', solaLetturaRedirect: ['/soggetti'] },
         component: SoggettoDetailsComponent
       },
       {
@@ -41,6 +43,11 @@ export const SOGGETTI_ROUTES: Routes = [
         canActivate: [funzioneMonitoraggioGuard],
         data: { breadcrumb: 'Verifiche', funzione: 'verifiche' },
         loadChildren: () => import('./verifiche/verifiche.routes').then(m => m.VERIFICHE_ROUTES)
+      },
+      {
+        path: ':id/registro-operazioni',
+        data: { breadcrumb: 'RegistroOperazioni', registro: 'soggetto' },
+        loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES)
       }
     ]
   }

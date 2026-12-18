@@ -20,3 +20,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
   padding-left: 0.75rem !important;
   padding-right: 0.75rem !important;
 }
+
+:host {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dropdown-item.voce-inattiva {
+  cursor: not-allowed;
+
+  .gl-new-dropdown-item-text-primary {
+    opacity: 0.6;
+  }
+}

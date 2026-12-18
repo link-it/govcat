@@ -49,7 +49,6 @@ import {
     ClientAuthFormInput,
 } from '@app/components/client-auth-form/client-auth-form.component';
 
-const fake_tipoCertificatoEnum = [ 'fornito', 'richiesto_cn', 'richiesto_csr'];
 const fake_stato = [ 'nuovo', 'configurato'];
 const fake_ambiente = [ 'collaudo', 'produzione'];
 
@@ -58,6 +57,8 @@ declare const saveAs: any;
 
 import { CommonModule } from '@angular/common';
 import { ErrorViewComponent } from '@app/components/error-view/error-view.component';
+import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro-operazioni';
+import { NavigaDirective } from '@app/directives/naviga/naviga.directive';
 
 @Component({
   selector: 'app-client-details',
@@ -65,6 +66,7 @@ import { ErrorViewComponent } from '@app/components/error-view/error-view.compon
   styleUrls: ['client-details.component.scss'],
   standalone: true,
   imports: [
+    NavigaDirective,
     CommonModule,
     ...COMPONENTS_IMPORTS,
     RouterModule,
@@ -100,6 +102,8 @@ export class ClientDetailsComponent implements OnInit, OnChanges, AfterContentCh
   _isEdit = false;
   _closeEdit = true;
   _isNew = false;
+  /** Link al registro delle operazioni dell'oggetto. */
+  _registroVisibile = false;
   _formGroup: FormGroup = new FormGroup({});
   _client: Client = new Client({});
 
@@ -263,6 +267,7 @@ export class ClientDetailsComponent implements OnInit, OnChanges, AfterContentCh
   ) { }
 
   ngOnInit() {
+    this._registroVisibile = registroRisorsaVisibile(this.authenticationService, 'client');
     this.appConfig = this.configService.getConfiguration();
 
     this._statoEnum = fake_stato;
@@ -312,6 +317,11 @@ export class ClientDetailsComponent implements OnInit, OnChanges, AfterContentCh
       this._loadAuthTypes();
       this.initTipiCertificato();
     });
+  }
+
+  /** Catalogo in sola lettura per l'utente corrente. */
+  get _solaLettura(): boolean {
+    return this.authenticationService.isSolaLettura();
   }
 
   ngOnChanges(changes: SimpleChanges): void {

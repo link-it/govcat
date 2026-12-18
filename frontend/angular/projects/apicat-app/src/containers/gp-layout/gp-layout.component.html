@@ -206,6 +206,12 @@
     }
     <div class="container-fluid" [ngClass]="{'container-limited': _contentLimited, 'container-limited-max': !_contentLimited, 'px-md-4 px-sm-2': !_contentLimited, 'py-0': !_contentLimited}">
       <main id="main-content" tabindex="-1" class="content">
+        @if (_solaLettura) {
+          <div class="alert alert-info sola-lettura-banner d-flex align-items-center gap-2 py-2 px-3 mt-3 mb-0" role="note">
+            <i class="bi bi-lock" aria-hidden="true"></i>
+            <span>{{ (_isGestore ? 'APP.MESSAGE.SolaLetturaGestore' : 'APP.MESSAGE.SolaLettura') | translate }}</span>
+          </div>
+        }
         <router-outlet></router-outlet>
       </main>
     </div>

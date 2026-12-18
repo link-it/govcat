@@ -72,6 +72,31 @@
       }
     </div>
     }
+    @if (!_isEdit && !_spin && _registroVisibile) {
+      <div class="nav-controls ms-2">
+        <div class="dropdown b-dropdown gl-new-dropdown btn-group">
+          <button type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" [attr.aria-label]="'APP.LABEL.OtherActions' | translate">
+            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+          </button>
+          <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
+            <div class="gl-new-dropdown-inner">
+              <ul class="gl-new-dropdown-contents">
+                <li class="gl-new-dropdown-item">
+                  <button type="button" class="dropdown-item supports-new-tab" [appNaviga]="rottaRegistro">
+                    <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                      <i class="bi bi-journal-text" aria-hidden="true"></i>
+                    </div>
+                    <div class="gl-new-dropdown-item-text-wrapper">
+                      <p class="gl-new-dropdown-item-text-primary">{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}</p>
+                    </div>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
 </div>
 <section class="container-fluid container-limited limit-container-width container-scroller container-scroller-no-search">
   @if (_spin && !_isNew) {

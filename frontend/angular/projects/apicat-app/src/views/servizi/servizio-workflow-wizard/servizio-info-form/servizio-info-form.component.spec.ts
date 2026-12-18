@@ -289,4 +289,22 @@ describe('ServizioInfoFormComponent', () => {
       expect(component._forzaSpostamento).toBe(false);
     });
   });
+
+  describe('etichetta della visibilita ereditata', () => {
+    beforeEach(() => {
+      (component as any).translate = { instant: (k: string, p?: any) => p ? `${k}(${p.visibilita})` : k };
+      component.data = { visibilita: null, dominio: { visibilita: 'pubblico' } };
+    });
+
+    it('should show the visibility of the service domain', () => {
+      expect(component._visibilitaLabel()).toBe('APP.VISIBILITY.StessaDelDominio(pubblico)');
+    });
+
+    it('should follow the domain chosen in the form', () => {
+      component.selectedDominio = { visibilita: 'privato' };
+      expect(component._etichettaVisibilita(null)).toBe('APP.VISIBILITY.StessaDelDominio(privato)');
+      component.selectedDominio = null;
+      expect(component._etichettaVisibilita(null)).toBe('APP.VISIBILITY.StessaDelDominioNonScelto');
+    });
+  });
 });

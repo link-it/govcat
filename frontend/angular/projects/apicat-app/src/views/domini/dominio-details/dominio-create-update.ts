@@ -21,6 +21,7 @@ export interface DominioCreateUpdateRequest {
     visibilita: string;
     classi?: Classi[];
     id_soggetto_referente: string;
+    id_soggetti?: string[];
     soggetto_referente?: Soggettoreferente;
     id_dominio?: string;
     descrizione?: string;

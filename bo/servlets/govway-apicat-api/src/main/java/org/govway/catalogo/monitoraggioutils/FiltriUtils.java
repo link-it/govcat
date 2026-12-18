@@ -32,6 +32,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.core.business.utils.ProfiloGovwayResolver;
 import org.govway.catalogo.core.dao.specifications.ApiSpecification;
 import org.govway.catalogo.core.orm.entity.AdesioneEntity;
@@ -83,6 +84,9 @@ public class FiltriUtils {
 	@Autowired
 	private ProfiloGovwayService profiloGovwayService;
 
+	@Autowired
+	private AuditContesto auditContesto;
+
 	/**
 	 * Profilo di interoperabilità GovWay con cui interrogare il monitoraggio (transazioni e statistiche).
 	 * La ridefinizione del gestore sull'API (Issue 354) prevale; altrimenti si applica la stessa logica
@@ -131,7 +135,10 @@ public class FiltriUtils {
 
 	}
 
-	private Set<ApiEntity> getApiServizio(ServizioEntity servizio) {
+	/**
+	 * API del servizio su cui si interroga il monitoraggio: per i package quelle dei servizi componenti.
+	 */
+	public static Set<ApiEntity> getApiServizio(ServizioEntity servizio) {
 		if(servizio.is_package()) {
 			Set<ApiEntity> apiComponenti = new HashSet<>();
 			for(PackageServizioEntity c: servizio.getComponenti()) {
@@ -269,6 +276,7 @@ public class FiltriUtils {
 				if(getApiConfig(api, ambiente) == null) {
 					throw new BadRequestException(ErrorCode.MON_400_API_AMBIENTE, Map.of("nomeApi", api.getNome(), "versioneApi", String.valueOf(api.getVersione()), "ambiente", ambiente.getValue()));
 				}
+				this.auditContesto.registraApi(api);
 
 			}
 
@@ -276,6 +284,7 @@ public class FiltriUtils {
 			if(idAdesione != null) {
 				adesione = this.adesioneService.findByIdAdesione(idAdesione.toString())
 					.orElseThrow(() -> new NotFoundException(ErrorCode.ADE_404, Map.of("idAdesione", idAdesione.toString())));
+				this.auditContesto.registraAdesioneConsultata(adesione);
 			}
 	
 			List<IdApi> apiLst = getIdApi(servizio, api, adesione, idAdesione, ambiente);
@@ -337,17 +346,17 @@ public class FiltriUtils {
 						if(fruizione) {
 							// Fruizione: l'erogatore verso GovWay è l'ente erogatore (provider) indicato sul servizio,
 							// anche quando si filtra per adesione. Coerente con il nuovo modello (vedi EServiceBuilder.getUrlInvocazione
-							// e AdesioneDTOConverter): per le fruizioni dominio.getSoggettoReferente() è il fruitore interno, non l'erogatore.
+							// e AdesioneDTOConverter): per le fruizioni il soggetto dell'API è il fruitore interno, non l'erogatore.
 							id.setSoggetto(getSoggettoNome(servizio.getSoggettoErogatore().getNome()));
 							if(adesione != null) {
-								// Il fruitore è sempre il referente del dominio: l'adesione si distingue per l'applicativo fruitore.
+								// Il fruitore è il soggetto dell'API: l'adesione si distingue per l'applicativo fruitore.
 								id.setApplicativoFruitore(getApplicativoFruitore(adesione, ap, ambiente));
 							}
 						} else if(adesione != null) {
 							id.setSoggetto(getSoggettoNome(adesione.getSoggetto().getNome()));
 						} else {
-							// Erogazione: l'erogatore è il soggetto referente del dominio.
-							id.setSoggetto(getSoggettoNome(servizio.getDominio().getSoggettoReferente().getNome()));
+							// Erogazione: l'erogatore è il soggetto dell'API (Issue 479).
+							id.setSoggetto(getSoggettoNome(ap.getSoggetto().getNome()));
 						}
 
 						apiLst.add(id);

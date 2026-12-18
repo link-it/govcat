@@ -20,6 +20,7 @@ import { Routes } from '@angular/router';
 
 import { ServizioApiComponent } from './servizio-api.component';
 import { ServizioApiDetailsComponent } from '../servizio-api-details/servizio-api-details.component';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const SERVIZIO_API_ROUTES: Routes = [
   {
@@ -32,7 +33,8 @@ export const SERVIZIO_API_ROUTES: Routes = [
       },
       {
         path: ':aid',
-        data: { breadcrumb: 'Dettaglio API' },
+        canActivate: [solaLetturaGuard],
+        data: { breadcrumb: 'Dettaglio API', solaLetturaNuovo: 'aid', solaLetturaRedirect: ['/servizi', ':id'] },
         component: ServizioApiDetailsComponent
       },
       {

@@ -31,7 +31,9 @@ import java.util.Map.Entry;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.AdesioneAuthorization;
+import org.govway.catalogo.authorization.CoreAuthorization;
 import org.govway.catalogo.controllers.AdesioniController;
 import org.govway.catalogo.core.dao.specifications.ServizioSpecification;
 import org.govway.catalogo.core.orm.entity.AdesioneEntity;
@@ -46,6 +48,7 @@ import org.govway.catalogo.core.orm.entity.ErogazioneEntity.StatoEnum;
 import org.govway.catalogo.core.orm.entity.EstensioneAdesioneEntity;
 import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.govway.catalogo.core.orm.entity.SoggettoEntity;
+import org.govway.catalogo.core.orm.entity.OrigineOperazione;
 import org.govway.catalogo.core.orm.entity.StatoAdesioneEntity;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.govway.catalogo.core.services.ApiService;
@@ -57,6 +60,7 @@ import org.govway.catalogo.exception.NotAuthorizedException;
 import org.govway.catalogo.exception.ConflictException;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.NotFoundException;
+import org.govway.catalogo.services.SoggettoApiService;
 import org.govway.catalogo.servlets.model.Adesione;
 import org.govway.catalogo.servlets.model.AdesioneClientCreate;
 import org.govway.catalogo.servlets.model.AdesioneClientProposto;
@@ -91,6 +95,9 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 
 	@Autowired
 	private ServizioService servizioService;
+
+	@Autowired
+	private CoreAuthorization coreAuthorization;
 
 	@Autowired
 	private org.govway.catalogo.core.services.UtenteService utenteService;
@@ -133,6 +140,9 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 	
 	@Autowired
 	private AdesioneAuthorization adesioneAuthorization;   
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	public AdesioneDettaglioAssembler() {
 		super(AdesioniController.class, Adesione.class);
@@ -280,6 +290,7 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 				|| !entity.getServizio().equals(servizioPrecedente);
 		setSkipCollaudo(skipCollaudo, entity, verificaSkipObbligatorio);
 
+		SoggettoEntity soggettoPrecedente = entity.getSoggetto();
 		SoggettoEntity soggetto = getSoggetto(src.getIdSoggetto());
 
 		if(!soggetto.getOrganizzazione().equals(entity.getSoggetto().getOrganizzazione())) {
@@ -289,6 +300,7 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 		entity.setSoggetto(soggetto);
 		
 		check(entity);
+		checkSoggettoFruizione(entity, soggettoPrecedente);
 
 		setUltimaModifica(entity);
 		return entity;
@@ -327,6 +339,7 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 	}
 
 	public AdesioneEntity toEntity(StatoUpdate src, AdesioneEntity entity) {
+		String statoPrecedente = entity.getStato();
 		BeanUtils.copyProperties(src, entity);
 		
 		StatoAdesioneEntity e = new StatoAdesioneEntity();
@@ -336,8 +349,10 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 		e.setAdesione(entity);
 		e.setData(new Date());
 		e.setUtente(getUtenteSessione());
+		e.setOrigine(OrigineOperazione.UTENTE);
 		entity.getStati().add(e);
 
+		this.auditContesto.registraCambioStato(entity.getIdAdesione(), statoPrecedente, entity.getStato());
 		setUltimaModifica(entity);
 		return entity;
 	}
@@ -346,6 +361,7 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 	public void setUltimaModifica(AdesioneEntity entity) {
 		entity.setDataUltimaModifica(new Date());
 		entity.setUtenteUltimaModifica(getUtenteSessione());
+		this.auditContesto.registraAdesione(entity, () -> this.adesioneAuthorization.getRuoliUtenteSessione(entity));
 	}
 
 	public AdesioneEntity toEntity(AdesioneCreate src) {
@@ -367,6 +383,7 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 		setSkipCollaudo(Boolean.TRUE.equals(src.isSkipCollaudo()), entity, true);
 
 		check(entity);
+		checkSoggettoFruizione(entity, null);
 
 		if(src.getReferenti()!=null) {
 			for(ReferenteCreate referente: src.getReferenti()) {
@@ -414,13 +431,43 @@ public class AdesioneDettaglioAssembler extends RepresentationModelAssemblerSupp
 			throw new BadRequestException(ErrorCode.VAL_400_REQUIRED, Map.of("campo", "id_logico"));
 		}
 
-		if(entity.getServizio().isFruizione() && !entity.getSoggetto().getId().equals(entity.getServizio().getDominio().getSoggettoReferente().getId())) {
-			throw new ConflictException(ErrorCode.ADE_409_STATE_SUBJECT_MISMATCH, java.util.Map.of("servizio", servizioK, "soggetto", entity.getSoggetto().getNome(), "soggettoInterno", entity.getServizio().getDominio().getSoggettoReferente().getNome()));
+		// Fruizione: aderisce uno dei soggetti interni, cioe` dei soggetti del dominio (Issue 479)
+		if(entity.getServizio().isFruizione()) {
+			List<SoggettoEntity> soggettiInterni = SoggettoApiService.getSoggettiDominio(entity.getServizio().getDominio());
+			if(soggettiInterni.stream().noneMatch(s -> s.getId().equals(entity.getSoggetto().getId()))) {
+				throw new ConflictException(ErrorCode.ADE_409_STATE_SUBJECT_MISMATCH, java.util.Map.of("servizio", servizioK, "soggetto", entity.getSoggetto().getNome(),
+						"soggettoInterno", soggettiInterni.stream().map(SoggettoEntity::getNome).collect(Collectors.joining(", "))));
+			}
 		}
 
 		if(!entity.getSoggetto().isAderente()) {
 			throw new BadRequestException(ErrorCode.SOG_400_NOT_ADERENTE, java.util.Map.of("nomeSoggetto", entity.getSoggetto().getNome()));
 		}
+	}
+
+	/**
+	 * Soggetto aderente di una fruizione (Issue 479): per tutti e` il soggetto di default del dominio, un altro soggetto
+	 * del dominio lo sceglie solo il gestore, come il soggetto delle API. Il soggetto attuale si accetta sempre, cosi` le
+	 * adesioni esistenti restano modificabili anche dopo un cambio del soggetto di default.
+	 *
+	 * @param soggettoPrecedente soggetto dell'adesione prima della modifica, null in creazione
+	 * @throws NotAuthorizedException se un utente diverso dal gestore indica un soggetto diverso dal default e dall'attuale
+	 */
+	private void checkSoggettoFruizione(AdesioneEntity entity, SoggettoEntity soggettoPrecedente) {
+		if(!entity.getServizio().isFruizione() || this.coreAuthorization.isAdmin()) {
+			return;
+		}
+
+		SoggettoEntity soggetto = entity.getSoggetto();
+		SoggettoEntity soggettoDefault = entity.getServizio().getDominio().getSoggettoReferente();
+		if(soggetto.getId().equals(soggettoDefault.getId())
+				|| (soggettoPrecedente != null && soggetto.getId().equals(soggettoPrecedente.getId()))) {
+			return;
+		}
+
+		throw new NotAuthorizedException(ErrorCode.AUT_403_SOGGETTO_ADESIONE, java.util.Map.of(
+				"soggetto", soggetto.getNome(),
+				"soggettoDefault", soggettoDefault.getNome()));
 	}
 
 	private ServizioEntity getServizio(UUID idServizio) {

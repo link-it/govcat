@@ -23,6 +23,8 @@ import java.util.Date;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -59,6 +61,15 @@ public class StatoAdesioneEntity {
     @JoinColumn(name = "id_utente", referencedColumnName = "id")
 	private UtenteEntity utente;
 	private String commento;
+
+	/**
+	 * Origine del cambio di stato: {@link OrigineOperazione#BATCH} se eseguito dalla configurazione
+	 * automatica (per conto di {@link #utente}). Nullo nelle righe registrate prima della 2.5.2,
+	 * che sono tutte cambi di stato fatti da un utente.
+	 */
+	@Enumerated(EnumType.STRING)
+	@Column(name = "origine")
+	private OrigineOperazione origine;
 
 	@ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_adesione", referencedColumnName = "id")

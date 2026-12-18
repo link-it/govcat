@@ -621,6 +621,7 @@ export class ServizioReferentiComponent implements OnInit, AfterContentChecked {
   }
 
   _canAddMapper = (): boolean => {
+    if (this.authenticationService.isSolaLettura()) { return false; }
     const _grant: any = this._grant?.ruoli || [];
     if (this.authenticationService._isDatoSempreModificabile('servizio', 'referenti', _grant)) {
       return true;

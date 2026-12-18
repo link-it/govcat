@@ -47,6 +47,9 @@ export class ServizioApiCreate {
     nome_gateway: string | null = null;
     versione_gateway: string | null = null;
 
+    /** Soggetto dell'API (dal dettaglio `soggetto`). */
+    id_soggetto: string | null = null;
+
     constructor(_data?: any) {
         if (_data) {
             for (const key in _data) {
@@ -58,6 +61,9 @@ export class ServizioApiCreate {
                         }
                     }
                 }
+            }
+            if (!this.id_soggetto && _data.soggetto?.id_soggetto) {
+                this.id_soggetto = _data.soggetto.id_soggetto;
             }
         }
     }

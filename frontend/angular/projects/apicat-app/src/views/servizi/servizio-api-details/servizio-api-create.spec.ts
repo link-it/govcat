@@ -92,4 +92,7 @@ describe('ServizioApiCreate', () => {
     expect(m.id_api).toBeNull();
     expect(m.nome).toBeNull();
   });
+  it('should take id_soggetto from the subject of the API', () => {
+    expect(new ServizioApiCreate({ soggetto: { id_soggetto: 's1', nome: 'S' } }).id_soggetto).toBe('s1');
+  });
 });

@@ -19,15 +19,20 @@
  */
 package org.govway.catalogo.assembler;
 
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.govway.catalogo.controllers.DominiController;
 import org.govway.catalogo.core.dao.repositories.AdesioneRepository;
+import org.govway.catalogo.core.dao.repositories.ApiRepository;
 import org.govway.catalogo.core.dao.repositories.ServizioRepository;
+import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.DominioEntity;
 import org.govway.catalogo.core.orm.entity.DominioEntity.VISIBILITA;
+import org.govway.catalogo.core.orm.entity.OrganizzazioneEntity;
 import org.govway.catalogo.core.orm.entity.SoggettoEntity;
 import org.govway.catalogo.core.services.ClasseUtenteService;
 import org.govway.catalogo.core.services.SoggettoService;
@@ -35,6 +40,7 @@ import org.govway.catalogo.exception.BadRequestException;
 import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.exception.RichiestaNonValidaSemanticamenteException;
 import org.govway.catalogo.exception.ErrorCode;
+import org.govway.catalogo.services.SoggettoApiService;
 import org.govway.catalogo.servlets.model.Configurazione;
 import org.govway.catalogo.servlets.model.Dominio;
 import org.govway.catalogo.servlets.model.DominioCreate;
@@ -42,12 +48,23 @@ import org.govway.catalogo.servlets.model.DominioUpdate;
 import org.govway.catalogo.servlets.model.VisibilitaDominioEnum;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.hateoas.server.mvc.RepresentationModelAssemblerSupport;
 
 public class DominioDettaglioAssembler extends RepresentationModelAssemblerSupport<DominioEntity, Dominio> {
 
 	/** Parametro dell'errore che indica il campo della richiesta coinvolto */
 	private static final String CAMPO = "campo";
+
+	private static final String ID_SOGGETTO_REFERENTE = "id_soggetto_referente";
+	private static final String ID_SOGGETTI = "id_soggetti";
+	private static final int PAGE_SIZE = 100;
+
+	@Autowired
+	private ApiRepository apiRepository;
+
+	@Autowired
+	private SoggettoApiService soggettoApiService;
 
 	@Autowired
 	private SoggettoItemAssembler soggettoItemAssmbler;
@@ -91,6 +108,9 @@ public class DominioDettaglioAssembler extends RepresentationModelAssemblerSuppo
 		dettaglio.setAdesioneDisabilitata(entity.isAdesioneDisabilitata());
 
 		dettaglio.setSoggettoReferente(this.soggettoItemAssmbler.toModel(entity.getSoggettoReferente()));
+		dettaglio.setSoggetti(SoggettoApiService.getSoggettiDominio(entity).stream()
+				.map(this.soggettoItemAssmbler::toModel)
+				.collect(Collectors.toList()));
 		dettaglio.setVisibilita(this.engine.toVisibilita(entity.getVisibilita()));
 		dettaglio.setClassi(classeUtenteItemAssembler.toCollectionModel(entity.getClassi()).getContent().stream().collect(Collectors.toList()));
 		return dettaglio;
@@ -104,13 +124,10 @@ public class DominioDettaglioAssembler extends RepresentationModelAssemblerSuppo
 			entity.setDeprecato(src.isDeprecato());
 		}
 
-		SoggettoEntity soggetto = soggettoService.find(src.getIdSoggettoReferente()).orElseThrow(() -> new NotFoundException(ErrorCode.SOG_404, Map.of("idSoggetto", src.getIdSoggettoReferente().toString())));
+		OrganizzazioneEntity organizzazionePrecedente = entity.getSoggettoReferente().getOrganizzazione();
 
-		if(!soggetto.isReferente()) {
-			throw new BadRequestException(ErrorCode.SOG_400_NOT_REFERENTE, Map.of("nomeSoggetto", soggetto.getNome(), CAMPO, "id_soggetto_referente"));
-		}
-
-		entity.setSoggettoReferente(soggetto);
+		entity.setSoggettoReferente(findSoggettoReferente(src.getIdSoggettoReferente(), ID_SOGGETTO_REFERENTE));
+		setSoggetti(entity, src.getIdSoggetti(), organizzazionePrecedente);
 
 		if(src.isSkipCollaudo() != null) {
 			if(!src.isSkipCollaudo() && entity.isSkipCollaudo()) {
@@ -201,13 +218,8 @@ public class DominioDettaglioAssembler extends RepresentationModelAssemblerSuppo
 		// deprecato e` facoltativo nel contratto: se non indicato vale false
 		entity.setDeprecato(Boolean.TRUE.equals(src.isDeprecato()));
 		entity.setIdDominio(UUID.randomUUID().toString());
-		SoggettoEntity soggetto = soggettoService.find(src.getIdSoggettoReferente()).orElseThrow(() -> new NotFoundException(ErrorCode.SOG_404, Map.of("idSoggetto", src.getIdSoggettoReferente().toString())));
-
-		if(!soggetto.isReferente()) {
-			throw new BadRequestException(ErrorCode.SOG_400_NOT_REFERENTE, Map.of("nomeSoggetto", soggetto.getNome(), CAMPO, "id_soggetto_referente"));
-		}
-
-		entity.setSoggettoReferente(soggetto);
+		entity.setSoggettoReferente(findSoggettoReferente(src.getIdSoggettoReferente(), ID_SOGGETTO_REFERENTE));
+		setSoggetti(entity, src.getIdSoggetti(), null);
 		entity.setVisibilita(this.engine.toVisibilita(src.getVisibilita()));
 		
 		setSkipCollaudo(src.isSkipCollaudo(), entity);
@@ -226,6 +238,82 @@ public class DominioDettaglioAssembler extends RepresentationModelAssemblerSuppo
 		entity.setAdesioneDisabilitata(isConsentiNonSottoscrivibile() && Boolean.TRUE.equals(src.isAdesioneDisabilitata()));
 
 		return entity;
+	}
+
+	private SoggettoEntity findSoggettoReferente(UUID idSoggetto, String campo) {
+		SoggettoEntity soggetto = soggettoService.find(idSoggetto).orElseThrow(() -> new NotFoundException(ErrorCode.SOG_404, Map.of("idSoggetto", idSoggetto.toString())));
+
+		if(!soggetto.isReferente()) {
+			throw new BadRequestException(ErrorCode.SOG_400_NOT_REFERENTE, Map.of("nomeSoggetto", soggetto.getNome(), CAMPO, campo));
+		}
+		return soggetto;
+	}
+
+	/**
+	 * Soggetti del dominio (Issue 479): quelli indicati, o in modifica, se non indicati, quelli attuali, piu` il soggetto
+	 * referente, che e` il soggetto di default. Devono essere tutti soggetti referenti dell'organizzazione del default.
+	 *
+	 * Non si puo` togliere un soggetto associato ad API dei servizi del dominio: il gestore ne cambia prima il soggetto.
+	 * Fa eccezione lo spostamento del dominio in un'altra organizzazione, dove nessun soggetto precedente resta
+	 * ammissibile: le API ricevono il soggetto automatico del nuovo dominio, come avveniva prima dei soggetti multipli.
+	 *
+	 * @param organizzazionePrecedente organizzazione del dominio prima della modifica, null in creazione
+	 */
+	private void setSoggetti(DominioEntity entity, List<UUID> idSoggetti, OrganizzazioneEntity organizzazionePrecedente) {
+		SoggettoEntity soggettoDefault = entity.getSoggettoReferente();
+		OrganizzazioneEntity organizzazione = soggettoDefault.getOrganizzazione();
+		boolean cambioOrganizzazione = organizzazionePrecedente != null && !organizzazionePrecedente.getId().equals(organizzazione.getId());
+
+		Map<String, SoggettoEntity> soggetti = new LinkedHashMap<>();
+		soggetti.put(soggettoDefault.getIdSoggetto(), soggettoDefault);
+
+		if(idSoggetti != null) {
+			for(UUID idSoggetto: idSoggetti) {
+				SoggettoEntity soggetto = findSoggettoReferente(idSoggetto, ID_SOGGETTI);
+				soggetti.putIfAbsent(soggetto.getIdSoggetto(), soggetto);
+			}
+		} else if(!cambioOrganizzazione) {
+			entity.getSoggetti().forEach(s -> soggetti.putIfAbsent(s.getIdSoggetto(), s));
+		}
+
+		for(SoggettoEntity soggetto: soggetti.values()) {
+			if(!soggetto.getOrganizzazione().getId().equals(organizzazione.getId())) {
+				throw new BadRequestException(ErrorCode.SOG_400_ORG_MISMATCH, Map.of("nomeSoggetto", soggetto.getNome(), "nomeOrganizzazione", organizzazione.getNome()));
+			}
+		}
+
+		if(entity.getId() != null && !cambioOrganizzazione) {
+			for(SoggettoEntity rimosso: entity.getSoggetti()) {
+				if(!soggetti.containsKey(rimosso.getIdSoggetto())) {
+					long numeroApi = this.apiRepository.countByDominioAndSoggetto(entity, rimosso);
+					if(numeroApi > 0) {
+						throw new BadRequestException(ErrorCode.DOM_400_SOGGETTO_IN_USO, Map.of("nomeSoggetto", rimosso.getNome(), "dominio", entity.getNome(), "numeroApi", String.valueOf(numeroApi)));
+					}
+				}
+			}
+		}
+
+		entity.getSoggetti().clear();
+		entity.getSoggetti().addAll(soggetti.values());
+
+		if(cambioOrganizzazione) {
+			riassegnaSoggettoApi(entity);
+		}
+	}
+
+	/**
+	 * Associa il soggetto automatico alle API dei servizi del dominio il cui soggetto non e` piu` del dominio.
+	 */
+	private void riassegnaSoggettoApi(DominioEntity entity) {
+		Long idDa = 0L;
+		List<ApiEntity> pagina;
+		do {
+			pagina = this.apiRepository.findByDominioAndSoggettoNotIn(entity, entity.getSoggetti(), idDa, PageRequest.of(0, PAGE_SIZE));
+			for(ApiEntity api: pagina) {
+				this.soggettoApiService.assegnaSoggetto(api, null);
+				idDa = api.getId();
+			}
+		} while(pagina.size() == PAGE_SIZE);
 	}
 
 	public VISIBILITA toVisibilita(VisibilitaDominioEnum visibilita) {

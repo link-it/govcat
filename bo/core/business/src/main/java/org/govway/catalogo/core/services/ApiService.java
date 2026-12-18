@@ -30,6 +30,7 @@ import org.govway.catalogo.core.orm.entity.AllegatoApiEntity;
 import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.ServizioEntity;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -56,6 +57,15 @@ public class ApiService extends AbstractService {
 		return this.apiRepo.findOne(filterByKey(key));
 	}
 
+	/**
+	 * API con la proprieta` custom indicata valorizzata con il valore indicato, in qualsiasi gruppo.
+	 *
+	 * @param max numero massimo di API restituite
+	 */
+	public List<ApiEntity> findByEstensione(String nome, String valore, int max) {
+		return this.apiRepo.findByEstensione(nome, valore, PageRequest.of(0, max));
+	}
+
 	public void save(ApiEntity entity) {
 		this.apiRepo.save(entity);
 	}
@@ -78,7 +88,7 @@ public class ApiService extends AbstractService {
 	 * Verifica se esiste gia` una api con lo stesso nome e versione nello stesso "namespace" di
 	 * univocita`.
 	 *
-	 * Il namespace e` dato da nome + versione + soggetto referente del dominio; per i servizi
+	 * Il namespace e` dato da nome + versione + soggetto dell'API (Issue 479); per i servizi
 	 * intermediati comprende anche l'ente erogatore. Servizi intermediati e non intermediati
 	 * ricadono quindi in namespace distinti: la stessa api puo` esistere su un servizio non
 	 * intermediato e, contemporaneamente, su servizi intermediati con enti erogatori diversi.
@@ -92,11 +102,11 @@ public class ApiService extends AbstractService {
 	 *        archiviati non occupano nome e versione, come gia` avviene per i servizi. Se null
 	 *        il confronto comprende anche le api dei servizi archiviati.
 	 */
-	public boolean existsApiInConflitto(String nome, Integer versione, UUID idSoggettoReferente, boolean intermediato, UUID idSoggettoErogatore, List<UUID> idApiEscluse, String statoArchiviato) {
+	public boolean existsApiInConflitto(String nome, Integer versione, UUID idSoggetto, boolean intermediato, UUID idSoggettoErogatore, List<UUID> idApiEscluse, String statoArchiviato) {
 		ApiSpecification specification = new ApiSpecification();
 		specification.setNome(Optional.of(nome));
 		specification.setVersione(Optional.of(versione));
-		specification.setIdSoggetto(Optional.of(idSoggettoReferente));
+		specification.setIdSoggetto(Optional.of(idSoggetto));
 		specification.setServizioIntermediato(Optional.of(intermediato));
 
 		if(intermediato) {

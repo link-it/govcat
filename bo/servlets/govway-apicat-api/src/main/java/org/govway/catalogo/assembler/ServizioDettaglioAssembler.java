@@ -28,10 +28,12 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.authorization.CoreAuthorization;
 import org.govway.catalogo.authorization.ServizioAuthorization;
 import org.govway.catalogo.controllers.ServiziController;
 import org.govway.catalogo.core.dao.repositories.AdesioneRepository;
+import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.DominioEntity;
 import org.govway.catalogo.core.orm.entity.DominioEntity.VISIBILITA;
 import org.govway.catalogo.core.orm.entity.GruppoEntity;
@@ -40,6 +42,7 @@ import org.govway.catalogo.core.orm.entity.SoggettoEntity;
 import org.govway.catalogo.core.orm.entity.StatoServizioEntity;
 import org.govway.catalogo.core.orm.entity.TagEntity;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
+import org.govway.catalogo.core.services.ApiService;
 import org.govway.catalogo.core.services.ClasseUtenteService;
 import org.govway.catalogo.core.services.DominioService;
 import org.govway.catalogo.core.services.ServizioService;
@@ -49,6 +52,7 @@ import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.exception.RichiestaNonValidaSemanticamenteException;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.services.ApiUnivocitaService;
+import org.govway.catalogo.services.SoggettoApiService;
 import org.govway.catalogo.servlets.model.Configurazione;
 import org.govway.catalogo.servlets.model.DatiGenericiServizioUpdate;
 import org.govway.catalogo.servlets.model.Documento;
@@ -91,6 +95,12 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 	private ApiUnivocitaService apiUnivocitaService;
 
 	@Autowired
+	private SoggettoApiService soggettoApiService;
+
+	@Autowired
+	private ApiService apiService;
+
+	@Autowired
 	private ServizioEngineAssembler engine;
 
 	@Autowired
@@ -113,6 +123,9 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 	
 	@Autowired
 	private ServizioAuthorization servizioAuthorization;   
+
+	@Autowired
+	private AuditContesto auditContesto;
 
 	@Autowired
 	private CoreAuthorization coreAuthorization;   
@@ -225,7 +238,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 
 		checkUnivocitaApi(entity, namespaceApiPrecedente);
 
-		entity.set_package(src.isPackage());
+		entity.set_package(Boolean.TRUE.equals(src.isPackage()));
 		entity.setVisibilita(engine.toVisibilita(src.getVisibilita(), !entity.is_package()));
 
 		org.govway.catalogo.core.orm.entity.TipoServizio tipo = engine.toTipo(src.getTipo());
@@ -343,12 +356,12 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 	}
 
 	/**
-	 * Namespace di univocita` delle api di un servizio: soggetto referente del dominio, flag di
-	 * intermediazione e, per i soli servizi intermediati, ente erogatore.
+	 * Namespace di univocita` delle api di un servizio: dominio, da cui dipendono i soggetti che si possono
+	 * associare alle api (Issue 479), flag di intermediazione e, per i soli servizi intermediati, ente erogatore.
 	 * Restituisce null se il servizio non ha ancora un dominio.
 	 */
 	private NamespaceApi getNamespaceApi(ServizioEntity entity) {
-		if(entity.getDominio() == null || entity.getDominio().getSoggettoReferente() == null) {
+		if(entity.getDominio() == null) {
 			return null;
 		}
 
@@ -356,7 +369,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 		SoggettoEntity erogatore = intermediato ? entity.getSoggettoErogatore() : null;
 
 		return new NamespaceApi(
-				entity.getDominio().getSoggettoReferente().getIdSoggetto(),
+				entity.getDominio().getIdDominio(),
 				intermediato,
 				erogatore != null ? erogatore.getIdSoggetto() : null);
 	}
@@ -364,6 +377,8 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 	/**
 	 * Se la modifica ha spostato le api del servizio su un altro namespace di univocita`, verifica
 	 * che nessuna di esse entri in conflitto con api gia` presenti in quel namespace.
+	 * Con il cambio di dominio ogni api mantiene il proprio soggetto se e` anche un soggetto del nuovo
+	 * dominio ammesso dai suoi profili, altrimenti riceve quello automatico (Issue 479).
 	 * Le api del servizio stesso sono escluse dal confronto: non possono collidere con se stesse.
 	 */
 	private void checkUnivocitaApi(ServizioEntity entity, NamespaceApi namespacePrecedente) {
@@ -373,11 +388,16 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 			return;
 		}
 
-		this.apiUnivocitaService.checkUnivocitaApiServizio(entity,
-				entity.getDominio().getSoggettoReferente(), entity.isFruizione(), entity.getSoggettoErogatore());
+		if(namespacePrecedente == null || !namespaceAttuale.idDominio().equals(namespacePrecedente.idDominio())) {
+			for(ApiEntity api: this.apiService.findByServizio(UUID.fromString(entity.getIdServizio()))) {
+				this.soggettoApiService.assegnaSoggetto(api, null);
+			}
+		}
+
+		this.apiUnivocitaService.checkUnivocitaApiServizio(entity, entity.isFruizione(), entity.getSoggettoErogatore());
 	}
 
-	private record NamespaceApi(String idSoggettoReferente, boolean intermediato, String idSoggettoErogatore) {}
+	private record NamespaceApi(String idDominio, boolean intermediato, String idSoggettoErogatore) {}
 
 	public ServizioEntity toEntity(DatiGenericiServizioUpdate src, ServizioEntity entity) {
 		BeanUtils.copyProperties(src, entity);
@@ -426,6 +446,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 	}
 
 	public ServizioEntity toEntity(StatoUpdate src, ServizioEntity entity) {
+		String statoPrecedente = entity.getStato();
 		BeanUtils.copyProperties(src, entity);
 		
 		StatoServizioEntity e = new StatoServizioEntity();
@@ -436,6 +457,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 		e.setData(new Date());
 		e.setUtente(engine.getUtenteSessione());
 		entity.getStati().add(e);
+		this.auditContesto.registraCambioStato(entity.getIdServizio(), statoPrecedente, entity.getStato());
 		setUltimaModifica(entity);
 		return entity;
 	}
@@ -444,6 +466,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 	public void setUltimaModifica(ServizioEntity entity) {
 		entity.setDataUltimaModifica(new Date());
 		entity.setUtenteUltimaModifica(engine.getUtenteSessione());
+		this.auditContesto.registraServizio(entity, () -> this.servizioAuthorization.getRuoliUtenteSessione(entity));
 	}
 
 	public ServizioEntity toEntity(ServizioCreate src) {
@@ -451,7 +474,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 		BeanUtils.copyProperties(src, entity);
 		entity.setIdServizio(UUID.randomUUID().toString());
 		if(src.getVisibilita() != null) {
-			entity.setVisibilita(engine.toVisibilita(src.getVisibilita(), !src.isPackage()));
+			entity.setVisibilita(engine.toVisibilita(src.getVisibilita(), !Boolean.TRUE.equals(src.isPackage())));
 		}
 		if(configurazione.getServizio()!= null &&
 				configurazione.getServizio().getWorkflow()!= null &&
@@ -512,7 +535,7 @@ public class ServizioDettaglioAssembler extends RepresentationModelAssemblerSupp
 			entity.setAdesioneDisabilitata(false);
 		}
 
-		entity.set_package(src.isPackage());
+		entity.set_package(Boolean.TRUE.equals(src.isPackage()));
 
 		if(entity.getVisibilita() != null && entity.getVisibilita().equals(VISIBILITA.COMPONENTE)) {
 			// imposto package e adesione consentita a false

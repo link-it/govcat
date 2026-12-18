@@ -20,8 +20,8 @@ import { LogLevel } from "../models/log.interface";
 
 export const environment = {
   production: true,
-  version: '2.5.1',
-  build: '261125.1504',
+  version: '2.5.2',
+  build: '261218.1141',
 
   logLevel: LogLevel.info,
   configFile: './assets/config/app-config.json'

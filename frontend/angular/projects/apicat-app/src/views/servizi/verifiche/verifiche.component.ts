@@ -16,10 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import { AfterContentChecked, Component, HostListener, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import { AfterContentChecked, Component, HostListener, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { HttpParams } from '@angular/common/http';
 import { animate, query, stagger, style, transition, trigger } from '@angular/animations';
 
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -31,11 +30,11 @@ import { UtilService } from '@app/services/utils.service';
 import { MapperPipe } from '@app/lib/pipes/mapper.pipe';
 
 import { VerificaApiComponent } from './verifica-api/verifica-api.component';
-import { erogatoreFruizione, tipoMonitoraggio } from '../monitoraggio-soggetti';
+import { erogatoreFruizione, soggettoMonitoraggio, tipoMonitoraggio } from '../monitoraggio-soggetti';
+import { isSoggettoInPdndConfig } from '../pdnd-menu.util';
 
 import { Page } from '@app/models/page';
 
-import moment from 'moment';
 import * as _ from 'lodash';
 
 export enum ViewType {
@@ -395,19 +394,15 @@ export class VerificheComponent implements OnInit, AfterContentChecked, OnChange
     return _hasPDND;
   }
 
-  _isSoggettoPDND() {
-    const _soggettoServizio = this.service?.dominio?.soggetto_referente?.nome || '';
-    const _soggettiPDND = this.authenticationService._getConfigModule('pdnd') || [];
-
-    const _index = _soggettiPDND.findIndex((item: any) => item.nome_soggetto === _soggettoServizio);
-
-    return (_index !== -1);
+  /** Il soggetto dell'API (soggetto del path delle verifiche) ha un produttore PDND. */
+  _isSoggettoPDND(api: any) {
+    return isSoggettoInPdndConfig(soggettoMonitoraggio(this.service, api), this.authenticationService._getConfigModule('pdnd'));
   }
 
   _hasIdentificativoeServicePDNDMapper = (api: any): boolean => {
     // return this._hasIdentificativoeServicePDND(api);
     // return this._hasPDNDAuthType(api);
-    return this._isSoggettoPDND();
+    return this._isSoggettoPDND(api);
   }
 
   _isErogatoSoggettoDominioMapper = (api: any): boolean => {

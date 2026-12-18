@@ -93,6 +93,8 @@ class FiltriUtilsGetApiSoggettoTest {
 
         inject(filtriUtils, "servizioService", servizioService);
         inject(filtriUtils, "soggettoService", soggettoService);
+        // fuori da una richiesta HTTP il registro di audit non raccoglie nulla
+        inject(filtriUtils, "auditContesto", new org.govway.catalogo.audit.AuditContesto());
         return filtriUtils;
     }
 
@@ -134,6 +136,8 @@ class FiltriUtilsGetApiSoggettoTest {
         api.setNome("WAAS-Flussi-OAuth");
         api.setVersione(1);
         api.setRuolo(RUOLO.EROGATO_SOGGETTO_DOMINIO);
+        // Issue 479: il soggetto dell'API e` uno dei soggetti del dominio, qui quello di default
+        api.setSoggetto(dominio.getSoggettoReferente());
         api.setProduzione(new ApiConfigEntity());
         AuthTypeEntity authType = new AuthTypeEntity();
         authType.setProfilo(PROFILO);
@@ -154,6 +158,19 @@ class FiltriUtilsGetApiSoggettoTest {
         assertTrue(id.isFruizione(), "una fruizione deve risultare isFruizione()=true");
         // erogatore = ente erogatore (provider) indicato sul servizio, NON il referente del dominio
         assertEquals(EROGATORE_SERVIZIO, id.getSoggetto());
+    }
+
+    @Test
+    void erogazione_erogatoreDalSoggettoApi() throws Exception {
+        // Issue 479: l'erogatore e` il soggetto dell'API, anche se diverso dal soggetto di default del dominio
+        ServizioEntity servizio = servizioErogatoSoggettoDominio(false);
+        servizio.getApi().iterator().next().setSoggetto(soggetto("soggetto_api"));
+        FiltriUtils filtriUtils = buildFiltriUtils(servizio);
+
+        List<IdApi> apiLst = filtriUtils.getApi(java.util.UUID.randomUUID(), null, null, AmbienteEnum.PRODUZIONE);
+
+        assertEquals(1, apiLst.size());
+        assertEquals("soggetto_api", apiLst.get(0).getSoggetto());
     }
 
     @Test

@@ -1,10 +1,35 @@
 package testsuite;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
+import java.util.Map;
+import java.util.Optional;
+
+import org.govway.catalogo.audit.AuditInterceptor;
+import org.govway.catalogo.audit.AuditPayloadAdvice;
+import org.springframework.mock.http.MockHttpInputMessage;
+import org.govway.catalogo.core.dao.specifications.AuditOperazioneSpecification;
+import org.govway.catalogo.core.orm.entity.ApiEntity;
+import org.govway.catalogo.core.orm.entity.AuditOperazioneEntity;
+import org.govway.catalogo.core.orm.entity.EstensioneApiEntity;
+import org.govway.catalogo.core.services.AuditService;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+import org.springframework.web.servlet.HandlerMapping;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -22,9 +47,13 @@ import org.govway.catalogo.controllers.SoggettiController;
 import org.govway.catalogo.controllers.UtentiController;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.govway.catalogo.core.services.UtenteService;
+import org.govway.catalogo.exception.AbstractGovCatException;
+import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.InternalException;
 import org.govway.catalogo.exception.NotAuthorizedException;
 import org.govway.catalogo.exception.NotFoundException;
+import org.govway.catalogo.servlets.model.AnalisiContenutiAuditEnum;
+import org.govway.catalogo.servlets.model.Configurazione;
 import org.govway.catalogo.servlets.model.API;
 import org.govway.catalogo.servlets.model.APICreate;
 import org.govway.catalogo.servlets.model.APIDatiAmbienteCreate;
@@ -63,6 +92,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase.Replace;
@@ -146,6 +176,22 @@ public class WorkflowServiziTest {
     @PersistenceContext
     private EntityManager entityManager;
 
+    @Autowired
+    private AuditInterceptor auditInterceptor;
+
+    @Autowired
+    @Qualifier("handlerExceptionResolver")
+    private HandlerExceptionResolver handlerExceptionResolver;
+
+    @Autowired
+    private AuditService auditService;
+
+    @Autowired
+    private AuditPayloadAdvice auditPayloadAdvice;
+
+    @Autowired
+    private Configurazione configurazione;
+
     private UUID idServizio;
     private UUID idOrganizzazione;
     
@@ -163,6 +209,377 @@ public class WorkflowServiziTest {
         SecurityContextHolder.clearContext();
     }
     
+    /**
+     * Issue 411: il cambio di stato del servizio e` registrato nel registro di audit con l'utente,
+     * il suo ruolo sul servizio, la risorsa, il passaggio di stato e l'esito. La richiesta HTTP e`
+     * simulata facendola passare dall'interceptor come farebbe Spring MVC.
+     */
+    @Test
+    public void cambioStatoServizioTracciatoNelRegistroDiAudit() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	this.getAPI();
+
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    statoServizioUpdate.setCommento("richiesta di collaudo");
+	    invocaTracciata(idServizio, null, () -> serviziController.updateStatoServizio(idServizio, statoServizioUpdate, null));
+
+	    List<AuditOperazioneEntity> righe = righeAudit("updateStatoServizio");
+	    assertEquals(1, righe.size());
+	    AuditOperazioneEntity riga = righe.get(0);
+	    assertEquals(AuditOperazioneEntity.AMBITO.CATALOGO, riga.getAmbito());
+	    assertEquals(AuditOperazioneEntity.TIPO_OPERAZIONE.SCRITTURA, riga.getTipoOperazione());
+	    assertEquals(AuditOperazioneEntity.ESITO.OK, riga.getEsito());
+	    assertEquals("servizi", riga.getTipoRisorsa());
+	    assertEquals(idServizio.toString(), riga.getIdRisorsa());
+	    assertEquals(idServizio.toString(), riga.getIdServizio());
+	    assertEquals(idOrganizzazione.toString(), riga.getIdOrganizzazioneErogatrice());
+	    assertEquals(ID_UTENTE_GESTORE.toString(), riga.getIdUtente());
+	    assertEquals(UTENTE_GESTORE, riga.getPrincipal());
+	    assertEquals("AMMINISTRATORE", riga.getRuolo());
+	    assertTrue(riga.getRuoliRisorsa().contains("gestore"), riga.getRuoliRisorsa());
+	    assertTrue(riga.getDettaglio().contains("\"stato_precedente\":\"bozza\""), riga.getDettaglio());
+	    assertTrue(riga.getDettaglio().contains("\"stato\":\"richiesto_collaudo\""), riga.getDettaglio());
+    }
+
+    /**
+     * Issue 411: la sola verifica di un cambio di stato (check_only) non modifica nulla e non e` registrata.
+     */
+    @Test
+    public void verificaCambioStatoServizioNonTracciata() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	this.getAPI();
+
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    invocaTracciata(idServizio, "true", () -> serviziController.updateStatoServizio(idServizio, statoServizioUpdate, true));
+
+	    assertTrue(righeAudit("updateStatoServizio").isEmpty());
+    }
+
+    /**
+     * Issue 411: un cambio di stato fallito e` registrato con il codice e i parametri dei placeholder
+     * restituiti al client.
+     */
+    @Test
+    public void cambioStatoServizioFallitoTracciatoConParametriDellErrore() throws Exception {
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+    	UUID servizioInesistente = UUID.randomUUID();
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    AbstractGovCatException errore = invocaTracciata(servizioInesistente, null, () -> serviziController.updateStatoServizio(servizioInesistente, statoServizioUpdate, null));
+
+	    assertNotNull(errore);
+	    assertEquals(ErrorCode.SRV_404, errore.getErrorCode());
+	    AuditOperazioneSpecification spec = new AuditOperazioneSpecification();
+	    spec.setOperazione(Optional.of("updateStatoServizio"));
+	    spec.setEsito(Optional.of(AuditOperazioneEntity.ESITO.KO));
+	    List<AuditOperazioneEntity> righe = auditService.findAll(spec, PageRequest.of(0, 10)).getContent();
+	    assertEquals(1, righe.size());
+	    AuditOperazioneEntity riga = righe.get(0);
+	    assertEquals(404, riga.getStatoHttp());
+	    assertEquals(ErrorCode.SRV_404.getCode(), riga.getCodiceErrore());
+	    Map<?, ?> dettaglio = new ObjectMapper().readValue(riga.getDettaglio(), Map.class);
+	    assertEquals(Map.of("errori", List.of(Map.of("params", Map.of("idServizio", servizioInesistente.toString())))),
+	    		dettaglio.get("errore"));
+    }
+
+    /**
+     * Issue 411: la cancellazione del servizio e` registrata con il nome del servizio, letto prima della
+     * cancellazione, e i ruoli dell'utente.
+     */
+    @Test
+    public void cancellazioneServizioTracciataConIlNomeDelServizio() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	Servizio servizio = this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+
+    	invocaTracciata(serviziController, "deleteServizio", "DELETE", "/api/v1/servizi/{id_servizio}",
+    			Map.of("id_servizio", idServizio.toString()), null, () -> serviziController.deleteServizio(idServizio));
+
+    	List<AuditOperazioneEntity> righe = righeAudit("deleteServizio");
+    	assertEquals(1, righe.size());
+    	AuditOperazioneEntity riga = righe.get(0);
+    	assertEquals(AuditOperazioneEntity.ESITO.OK, riga.getEsito());
+    	assertEquals(idServizio.toString(), riga.getIdRisorsa());
+    	assertEquals(servizio.getNome() + " v" + servizio.getVersione(), riga.getDescrizioneRisorsa());
+    	assertTrue(riga.getRuoliRisorsa().contains("gestore"), riga.getRuoliRisorsa());
+    }
+
+    /**
+     * Issue 411: un'operazione su un elemento del servizio che non registra il servizio (qui la cancellazione
+     * di un messaggio inesistente) riporta il servizio del path, con nome e ruoli dell'utente.
+     */
+    @Test
+    public void operazioneSuUnElementoDelServizioTracciataConIlServizioDelPath() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	Servizio servizio = this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	UUID messaggio = UUID.randomUUID();
+
+    	AbstractGovCatException errore = invocaTracciata(serviziController, "deleteMessaggioServizio", "DELETE",
+    			"/api/v1/servizi/{id_servizio}/messaggi/{id_messaggio}",
+    			Map.of("id_servizio", idServizio.toString(), "id_messaggio", messaggio.toString()), null,
+    			() -> serviziController.deleteMessaggioServizio(idServizio, messaggio));
+
+    	assertEquals(ErrorCode.DOC_404_MESSAGGIO, errore.getErrorCode());
+    	List<AuditOperazioneEntity> righe = righeAudit("deleteMessaggioServizio");
+    	assertEquals(1, righe.size());
+    	AuditOperazioneEntity riga = righe.get(0);
+    	assertEquals(AuditOperazioneEntity.ESITO.KO, riga.getEsito());
+    	assertEquals(servizio.getNome() + " v" + servizio.getVersione(), riga.getDescrizioneRisorsa());
+    	assertEquals(idOrganizzazione.toString(), riga.getIdOrganizzazioneErogatrice());
+    	assertTrue(riga.getRuoliRisorsa().contains("gestore"), riga.getRuoliRisorsa());
+    }
+
+    /**
+     * Issue 411: la creazione di un'API e` registrata con l'API creata (identificativo e nome) e il suo servizio.
+     */
+    @Test
+    public void creazioneApiTracciataConIlNomeDellApi() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	API[] api = new API[1];
+
+    	invocaTracciata(apiController, "createApi", "POST", "/api/v1/api", Map.of(), null, () -> api[0] = this.getAPI());
+
+    	List<AuditOperazioneEntity> righe = righeAudit("createApi");
+    	assertEquals(1, righe.size());
+    	AuditOperazioneEntity riga = righe.get(0);
+    	assertEquals("api", riga.getTipoRisorsa());
+    	assertEquals(api[0].getIdApi().toString(), riga.getIdRisorsa());
+    	assertEquals(api[0].getIdApi().toString(), riga.getIdApi());
+    	assertEquals(api[0].getNome() + " v" + api[0].getVersione(), riga.getDescrizioneRisorsa());
+    }
+
+    /**
+     * Issue 411: un'operazione PDND sull'e-service collegato a un'API del catalogo (proprieta`
+     * identificativo_eservice_pdnd) e` registrata con l'API e il suo servizio.
+     */
+    @Test
+    public void operazionePdndTracciataConLApiDellEservice() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	API api = this.getAPI();
+    	String eservice = UUID.randomUUID().toString();
+    	ApiEntity entity = entityManager.createQuery("SELECT a FROM ApiEntity a WHERE a.idApi = :id", ApiEntity.class)
+    			.setParameter("id", api.getIdApi().toString()).getSingleResult();
+    	EstensioneApiEntity estensione = new EstensioneApiEntity();
+    	estensione.setApi(entity);
+    	estensione.setGruppo("PDNDCollaudo");
+    	estensione.setNome("identificativo_eservice_pdnd");
+    	estensione.setValore(eservice);
+    	entityManager.persist(estensione);
+    	entityManager.flush();
+
+    	invocaTracciata(new OperazioniPdnd(), "getEService", "GET", "/pdnd/v1/{ambiente}/eservices/{eserviceId}",
+    			Map.of("ambiente", "collaudo", "eserviceId", eservice), null, () -> {});
+
+    	AuditOperazioneSpecification spec = new AuditOperazioneSpecification();
+    	spec.setIdApi(Optional.of(api.getIdApi().toString()));
+    	List<AuditOperazioneEntity> righe = auditService.findAll(spec, PageRequest.of(0, 10)).getContent();
+    	assertEquals(1, righe.size());
+    	AuditOperazioneEntity riga = righe.get(0);
+    	assertEquals(AuditOperazioneEntity.AMBITO.PDND, riga.getAmbito());
+    	assertEquals(eservice, riga.getIdRisorsa());
+    	assertEquals(idServizio.toString(), riga.getIdServizio());
+    	assertEquals(api.getNome() + " v" + api.getVersione(), riga.getDescrizioneRisorsa());
+    }
+
+    /**
+     * Issue 411, analisi dei contenuti in modalita` diff: la riga riporta le sole modifiche applicate al
+     * database (stato del servizio prima e dopo, voce dello storico creata), senza i dati dell'ultima modifica.
+     */
+    @Test
+    public void cambioStatoServizioConLeModificheInModalitaDiff() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	Servizio servizio = this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	this.getAPI();
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    conAnalisiContenuti(AnalisiContenutiAuditEnum.DIFF, () -> invocaTracciata(idServizio, null, () -> {
+	    	serviziController.updateStatoServizio(idServizio, statoServizioUpdate, null);
+	    	// il test gira in una transazione che non si chiude: il flush la sostituisce
+	    	entityManager.flush();
+	    }));
+
+	    AuditOperazioneEntity riga = righeAudit("updateStatoServizio").get(0);
+	    Map<?, ?> contenuti = new ObjectMapper().readValue(riga.getContenuti(), Map.class);
+	    assertEquals("diff", contenuti.get("modalita"));
+	    List<?> modifiche = (List<?>) contenuti.get("modifiche");
+	    Map<?, ?> modificaServizio = modifiche.stream().map(m -> (Map<?, ?>) m)
+	    		.filter(m -> "servizio".equals(m.get("entita"))).findFirst().orElseThrow();
+	    assertEquals("modifica", modificaServizio.get("azione"));
+	    assertEquals(idServizio.toString(), modificaServizio.get("id"));
+	    assertEquals(servizio.getNome() + " v" + servizio.getVersione(), modificaServizio.get("descrizione"));
+	    assertTrue(((List<?>) modificaServizio.get("campi")).contains(Map.of("campo", "stato", "prima", "bozza", "dopo", "richiesto_collaudo")),
+	    		riga.getContenuti());
+	    assertFalse(riga.getContenuti().contains("data_ultima_modifica"), riga.getContenuti());
+	    assertTrue(modifiche.stream().map(m -> (Map<?, ?>) m)
+	    		.anyMatch(m -> "stato_servizio".equals(m.get("entita")) && "creazione".equals(m.get("azione"))), riga.getContenuti());
+    }
+
+    /**
+     * Issue 411, modalita` diff: un'operazione fallita non ha modifiche da riportare.
+     */
+    @Test
+    public void operazioneFallitaSenzaContenutiInModalitaDiff() throws Exception {
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+    	UUID servizioInesistente = UUID.randomUUID();
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    conAnalisiContenuti(AnalisiContenutiAuditEnum.DIFF, () -> invocaTracciata(servizioInesistente, null,
+	    		() -> serviziController.updateStatoServizio(servizioInesistente, statoServizioUpdate, null)));
+
+	    AuditOperazioneSpecification spec = new AuditOperazioneSpecification();
+	    spec.setIdRisorsa(Optional.of(servizioInesistente.toString()));
+	    AuditOperazioneEntity riga = auditService.findAll(spec, PageRequest.of(0, 10)).getContent().get(0);
+	    assertEquals(AuditOperazioneEntity.ESITO.KO, riga.getEsito());
+	    assertNull(riga.getContenuti());
+    }
+
+    /**
+     * Issue 411, analisi dei contenuti in modalita` payload: la riga riporta il body cosi` come ricevuto
+     * (qui passato all'advice come farebbe Spring MVC), anche con i campi che il modello non prevede e i
+     * null inviati, e i parametri della query.
+     */
+    @Test
+    public void cambioStatoServizioConIlPayloadInModalitaPayload() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	this.getAPI();
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    statoServizioUpdate.setCommento("richiesta di collaudo");
+	    conAnalisiContenuti(AnalisiContenutiAuditEnum.PAYLOAD, () -> invocaTracciata(idServizio, "false", () -> {
+	    	try {
+	    		auditPayloadAdvice.beforeBodyRead(new MockHttpInputMessage(
+	    				"{\"stato\":\"richiesto_collaudo\",\"commento\":\"richiesta di collaudo\",\"non_previsto\":\"x\",\"nota\":null}"
+	    				.getBytes(java.nio.charset.StandardCharsets.UTF_8)), null, StatoUpdate.class, null);
+	    	} catch(java.io.IOException e) {
+	    		throw new java.io.UncheckedIOException(e);
+	    	}
+	    	serviziController.updateStatoServizio(idServizio, statoServizioUpdate, false);
+	    }));
+
+	    AuditOperazioneEntity riga = righeAudit("updateStatoServizio").get(0);
+	    Map<?, ?> contenuti = new ObjectMapper().readValue(riga.getContenuti(), Map.class);
+	    assertEquals("payload", contenuti.get("modalita"));
+	    assertEquals(Map.of("check_only", "false"), contenuti.get("parametri"));
+	    Map<String, Object> payload = new java.util.HashMap<>(Map.of("stato", "richiesto_collaudo", "commento", "richiesta di collaudo",
+	    		"non_previsto", "x"));
+	    payload.put("nota", null);
+	    assertEquals(payload, contenuti.get("payload"));
+    }
+
+    /**
+     * Issue 411: con l'analisi dei contenuti disabilitata (default) la riga non riporta contenuti.
+     */
+    @Test
+    public void nessunContenutoConAnalisiDisabilitata() throws Exception {
+    	Dominio dominio = this.getDominio(null);
+    	this.getServizio(dominio, VisibilitaServizioEnum.PUBBLICO);
+    	this.getAPI();
+    	CommonUtils.getSessionUtente(UTENTE_GESTORE, securityContext, authentication, utenteService);
+
+    	StatoUpdate statoServizioUpdate = new StatoUpdate();
+	    statoServizioUpdate.setStato("richiesto_collaudo");
+	    invocaTracciata(idServizio, null, () -> {
+	    	serviziController.updateStatoServizio(idServizio, statoServizioUpdate, null);
+	    	entityManager.flush();
+	    });
+
+	    assertEquals(AnalisiContenutiAuditEnum.DISABLED, configurazione.getAudit().getAnalisiContenuti());
+	    assertNull(righeAudit("updateStatoServizio").get(0).getContenuti());
+    }
+
+    /** Esegue l'invocazione con la modalita` di analisi dei contenuti indicata, poi ripristina quella configurata. */
+    private void conAnalisiContenuti(AnalisiContenutiAuditEnum modalita, java.util.concurrent.Callable<?> invocazione) throws Exception {
+    	AnalisiContenutiAuditEnum configurata = configurazione.getAudit().getAnalisiContenuti();
+    	configurazione.getAudit().setAnalisiContenuti(modalita);
+    	try {
+    		invocazione.call();
+    	} finally {
+    		configurazione.getAudit().setAnalisiContenuti(configurata);
+    	}
+    }
+
+    /**
+     * Esegue il cambio di stato del servizio come una richiesta HTTP, vedi
+     * {@link #invocaTracciata(Object, String, String, String, Map, String, Runnable)}.
+     */
+    private AbstractGovCatException invocaTracciata(UUID servizio, String checkOnly, Runnable invocazione) throws Exception {
+    	return invocaTracciata(serviziController, "updateStatoServizio", "PUT", "/api/v1/servizi/{id_servizio}/stato",
+    			Map.of("id_servizio", servizio.toString()), checkOnly, invocazione);
+    }
+
+    /**
+     * Esegue l'invocazione come una richiesta HTTP: passa dall'interceptor di audit e, se fallisce, dagli
+     * handler degli errori come farebbe Spring MVC.
+     *
+     * @param controller oggetto con il metodo dell'operazione, il cui nome diventa l'operazione registrata
+     * @param pattern path dell'operazione con le variabili indicate in variabili
+     * @return l'eccezione applicativa dell'invocazione, null se e` andata a buon fine
+     */
+    private AbstractGovCatException invocaTracciata(Object controller, String operazione, String metodoHttp, String pattern,
+    		Map<String, String> variabili, String checkOnly, Runnable invocazione) throws Exception {
+    	String uri = pattern;
+    	for(Map.Entry<String, String> v: variabili.entrySet()) {
+    		uri = uri.replace("{" + v.getKey() + "}", v.getValue());
+    	}
+    	MockHttpServletRequest request = new MockHttpServletRequest(metodoHttp, uri);
+    	if(checkOnly != null) {
+    		request.setParameter("check_only", checkOnly);
+    		request.setQueryString("check_only=" + checkOnly);
+    	}
+    	request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, pattern);
+    	request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, variabili);
+    	MockHttpServletResponse response = new MockHttpServletResponse();
+    	HandlerMethod handler = new HandlerMethod(controller, java.util.Arrays.stream(controller.getClass().getMethods())
+    			.filter(m -> m.getName().equals(operazione)).findFirst().orElseThrow());
+
+    	RequestAttributes precedente = RequestContextHolder.getRequestAttributes();
+    	RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request, response));
+    	try {
+    		auditInterceptor.preHandle(request, response, handler);
+    		AbstractGovCatException errore = null;
+    		try {
+    			invocazione.run();
+    		} catch(AbstractGovCatException e) {
+    			errore = e;
+    			handlerExceptionResolver.resolveException(request, response, handler, e);
+    		}
+    		auditInterceptor.afterCompletion(request, response, handler, null);
+    		return errore;
+    	} finally {
+    		RequestContextHolder.setRequestAttributes(precedente);
+    	}
+    }
+
+    /** Operazioni PDND simulate: conta solo il nome del metodo, che il registro usa come operazione. */
+    public static class OperazioniPdnd {
+    	public void getEService() {
+    		// nessuna invocazione verso la PDND
+    	}
+    }
+
+    private List<AuditOperazioneEntity> righeAudit(String operazione) {
+    	AuditOperazioneSpecification spec = new AuditOperazioneSpecification();
+    	spec.setIdServizio(Optional.of(idServizio.toString()));
+    	spec.setOperazione(Optional.of(operazione));
+    	return auditService.findAll(spec, PageRequest.of(0, 10)).getContent();
+    }
+
     @Test
     public void daStatoBozzaAStatoRichiestoInCollaudo() {
     	

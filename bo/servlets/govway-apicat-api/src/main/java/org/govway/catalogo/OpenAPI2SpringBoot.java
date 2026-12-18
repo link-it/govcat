@@ -21,9 +21,11 @@ package org.govway.catalogo;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,6 +41,7 @@ import jakarta.persistence.EntityManagerFactory;
 import javax.sql.DataSource;
 
 import org.apache.tika.Tika;
+import org.govway.catalogo.audit.AuditModificheInterceptor;
 import org.govway.catalogo.assembler.AdesioneDettaglioAssembler;
 import org.govway.catalogo.assembler.AdesioneEngineAssembler;
 import org.govway.catalogo.assembler.AdesioneItemAssembler;
@@ -123,6 +126,7 @@ import org.govway.catalogo.core.business.utils.NotificheUtils;
 import org.govway.catalogo.core.business.utils.SchedaAdesioneBuilder;
 import org.govway.catalogo.core.business.utils.StampeLabels;
 import org.govway.catalogo.core.business.utils.UrlInvocazioneConfigurata;
+import org.govway.catalogo.core.business.utils.UrlInvocazioneProfiloDominio;
 import org.govway.catalogo.core.business.utils.YamltoJsonUtils;
 import org.govway.catalogo.core.orm.entity.OrganizzazioneEntity;
 import org.govway.catalogo.monitoraggioutils.FiltriUtils;
@@ -133,13 +137,18 @@ import org.govway.catalogo.monitoraggioutils.allarmi.AllarmiClient;
 import org.govway.catalogo.monitoraggioutils.transazioni.TransazioneBuilder;
 import org.govway.catalogo.pdnd.controllers.PDNDClientFactory;
 import org.govway.catalogo.services.RateLimitingRegole;
+import org.govway.catalogo.servlets.model.AnalisiContenutiAuditEnum;
+import org.govway.catalogo.servlets.model.ConfigurazioneAudit;
 import org.govway.catalogo.servlets.model.Configurazione;
 import org.govway.catalogo.servlets.model.ConfigurazioneProfilo;
+import org.govway.catalogo.servlets.model.ConfigurazioneProfiloDominio;
 import org.govway.catalogo.servlets.model.ConfigurazioneStepWizard;
 import org.govway.catalogo.servlets.model.ConfigurazioneUrlInvocazioneAmbiente;
 import org.govway.catalogo.servlets.model.ConfigurazioneStepWizardSezione;
 import org.govway.catalogo.servlets.pdnd.client.api.impl.ApiClient;
+import org.hibernate.cfg.AvailableSettings;
 import org.openapitools.jackson.nullable.JsonNullableModule;
+import org.hibernate.jpa.SpecHints;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -209,6 +218,24 @@ public class OpenAPI2SpringBoot extends SpringBootServletInitializer {
 		return transactionManager;		  
 	}
 
+	/**
+	 * Timeout di default delle query JPA in secondi (Issue 500): alla scadenza il driver annulla la
+	 * query sul database, che altrimenti continuerebbe a girare anche dopo l'abbandono del client.
+	 * Vale per la singola query, non per la transazione. 0 disattiva il limite.
+	 */
+	@Value("${db.query.timeout_secondi:300}")
+	int queryTimeoutSecondi;
+
+	/**
+	 * Imposta il timeout di default delle query ({@code jakarta.persistence.query.timeout}, in
+	 * millisecondi), salvo che sia gia` configurato esplicitamente tra le {@code spring.jpa.properties}.
+	 */
+	static void applicaQueryTimeout(Properties jpaProperties, int timeoutSecondi) {
+		if(timeoutSecondi > 0) {
+			jpaProperties.putIfAbsent(SpecHints.HINT_SPEC_QUERY_TIMEOUT, timeoutSecondi * 1000);
+		}
+	}
+
 	@Bean(name ="entityManagerFactory") 
 	public LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) throws NamingException {
 
@@ -222,6 +249,10 @@ public class OpenAPI2SpringBoot extends SpringBootServletInitializer {
 		entityManagerFactoryBean.setPackagesToScan(OrganizzazioneEntity.class.getPackage().getName());
 		
 		Properties jpaProperties = jpaProperties();
+		applicaQueryTimeout(jpaProperties, this.queryTimeoutSecondi);
+		// Registro di audit (Issue 411): modifiche al database della richiesta per la modalita` diff
+		// dell'analisi dei contenuti; senza una richiesta tracciata in modalita` diff non fa nulla
+		jpaProperties.putIfAbsent(AvailableSettings.INTERCEPTOR, new AuditModificheInterceptor());
 		entityManagerFactoryBean.setJpaProperties(jpaProperties);
 
 		return entityManagerFactoryBean;
@@ -261,15 +292,25 @@ public class OpenAPI2SpringBoot extends SpringBootServletInitializer {
 	@Value("${api.mode:full}")
 	String apiMode;
 
+	/**
+	 * Mapper con cui si legge il {@code configurazione.json}, con i moduli di retrocompatibilita`
+	 * dei formati precedenti del file.
+	 */
+	public static ObjectMapper configurazioneObjectMapper() {
+		ObjectMapper om = new ObjectMapper();
+		om.setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+		om.registerModule(stepWizardStatiAliasModule());
+		om.registerModule(ProfiloDominioStringaDeserializer.module());
+		return om;
+	}
+
 	@Bean(name ="configurazione")
 	public Configurazione configurazione(IMonitoraggioClient monitoraggioClient) throws IOException {
 		Resource resource = new FileSystemResource(this.configurazioneJsonPath);
 		InputStream inputStream = resource.getInputStream();
 		byte[] fileData = FileCopyUtils.copyToByteArray(inputStream);
 		String outputString = new String(fileData);
-		ObjectMapper om = new ObjectMapper();
-		om.setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
-		om.registerModule(stepWizardStatiAliasModule());
+		ObjectMapper om = configurazioneObjectMapper();
 
 		if(outputString.contains(CHIAVE_STATI_WIZARD_DEPRECATA)) {
 			logger.warn("Il file di configurazione [{}] usa la chiave deprecata 'stati_adesione' negli step del wizard: "
@@ -285,6 +326,15 @@ public class OpenAPI2SpringBoot extends SpringBootServletInitializer {
 		// il campo assente equivalente alla v1, continuerebbe a nascondere le funzionalita' disponibili.
 		if(configurazione.getGenerale() != null && configurazione.getGenerale().getPdndVersion() == null) {
 			configurazione.getGenerale().setPdndVersion(PDNDClientFactory.VERSIONE_DEFAULT);
+		}
+
+		// Analisi dei contenuti del registro di audit: anche la console la legge, per decidere se
+		// mostrare i contenuti delle operazioni; se il file non la indica vale disabled
+		if(configurazione.getAudit() == null) {
+			configurazione.setAudit(new ConfigurazioneAudit());
+		}
+		if(configurazione.getAudit().getAnalisiContenuti() == null) {
+			configurazione.getAudit().setAnalisiContenuti(AnalisiContenutiAuditEnum.DISABLED);
 		}
 
 		// La regola del rate limiting e` letta anche dalla console: ai profili che non la dichiarano
@@ -793,6 +843,41 @@ public class OpenAPI2SpringBoot extends SpringBootServletInitializer {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Voci dei domini di ciascun profilo, nell'ordine della configurazione e compresi i profili
+     * senza domini. Una voce senza nome di dominio, o due voci con lo stesso dominio e lo stesso
+     * intermediato ma URL diverse, rendono ambigua la URL predefinita: l'avvio viene interrotto.
+     * Le voci ripetute identiche (anche nel vecchio formato a soli nomi) sono tollerate.
+     */
+    public static Map<String, List<UrlInvocazioneProfiloDominio>> toUrlInvocazioneProfili(List<ConfigurazioneProfilo> profili) {
+        Map<String, List<UrlInvocazioneProfiloDominio>> map = new LinkedHashMap<>();
+
+        for(ConfigurazioneProfilo p: Optional.ofNullable(profili).orElse(Collections.emptyList())) {
+            List<UrlInvocazioneProfiloDominio> voci = new ArrayList<>();
+
+            for(ConfigurazioneProfiloDominio d: Optional.ofNullable(p.getDomini()).orElse(Collections.emptyList())) {
+                if(d.getDominio() == null || d.getDominio().isBlank()) {
+                    throw new IllegalStateException("Profilo [" + p.getCodiceInterno() + "]: voce di domini senza nome del dominio");
+                }
+
+                UrlInvocazioneProfiloDominio voce = new UrlInvocazioneProfiloDominio(d.getDominio(), d.isIntermediato(),
+                        d.getUrlInvocazione(), d.getUrlPrefixCollaudo(), d.getUrlPrefixProduzione());
+
+                Optional<UrlInvocazioneProfiloDominio> stessaChiave = voci.stream().filter(v -> v.stessaChiave(voce)).findFirst();
+                if(stessaChiave.isEmpty()) {
+                    voci.add(voce);
+                } else if(!stessaChiave.get().equals(voce)) {
+                    throw new IllegalStateException("Profilo [" + p.getCodiceInterno() + "]: il dominio [" + d.getDominio()
+                            + "] e` indicato piu` volte con intermediato [" + d.isIntermediato() + "] e URL di invocazione diverse");
+                }
+            }
+
+            map.put(p.getCodiceInterno(), voci);
+        }
+
+        return map;
+    }
+
     @Bean
     public ConfigurazioneEService configurazioneEService(Configurazione configurazione) {
         ConfigurazioneEService configurazioneEService = new ConfigurazioneEService();
@@ -804,6 +889,7 @@ public class OpenAPI2SpringBoot extends SpringBootServletInitializer {
         }
         
 		configurazioneEService.setProfili(pr);
+		configurazioneEService.setUrlInvocazioneProfili(toUrlInvocazioneProfili(configurazione.getServizio().getApi().getProfili()));
 		configurazioneEService.setTemplateUrlInvocazione(this.templateUrlInvocazione);
 		configurazioneEService.setDefaultUrlPrefixCollaudo(this.baseUrlCollaudo);
 		configurazioneEService.setDefaultUrlPrefixProduzione(this.baseUrlProduzione);
@@ -861,6 +947,19 @@ public class OpenAPI2SpringBoot extends SpringBootServletInitializer {
                 new com.fasterxml.jackson.databind.module.SimpleModule("govcat-hateoas-links-nonempty");
         module.setMixInAnnotation(org.springframework.hateoas.RepresentationModel.class,
                 RepresentationModelLinksMixin.class);
+        return module;
+    }
+
+    /**
+     * Legge i dati di ambiente delle API in {@link APIDatiAmbienteUpdateConPresenza}, che distingue la
+     * specifica assente (invariata) da quella a null (da rimuovere). Vedi {@link APIDatiAmbienteUpdateMixin}.
+     */
+    @Bean
+    public Module apiDatiAmbienteUpdateModule() {
+        com.fasterxml.jackson.databind.module.SimpleModule module =
+                new com.fasterxml.jackson.databind.module.SimpleModule("govcat-api-dati-ambiente-update");
+        module.setMixInAnnotation(org.govway.catalogo.servlets.model.APIDatiAmbienteUpdate.class,
+                APIDatiAmbienteUpdateMixin.class);
         return module;
     }
 

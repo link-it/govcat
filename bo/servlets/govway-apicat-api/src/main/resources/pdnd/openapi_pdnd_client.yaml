@@ -2369,12 +2369,16 @@ components:
         - SUSPENDED
         - WAITING_FOR_APPROVAL
         - ARCHIVED
+        # NOTA: REJECTED non fa parte della specifica PDND v1: e' dichiarato perche' l'enum e'
+        # condiviso con l'API PDND esposta da GovCat, dove riporta la finalita' rifiutata letta
+        # dall'API PDND v3 (Issue 505).
+        - REJECTED
     Purpose:
-      # NOTA: title, waitingForApproval, suspendedByProducer e suspendedByConsumer non fanno parte
-      # della specifica PDND v1 e non sono quindi mai valorizzati da questa API. Sono dichiarati
-      # qui perche' il modello Purpose e' condiviso con l'API PDND esposta da GovCat, dove
-      # riportano la finalita', la versione in attesa di approvazione e chi ha sospeso la
-      # finalita' lette dall'API PDND v3.
+      # NOTA: title, waitingForApproval, suspendedByProducer, suspendedByConsumer e rejectionReason
+      # non fanno parte della specifica PDND v1 e non sono quindi mai valorizzati da questa API.
+      # Sono dichiarati qui perche' il modello Purpose e' condiviso con l'API PDND esposta da
+      # GovCat, dove riportano la finalita', la versione in attesa di approvazione, chi ha sospeso
+      # la finalita' e il motivo del rifiuto letti dall'API PDND v3.
       type: object
       additionalProperties: true
       properties:
@@ -2394,6 +2398,8 @@ components:
           type: boolean
         suspendedByConsumer:
           type: boolean
+        rejectionReason:
+          type: string
       required:
         - id
         - throughput

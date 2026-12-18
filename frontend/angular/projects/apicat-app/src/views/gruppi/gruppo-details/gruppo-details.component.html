@@ -1,0 +1,211 @@
+<!--
+-- GovCat - GovWay API Catalogue
+-- https://github.com/link-it/govcat
+--
+-- Copyright (c) 2021-2026 Link.it srl (https://link.it).
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License version 3, as published by
+-- the Free Software Foundation.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<div id="route-section" class="">
+  <div class="alert-wrapper gp-force-block-formatting-context">
+    <ui-breadcrumb [breadcrumbs]="breadcrumbs()" [classContainer]="'container-limited limit-container-width'" (onClick)="onBreadcrumb($event)"></ui-breadcrumb>
+  </div>
+  <div class="top-area container-fluid container-limited limit-container-width px-0">
+    <div class="d-flex flex-grow-1">&nbsp;</div>
+    <ng-template [appHasPermission]="'gruppi'" [action]="'edit'">
+      @if (gruppo() && !isEdit() && !spin()) {
+        <div class="nav-controls">
+          <button type="button" class="btn btn-default btn-md gl-button btn-icon" [attr.aria-label]="'APP.TOOLTIP.EditGroup' | translate" [tooltip]="'APP.TOOLTIP.EditGroup' | translate" (click)="modifica()">
+            <i class="bi bi-pencil" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
+    </ng-template>
+    @if (gruppo() && !isEdit() && !spin() && (registroVisibile || eliminaVisibile)) {
+      <div class="nav-controls">
+        <div class="dropdown b-dropdown gl-new-dropdown btn-group">
+          <button type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" [attr.aria-label]="'APP.LABEL.OtherActions' | translate">
+            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+          </button>
+          <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
+            <div class="gl-new-dropdown-inner">
+              <ul class="gl-new-dropdown-contents">
+                @if (registroVisibile) {
+                  <li class="gl-new-dropdown-item">
+                    <button type="button" class="dropdown-item supports-new-tab" [appNaviga]="rottaRegistro()">
+                      <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                        <i class="bi bi-journal-text" aria-hidden="true"></i>
+                      </div>
+                      <div class="gl-new-dropdown-item-text-wrapper">
+                        <p class="gl-new-dropdown-item-text-primary">{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}</p>
+                      </div>
+                    </button>
+                  </li>
+                }
+                @if (registroVisibile && eliminaVisibile) {
+                  <li class="gl-new-dropdown-divider">
+                    <hr role="separator" aria-orientation="horizontal" class="dropdown-divider">
+                  </li>
+                }
+                @if (eliminaVisibile) {
+                  <li class="gl-new-dropdown-item">
+                    <button type="button" class="dropdown-item" [class.gr-disabilitato]="haFigli()" [attr.aria-disabled]="haFigli() || null" [tooltip]="haFigli() ? ('APP.GROUPS.MESSAGE.HaFigli' | translate) : ''" placement="left" [adaptivePosition]="false" container="body" (click)="elimina()">
+                      <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                        <i class="bi bi-trash text-danger" aria-hidden="true"></i>
+                      </div>
+                      <div class="gl-new-dropdown-item-text-wrapper">
+                        <p class="gl-new-dropdown-item-text-primary">{{ 'APP.TITLE.DeleteGroup' | translate }}</p>
+                      </div>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+  <section class="container-fluid container-limited limit-container-width container-scroller container-scroller-no-search">
+    @if (spin()) {
+      <ui-box-spinner [color]="'primary'" [diameter]="36" [strokeWidth]="3"></ui-box-spinner>
+    }
+    @if (!spin() && !gruppo() && !isNew()) {
+      <ui-box-message
+        [image]="'./assets/images/illustrations/no-data.svg'"
+        [message]="'APP.MESSAGE.NoData' | translate"
+        [subMessage]="'APP.MESSAGE.NoDataHelp' | translate">
+      </ui-box-message>
+    }
+
+    @if (!spin() && (gruppo() || isNew())) {
+      <div class="lnk-section-layout mt-4">
+        <div class="section-page-header">
+          <h1 class="section-page-title">{{ isNew() ? ('APP.GROUPS.TITLE.Add' | translate) : gruppo()?.nome }}</h1>
+          <p class="section-page-subtitle">{{ (isEdit() ? 'APP.GROUPS.SECTION.EditSubtitle' : 'APP.GROUPS.SECTION.ViewSubtitle') | translate }}</p>
+          @if (isEdit()) {
+            <p class="section-mandatory-hint"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'APP.SERVICES.CREATE.MandatoryHint' | translate }}</p>
+          }
+        </div>
+
+        @if (!isEdit() && errore()) {
+          <div class="gl-alert gl-alert-danger col-md-12 mb-4" role="alert">{{ errore() }}</div>
+        }
+
+        <form novalidate class="gl-show-field-errors" [class.form-readonly]="!isEdit()" [formGroup]="formGroup" (submit)="salva()">
+          <section class="lnk-phase-section py-0">
+            <header class="lnk-phase-section-hd">
+              <div class="ps-meta">
+                <span class="ps-tag">{{ 'APP.GROUPS.SECTION.GeneraleTag' | translate }}</span>
+                <h2 class="ps-title">{{ 'APP.GROUPS.SECTION.GeneraleTitle' | translate }}</h2>
+                <p class="ps-desc">{{ 'APP.GROUPS.SECTION.GeneraleDesc' | translate }}</p>
+              </div>
+            </header>
+            <div class="lnk-phase-section-body">
+              <div class="form-group gruppo_padre">
+                <label class="label-bold" for="id_gruppo_padre_label">{{ 'APP.LABEL.GruppoPadre' | translate }}</label>
+                @if (isEdit()) {
+                  <div class="input-group">
+                    <input type="text" class="form-control cursor-pointer" id="id_gruppo_padre_label" formControlName="id_gruppo_padre_label" readonly (click)="scegliPadre()">
+                    @if (f['id_gruppo_padre'].value) {
+                      <button class="btn btn-default btn-md gl-button btn-default-tertiary btn-icon" type="button" [attr.aria-label]="'APP.BUTTON.RemoveGroup' | translate" (click)="togliPadre()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    }
+                    <button class="btn btn-default btn-md gl-button btn-default-tertiary btn-icon" type="button" [attr.aria-label]="'APP.BUTTON.ChooseGroup' | translate" (click)="scegliPadre()"><i class="bi bi-collection" aria-hidden="true"></i></button>
+                  </div>
+                } @else {
+                  <input type="text" readonly class="form-control-plaintext" id="id_gruppo_padre_label" [value]="testoPercorso() || ('APP.LABEL.RootGroup' | translate)">
+                }
+              </div>
+
+              <div class="form-group nome">
+                <label class="label-bold" for="nome">{{ 'APP.LABEL.nome' | translate }}
+                  @if (isEdit()) { <span appMarkAsterisk [formGroup]="formGroup" [controlName]="'nome'"></span> }
+                </label>
+                @if (isEdit()) {
+                  <input aria-required="true" [attr.aria-invalid]="_hasControlError('nome') ? 'true' : null" [attr.aria-describedby]="_hasControlError('nome') ? 'nome-error' : null" autocomplete="off" class="form-control" [class.gl-field-error-outline]="_hasControlError('nome')" type="text" name="nome" id="nome" formControlName="nome" appTrimOnBlur>
+                  @if (f['nome'].invalid && (f['nome'].dirty || f['nome'].touched)) {
+                    <p class="form-text text-danger" id="nome-error" aria-live="polite">
+                      @if (f['nome'].errors?.['required']) { <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.FieldRequired' | translate }}</span> }
+                      @if (f['nome'].errors?.['notOnlyWhitespace']) { <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.NotOnlyWhitespace' | translate }}</span> }
+                      @if (f['nome'].errors?.['maxlength']) { <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.MaxLength' | translate: { length: f['nome'].errors?.['maxlength'].requiredLength } }}</span> }
+                    </p>
+                  }
+                } @else {
+                  <input type="text" readonly class="form-control-plaintext" id="nome" [value]="gruppo()?.nome">
+                }
+              </div>
+
+              <div class="form-group descrizione_sintetica">
+                <label class="label-bold" for="descrizione_sintetica">{{ 'APP.LABEL.descrizione_sintetica' | translate }}</label>
+                @if (isEdit()) {
+                  <textarea [attr.aria-invalid]="_hasControlError('descrizione_sintetica') ? 'true' : null" [attr.aria-describedby]="_hasControlError('descrizione_sintetica') ? 'descrizione_sintetica-error' : null" class="form-control" [class.gl-field-error-outline]="_hasControlError('descrizione_sintetica')" name="descrizione_sintetica" id="descrizione_sintetica" formControlName="descrizione_sintetica" rows="2" appTrimOnBlur></textarea>
+                  @if (f['descrizione_sintetica'].errors?.['maxlength'] && (f['descrizione_sintetica'].dirty || f['descrizione_sintetica'].touched)) {
+                    <p class="form-text text-danger" id="descrizione_sintetica-error" aria-live="polite">{{ 'APP.MESSAGE.VALIDATION.MaxLength' | translate: { length: f['descrizione_sintetica'].errors?.['maxlength'].requiredLength } }}</p>
+                  }
+                } @else {
+                  <p class="form-control-plaintext gr-valore" id="descrizione_sintetica">{{ gruppo()?.descrizione_sintetica || '-' }}</p>
+                }
+              </div>
+
+              <div class="form-group descrizione">
+                <label class="label-bold" for="descrizione">{{ 'APP.LABEL.descrizione' | translate }}</label>
+                @if (isEdit()) {
+                  <textarea [attr.aria-invalid]="_hasControlError('descrizione') ? 'true' : null" [attr.aria-describedby]="_hasControlError('descrizione') ? 'descrizione-error' : null" class="form-control" [class.gl-field-error-outline]="_hasControlError('descrizione')" name="descrizione" id="descrizione" formControlName="descrizione" rows="4" appTrimOnBlur></textarea>
+                  @if (f['descrizione'].errors?.['maxlength'] && (f['descrizione'].dirty || f['descrizione'].touched)) {
+                    <p class="form-text text-danger" id="descrizione-error" aria-live="polite">{{ 'APP.MESSAGE.VALIDATION.MaxLength' | translate: { length: f['descrizione'].errors?.['maxlength'].requiredLength } }}</p>
+                  }
+                } @else {
+                  <p class="form-control-plaintext gr-valore" id="descrizione">{{ gruppo()?.descrizione || '-' }}</p>
+                }
+              </div>
+
+              <div class="form-group logo mb-0">
+                <span class="label label-bold">{{ 'APP.LABEL.logo' | translate }}</span>
+                @if (isEdit()) {
+                  <app-photo-base64
+                    [boxWidth]="'250px'"
+                    [boxHeight]="'auto'"
+                    [cropRatio]="logoRatio"
+                    [maxSize]="maxImageSize"
+                    [placeHolder]="imagePlaceHolder"
+                    [imageSaved]="{ path: gruppo() | mapper:logoMapper } | httpImgSrc"
+                    [isImageSaved]="!!gruppo()?.immagine"
+                    [removeLabel]="'APP.BUTTON.Remove' | translate"
+                    (imageLoaded)="onImageLoaded($event)"
+                  ></app-photo-base64>
+                  <p class="form-text text-muted mb-0">{{ 'APP.LABEL.LogoFormatHint' | translate }}</p>
+                } @else if (gruppo()?.immagine) {
+                  <div><img class="gr-logo" alt="" [src]="{ path: gruppo() | mapper:logoMapper } | httpImgSrc"></div>
+                } @else {
+                  <p class="form-control-plaintext gr-valore">{{ 'APP.GROUPS.MESSAGE.NessunLogo' | translate }}</p>
+                }
+              </div>
+            </div>
+          </section>
+
+          @if (isEdit()) {
+            @if (errore()) {
+              <div class="gl-alert gl-alert-danger col-md-12 mb-3" role="alert">{{ errore() }}</div>
+            }
+            <div class="section-footer">
+              <button type="button" class="btn gl-button btn-default" (click)="annulla()">{{ 'APP.BUTTON.Cancel' | translate }}</button>
+              <button type="submit" class="gl-button btn btn-confirm" [disabled]="formGroup.invalid || saving()">
+                {{ 'APP.BUTTON.Save' | translate }}@if (saving()) { <span class="ms-2 spinner-border spinner-border-sm" aria-hidden="true"></span> }
+              </button>
+            </div>
+          }
+        </form>
+      </div>
+    }
+  </section>
+</div>

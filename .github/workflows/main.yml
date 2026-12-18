@@ -137,6 +137,31 @@ jobs:
           set -euo pipefail
           mvn clean package -DskipTests -Dowasp=none
 
+      # Gli script SQL sono generati da SqlGenerator (modulo bo/core/orm, fase
+      # package), che non fa fallire la build in caso di errore: si verifica
+      # qui che ci siano tutti, per ogni database, prima di pubblicarli.
+      - name: Verify generated SQL scripts
+        run: |
+          set -euo pipefail
+          SQL_DIR=bo/core/orm/target/database/sql
+          for db in postgresql mysql oracle h2 derby; do
+            for f in govcat.sql govcat_drop.sql; do
+              if [ ! -s "${SQL_DIR}/${db}/${f}" ]; then
+                echo "ERRORE: script SQL mancante o vuoto: ${SQL_DIR}/${db}/${f}"
+                ls -R "${SQL_DIR}" || true
+                exit 1
+              fi
+            done
+          done
+          ls -lR "${SQL_DIR}"
+
+      - name: Archive SQL scripts
+        uses: actions/upload-artifact@v6
+        with:
+          name: sql-scripts
+          path: bo/core/orm/target/database/sql
+          if-no-files-found: error
+
   osv_scan_BE:
     if: ${{ github.event_name == 'push' && (github.ref_name == 'main' || github.ref_type == 'tag' || vars.FORCE_OSV_JOB == 'true') }}
     permissions:
@@ -417,6 +442,19 @@ jobs:
         with:
           path: artifacts/
 
+      # Gli script SQL sono pubblicati come asset dedicato e non finiscono
+      # nello zip dei report.
+      - name: Create SQL scripts ZIP
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mv artifacts/sql-scripts sql-scripts
+          cd sql-scripts
+          zip -r "../govcat-sql-${TAG_NAME}.zip" .
+          cd ..
+          unzip -l "govcat-sql-${TAG_NAME}.zip"
+
       - name: Create pipeline info file
         run: |
           echo "Pipeline Run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" > artifacts/${{ github.ref_name }}_actions_run.txt
@@ -429,6 +467,9 @@ jobs:
       - name: Create GitHub release
         uses: softprops/action-gh-release@v3
         with:
-          files: release-reports.zip
+          files: |
+            release-reports.zip
+            govcat-sql-${{ github.ref_name }}.zip
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

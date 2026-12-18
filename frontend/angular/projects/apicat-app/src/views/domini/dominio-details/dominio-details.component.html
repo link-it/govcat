@@ -22,7 +22,7 @@
   </div>
   <div class="top-area container-fluid container-limited limit-container-width px-0">
     <div class="d-flex flex-grow-1">&nbsp;</div>
-    @if (_canEditDominio) {
+    @if (_canVedereReferenti) {
       <div class="nav-controls">
         @if (!_spin && !_isEdit) {
           <div class="position-relative me-2">
@@ -32,40 +32,13 @@
             </button>
           </div>
         }
-        @if (!_isEdit && !_spin) {
+        @if (_canEditDominio && !_isEdit && !_spin) {
           <div class="position-relative">
             <button aria-label="Modifica" aria-expanded="false" type="button" class="btn btn-default btn-md gl-button btn-icon" [tooltip]="'APP.TOOLTIP.EditDominio' | translate" (click)="_editDominio()">
               <i class="bi bi-pencil"></i>
             </button>
           </div>
         }
-        <ng-template [appHasPermission]="'domini'" [action]="'delete'">
-          @if (!_isEdit && !_spin) {
-            <div class="btn-group- ms-1">
-              <div class="dropdown b-dropdown gl-new-dropdown btn-group">
-                <button aria-label="Altre azioni" aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle btn-default-tertiary dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" id="other_actions">
-                  <i class="bi bi-three-dots-vertical"></i>
-                </button>
-                <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
-                  <div class="gl-new-dropdown-inner">
-                    <ul class="gl-new-dropdown-contents" aria-labelledby="sort_toggle">
-                      <li class="gl-new-dropdown-item">
-                        <button type="button" class="dropdown-item" (click)="_deleteDominio()">
-                          <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
-                            <i class="bi bi-trash text-danger"></i>
-                          </div>
-                          <div class="gl-new-dropdown-item-text-wrapper">
-                            <p class="gl-new-dropdown-item-text-primary">{{ 'APP.DOMINI.DeleteDomain' | translate }}</p>
-                          </div>
-                        </button>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-          }
-        </ng-template>
         @if (_isEdit && !_spin) {
           <div class="gl-w-full btn-group- position-relative">
             <button aria-label="Annulla" aria-haspopup="true" aria-expanded="false" type="button" class="btn btn-default btn-md gl-button btn-default-tertiary ms-2" [tooltip]="(_isNew ? 'APP.TOOLTIP.CancelNew' : 'APP.TOOLTIP.CancelEdit') | translate" (click)="_onCancelEdit()">
@@ -73,6 +46,50 @@
             </button>
           </div>
         }
+      </div>
+    }
+    @if (!_isEdit && !_spin && (_registroVisibile || _eliminaVisibile)) {
+      <div class="nav-controls ms-2">
+        <div class="dropdown b-dropdown gl-new-dropdown btn-group">
+          <button type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" [attr.aria-label]="'APP.LABEL.OtherActions' | translate">
+            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+          </button>
+          <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
+            <div class="gl-new-dropdown-inner">
+              <ul class="gl-new-dropdown-contents">
+                @if (_registroVisibile) {
+                  <li class="gl-new-dropdown-item">
+                    <button type="button" class="dropdown-item supports-new-tab" [appNaviga]="rottaRegistro">
+                      <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                        <i class="bi bi-journal-text" aria-hidden="true"></i>
+                      </div>
+                      <div class="gl-new-dropdown-item-text-wrapper">
+                        <p class="gl-new-dropdown-item-text-primary">{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}</p>
+                      </div>
+                    </button>
+                  </li>
+                }
+                @if (_registroVisibile && _eliminaVisibile) {
+                  <li class="gl-new-dropdown-divider">
+                    <hr role="separator" aria-orientation="horizontal" class="dropdown-divider">
+                  </li>
+                }
+                @if (_eliminaVisibile) {
+                  <li class="gl-new-dropdown-item">
+                    <button type="button" class="dropdown-item" (click)="_deleteDominio()">
+                      <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                        <i class="bi bi-trash text-danger"></i>
+                      </div>
+                      <div class="gl-new-dropdown-item-text-wrapper">
+                        <p class="gl-new-dropdown-item-text-primary">{{ 'APP.DOMINI.DeleteDomain' | translate }}</p>
+                      </div>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
     }
   </div>
@@ -174,17 +191,46 @@
                 }
               </div>
 
+              <div class="form-group organizzazione">
+                <label class="label-bold" for="organizzazione">{{ 'APP.DOMINI.LABEL.Organization' | translate }}
+                  @if (_isEdit) { <span appMarkAsterisk [formGroup]="_formGroup" [controlName]="'organizzazione'"></span> }
+                </label>
+                @if (_isEdit) {
+                  <ng-select class="select-custom" [class.gl-field-error-outline]="_hasControlError('organizzazione')" [errorId]="'organizzazione-error'"
+                    [items]="(organizzazioni$ | async) || []"
+                    [typeahead]="organizzazioniInput$"
+                    [minTermLength]="minLengthTerm"
+                    [loading]="organizzazioniLoading"
+                    [notFoundText]="'APP.MESSAGE.NotFoundItem' | translate"
+                    [typeToSearchText]="'APP.MESSAGE.PleaseEnterMin' | translate:{ lengthTerm: minLengthTerm }"
+                    bindValue="id_organizzazione"
+                    bindLabel="nome"
+                    labelForId="organizzazione"
+                    formControlName="organizzazione"
+                    (change)="onChangeOrganizzazione($event)">
+                    <ng-template ng-label-tmp let-item="item">{{ item.nome }}</ng-template>
+                    <ng-template ng-option-tmp let-item="item"><div class="fw-bold">{{ item.nome }}</div></ng-template>
+                  </ng-select>
+                  @if (f['organizzazione'].invalid && (f['organizzazione'].dirty || f['organizzazione'].touched)) {
+                    <p class="form-text text-danger" id="organizzazione-error" aria-live="polite">
+                      @if (f['organizzazione'].errors?.['required']) { <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.FieldRequired' | translate }}</span> }
+                    </p>
+                  }
+                } @else {
+                  <input type="text" readonly class="form-control-plaintext" id="organizzazione" [value]="dominio.soggetto_referente?.organizzazione?.nome || '-'">
+                }
+              </div>
+
               <div class="form-group soggetto_referente">
                 <label class="label-bold" for="soggetto_referente">{{ 'APP.DOMINI.LABEL.ReferentSubject' | translate }}
                   @if (_isEdit) { <span appMarkAsterisk [formGroup]="_formGroup" [controlName]="'soggetto_referente'"></span> }
                 </label>
                 @if (_isEdit) {
                   <ng-select class="select-custom" [class.gl-field-error-outline]="_hasControlError('soggetto_referente')" [errorId]="'soggetto_referente-error'"
-                    [items]="(soggetti$ | async) || []"
-                    [typeahead]="soggettiInput$"
-                    [minTermLength]="minLengthTerm"
+                    [items]="_soggettiOrganizzazione"
                     [notFoundText]="'APP.MESSAGE.NotFoundItem' | translate"
-                    [typeToSearchText]="'APP.MESSAGE.PleaseEnterMin' | translate:{ lengthTerm: minLengthTerm }"
+                    [placeholder]="(_organizzazioneReferente ? '' : 'APP.DOMINI.MESSAGE.ChooseOrganizationFirst') | translate"
+                    [readonly]="!_organizzazioneReferente"
                     bindValue="id_soggetto"
                     bindLabel="nome"
                     labelForId="soggetto_referente"
@@ -203,6 +249,41 @@
                   <input type="text" readonly class="form-control-plaintext" id="soggetto_referente" [value]="dominio.soggetto_referente?.nome">
                 }
               </div>
+
+              @if (_altriSoggettiVisibili) {
+                <div class="form-group soggetti">
+                  <label class="label-bold" for="soggetti">{{ 'APP.DOMINI.LABEL.OtherSubjects' | translate }}</label>
+                  @if (_isEdit) {
+                    <ng-select class="select-custom"
+                      [items]="_altriSoggetti"
+                      [multiple]="true"
+                      [closeOnSelect]="false"
+                      [notFoundText]="'APP.MESSAGE.NotFoundItem' | translate"
+                      [placeholder]="(_organizzazioneReferente ? '' : 'APP.DOMINI.MESSAGE.ChooseOrganizationFirst') | translate"
+                      [readonly]="!_organizzazioneReferente"
+                      bindValue="id_soggetto"
+                      bindLabel="nome"
+                      labelForId="soggetti"
+                      aria-describedby="soggetti-help"
+                      formControlName="soggetti">
+                      <ng-template ng-option-tmp let-item="item" let-item$="item$" let-index="index">
+                        <input id="soggetto-{{index}}" type="checkbox" [checked]="item$.selected" aria-hidden="true" tabindex="-1"/> {{ item.nome }}
+                      </ng-template>
+                    </ng-select>
+                    <p class="form-text text-muted mb-0" id="soggetti-help">{{ 'APP.DOMINI.MESSAGE.OtherSubjectsHelp' | translate }}</p>
+                  } @else {
+                    @if (_altriSoggettiDominio.length) {
+                      <div class="mt-1" id="soggetti">
+                        @for (soggetto of _altriSoggettiDominio; track soggetto.id_soggetto) {
+                          <span class="badge rounded-pill badge-tag text-bg-tags me-1 mb-1">{{ soggetto.nome }}</span>
+                        }
+                      </div>
+                    } @else {
+                      <input type="text" readonly class="form-control-plaintext" id="soggetti" value="-">
+                    }
+                  }
+                </div>
+              }
 
               <div class="form-group deprecato mb-0">
                 <span class="label-bold label-checkbox" aria-hidden="true">{{ 'APP.DOMINI.LABEL.Deprecato' | translate }}</span>

@@ -127,16 +127,18 @@
               <hr class="dropdown-divider">
             </li>
           }
-          <li class="gl-new-dropdown-item">
-            <button type="button" class="dropdown-item" (click)="apriStorico()">
-              <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
-                <i class="bi bi-clock-history"></i>
-              </div>
-              <div class="gl-new-dropdown-item-text-wrapper">
-                <p class="gl-new-dropdown-item-text-primary">{{ 'APP.WORKFLOW.STORICO.Voce' | translate }}</p>
-              </div>
-            </button>
-          </li>
+          @if (_storicoAttivo) {
+            <li class="gl-new-dropdown-item">
+              <button type="button" class="dropdown-item" (click)="apriStorico()">
+                <div class="gl-icon s16 gl-new-dropdown-item-check-icon gl-mt-3 gl-align-self-start">
+                  <i class="bi bi-clock-history"></i>
+                </div>
+                <div class="gl-new-dropdown-item-text-wrapper">
+                  <p class="gl-new-dropdown-item-text-primary">{{ 'APP.WORKFLOW.STORICO.Voce' | translate }}</p>
+                </div>
+              </button>
+            </li>
+          }
         </ul>
       }
     </div>

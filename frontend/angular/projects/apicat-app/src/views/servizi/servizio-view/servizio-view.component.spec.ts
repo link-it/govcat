@@ -66,6 +66,7 @@ describe('ServizioViewComponent', () => {
   } as any;
 
   const mockAuthenticationService = {
+    isSolaLettura: vi.fn().mockReturnValue(false),
     isAnonymous: vi.fn().mockReturnValue(false),
     hasPermission: vi.fn().mockReturnValue(true),
     _getConfigModule: vi.fn().mockReturnValue({ api: { profili: [], proprieta_custom: [], token_policies: [] }, mostra_referenti: 'enabled' }),
@@ -1278,7 +1279,6 @@ describe('ServizioViewComponent', () => {
       const callback = mockUtilService._openGenerateTokenDialog.mock.calls[0][2];
 
       // Mock document.body.classList
-      const origClassList = document.body.classList;
       const addSpy = vi.spyOn(document.body.classList, 'add').mockImplementation(() => {});
 
       callback({ result: { access_token: 'abc123', token_type: 'bearer' } });
@@ -1397,6 +1397,15 @@ describe('ServizioViewComponent', () => {
       mockAuthenticationService.isGestore.mockReturnValue(false);
 
       expect(component._canManagementMapper()).toBe(false);
+    });
+
+    it('should drive the audit item of the menu', () => {
+      component.data = { stato: 'pubblicato', package: false };
+      component._grant = { ruoli: ['referente'], identificativo: 'lettura', generico: 'lettura', specifica: 'lettura', referenti: 'lettura', collaudo: 'lettura', produzione: 'lettura' };
+      mockAuthenticationService.canManagement.mockReturnValue(true);
+      expect(component._registroVisibile).toBe(true);
+      mockAuthenticationService.canManagement.mockReturnValue(false);
+      expect(component._registroVisibile).toBe(false);
     });
   });
 
@@ -1887,7 +1896,7 @@ describe('ServizioViewComponent', () => {
       component.tipoTokenPolicy = 'pdnd';
       mockTranslate.instant.mockImplementation((key: string) => key);
 
-      const result = component._getTitleProfiloNegoziazionMapper('any');
+      component._getTitleProfiloNegoziazionMapper('any');
 
       expect(mockTranslate.instant).toHaveBeenCalledWith('APP.AUTHENTICATION.TITLE.NEGOTIATION.pdnd');
     });
@@ -2392,6 +2401,18 @@ describe('ServizioViewComponent', () => {
       expect(component._enabledPdndApis().map((a: any) => a.id_api)).toEqual(['A1']);
     });
 
+    it('_enabledPdndApis usa il soggetto comune alle API e esclude quelle su altri soggetti', () => {
+      const apiB = { ...apiConfigurata, id_api: 'B1', soggetto: { nome: 'SoggB' } };
+      component.serviceApiDominio = [apiB];
+      component._pdnd = [...component._pdnd, { nome_soggetto: 'SoggB', collaudo: { id_producer: 'cb' }, produzione: { id_producer: 'pb' } }];
+      expect(component._soggettoPdndServizio()).toBe('SoggB');
+      expect(component._enabledPdndApis().map((a: any) => a.id_api)).toEqual(['B1']);
+
+      component.serviceApiDominio = [{ ...apiConfigurata, soggetto: { nome: 'SoggA' } }, apiB];
+      expect(component._soggettoPdndServizio()).toBe('SoggA');
+      expect(component._enabledPdndApis().map((a: any) => a.id_api)).toEqual(['A1']);
+    });
+
     it('_enabledPdndApis vuoto se soggetto non in config PDND', () => {
       component._pdnd = [{ nome_soggetto: 'AltroSogg' }];
       expect(component._enabledPdndApis()).toEqual([]);
@@ -2593,7 +2614,7 @@ describe('ServizioViewComponent', () => {
       vi.spyOn(component, '_enabledPdndApis').mockReturnValue([{ id_api: 'a1', proprieta_custom: [
         { gruppo: 'PDNDCollaudo', proprieta: [{ nome: 'identificativo_eservice_pdnd', valore: 'es' }] }
       ] }]);
-      vi.spyOn(component as any, '_soggettoReferenteNome').mockReturnValue('Ente');
+      vi.spyOn(component as any, '_soggettoPdndServizio').mockReturnValue('Ente');
       (component as any)._pdnd = [{ nome_soggetto: 'Ente', collaudo: { id_producer: 'pc' } }];
     };
     const rispondi = (subscribers: any[]) => lenti.splice(0).forEach((s$) => { s$.next({ subscribers }); s$.complete(); });

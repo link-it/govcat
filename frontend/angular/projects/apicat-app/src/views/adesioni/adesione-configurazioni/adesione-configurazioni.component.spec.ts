@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { of, throwError, Subscription } from 'rxjs';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Tools } from '@linkit/components';
-import { AdesioneConfigurazioniComponent, TipoClientEnum, SelectedClientEnum, StatoConfigurazioneEnum, TipoCertificatoEnum } from './adesione-configurazioni.component';
+import { AdesioneConfigurazioniComponent, TipoClientEnum, SelectedClientEnum, StatoConfigurazioneEnum } from './adesione-configurazioni.component';
 
 describe('AdesioneConfigurazioniComponent', () => {
   let component: AdesioneConfigurazioniComponent;
@@ -26,6 +26,7 @@ describe('AdesioneConfigurazioniComponent', () => {
     download: vi.fn().mockReturnValue(of({ body: new Blob() })),
   } as any;
   const mockAuthService = {
+    isSolaLettura: vi.fn().mockReturnValue(false),
     isTransitionAllowedForProfiles: vi.fn().mockReturnValue(true),
     getRequiredProfiles: vi.fn().mockImplementation((e: any) => [...new Set((e?.client_richiesti || []).map((c: any) => c?.profilo).filter(Boolean))]),
     isAnonymous: vi.fn().mockReturnValue(false),
@@ -1362,7 +1363,6 @@ describe('AdesioneConfigurazioniComponent', () => {
   it('should set erogaz data and init form on _onEditAdesioneErogaz', () => {
     component._grant = { collaudo: 'lettura', ruoli: [] } as any;
     const erogaz = { id_erogazione: 'e-1', nome: 'Api1', versione: '1', url: 'http://api', indirizzi_ip: null };
-    const showSpy = vi.fn();
     component._modalEditRef = { hide: vi.fn() } as any;
     mockModalService.show.mockReturnValue({ hide: vi.fn() });
     component.editErogazioni = {} as any;
@@ -1399,8 +1399,6 @@ describe('AdesioneConfigurazioniComponent', () => {
   // ─── _onSaveModalClient ───
 
   describe('_onSaveModalClient', () => {
-    let formControls: any;
-
     beforeEach(() => {
       vi.useFakeTimers();
       component.adesione = {

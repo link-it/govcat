@@ -26,6 +26,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.govway.catalogo.core.orm.entity.OrigineOperazione;
+import org.govway.catalogo.servlets.model.OrigineOperazioneEnum;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
 import org.govway.catalogo.servlets.model.ItemStoricoStato;
 import org.govway.catalogo.servlets.model.ItemUtente;
@@ -45,8 +47,23 @@ import org.springframework.stereotype.Component;
 @Component
 public class StoricoStatiAssembler {
 
-	/** Cambio di stato registrato, indipendente dall'entita` (servizio o adesione). */
-	public record CambioStato(Date data, UtenteEntity utente, String stato) {}
+	/**
+	 * Cambio di stato registrato, indipendente dall'entita` (servizio o adesione).
+	 *
+	 * @param origine chi ha eseguito il cambio di stato; nullo equivale a un utente (righe precedenti
+	 *                alla 2.5.2, servizi, creazione)
+	 */
+	public record CambioStato(Date data, UtenteEntity utente, String stato, OrigineOperazione origine) {
+
+		public CambioStato(Date data, UtenteEntity utente, String stato) {
+			this(data, utente, stato, null);
+		}
+	}
+
+	/** Origine esposta di un cambio di stato: il batch o, in tutti gli altri casi, un utente (Issue 411). */
+	public static OrigineOperazioneEnum toOrigine(OrigineOperazione origine) {
+		return OrigineOperazione.BATCH.equals(origine) ? OrigineOperazioneEnum.BATCH : OrigineOperazioneEnum.UTENTE;
+	}
 
 	@Autowired
 	private UtenteItemAssembler itemUtenteAssembler;
@@ -91,6 +108,7 @@ public class StoricoStatiAssembler {
 		item.setData(cambio.data().toInstant().atOffset(ZoneOffset.UTC));
 		item.setStato(cambio.stato());
 		item.setStatoPrecedente(statoPrecedente);
+		item.setOrigine(toOrigine(cambio.origine()));
 		if(cambio.utente() != null) {
 			item.setUtente(utenti.computeIfAbsent(cambio.utente().getId(), id -> this.itemUtenteAssembler.toModel(cambio.utente())));
 		}

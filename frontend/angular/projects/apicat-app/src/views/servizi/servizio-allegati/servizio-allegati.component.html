@@ -57,6 +57,9 @@
     </div>
   </div>
 </div>
+@if (_tipoAllegato === 'generico') {
+  <p class="form-text text-muted mb-2"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'APP.LABEL_HELP.SERVICE.allegati_descrittori' | translate }}</p>
+}
 @if (_hasFilter) {
   <section class="search-bar container-fluid px-0">
     <div class="row align-items-center">

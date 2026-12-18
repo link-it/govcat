@@ -33,7 +33,7 @@
       </div>
     </div>
     <div class="nav-controls align-self-center d-flex">
-      @if (!_spin) {
+      @if (!_spin && !_solaLettura) {
         <div class="gl-w-full btn-group- position-relative">
           <button type="button" class="btn btn-confirm btn-md gl-button btn-icon" (click)="_onNew()">
             <span class="material-icons-outlined">add</span> <span class="ms-2">{{ 'APP.BUTTON.AddTaxonomy' | translate }}</span>

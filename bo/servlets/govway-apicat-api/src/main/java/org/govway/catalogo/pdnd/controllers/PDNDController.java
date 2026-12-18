@@ -54,6 +54,7 @@ import org.govway.catalogo.servlets.pdnd.model.Organization;
 import org.govway.catalogo.servlets.pdnd.model.Problem;
 import org.govway.catalogo.servlets.pdnd.model.ProblemError;
 import org.govway.catalogo.servlets.pdnd.model.Purpose;
+import org.govway.catalogo.servlets.pdnd.model.PurposeRejection;
 import org.govway.catalogo.servlets.pdnd.model.Purposes;
 import org.govway.catalogo.servlets.pdnd.model.Subscribers;
 import org.govway.catalogo.servlets.pdnd.server.api.CatalogApi;
@@ -146,9 +147,15 @@ public class PDNDController implements CatalogApi, ConfigurazioneApi, org.govway
 			return this.getClientProduzione().getStatus();
 	}
 
+	/**
+	 * Operazione di scrittura verso la PDND: consentita ai soli utenti con ruolo PDND
+	 * amministratore.
+	 */
 	@Override
 	public ResponseEntity<Attribute> createCertifiedAttribute(AmbienteEnum ambiente,
 			AttributeSeed attributeSeed) {
+		this.coreAuthorization.requireRuoloPdndAdmin();
+
 		if (ambiente.getValue().equals(collaudo))
 
 			return this.getClientCollaudo().createCertifiedAttribute(attributeSeed);
@@ -224,6 +231,19 @@ public class PDNDController implements CatalogApi, ConfigurazioneApi, org.govway
 		this.coreAuthorization.requireRuoloPdndAdmin();
 
 		return this.getClient(ambiente).approvePurpose(purposeId);
+	}
+
+	/**
+	 * Operazione di scrittura verso la PDND: supportata unicamente dall'API PDND v3 e
+	 * consentita ai soli utenti con ruolo PDND amministratore.
+	 */
+	@Override
+	public ResponseEntity<Purpose> rejectPurpose(AmbienteEnum ambiente, UUID purposeId,
+			PurposeRejection purposeRejection) {
+		checkVersionePdnd("rejectPurpose");
+		this.coreAuthorization.requireRuoloPdndAdmin();
+
+		return this.getClient(ambiente).rejectPurpose(purposeId, purposeRejection);
 	}
 
 	/**
@@ -434,9 +454,15 @@ public class PDNDController implements CatalogApi, ConfigurazioneApi, org.govway
 			return this.getClientProduzione().getPurpose(purposeId);
 	}
 
+	/**
+	 * Operazione di scrittura verso la PDND: consentita ai soli utenti con ruolo PDND
+	 * amministratore.
+	 */
 	@Override
 	public ResponseEntity<Void> revokeTenantAttribute(AmbienteEnum ambiente, String origin, String externalId,
 			String code) {
+		this.coreAuthorization.requireRuoloPdndAdmin();
+
 		if (ambiente.getValue().equals(collaudo))
 
 			return this.getClientCollaudo().revokeTenantAttribute(origin, externalId, code);
@@ -445,8 +471,14 @@ public class PDNDController implements CatalogApi, ConfigurazioneApi, org.govway
 
 	}
 
+	/**
+	 * Operazione di scrittura verso la PDND: consentita ai soli utenti con ruolo PDND
+	 * amministratore.
+	 */
 	@Override
 	public ResponseEntity<Void> upsertTenant(AmbienteEnum ambiente, String origin, String externalId, String code) {
+		this.coreAuthorization.requireRuoloPdndAdmin();
+
 		if (ambiente.getValue().equals(collaudo))
 
 			return this.getClientCollaudo().upsertTenant(origin, externalId, code);

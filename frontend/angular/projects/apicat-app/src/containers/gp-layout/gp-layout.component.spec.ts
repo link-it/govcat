@@ -130,10 +130,13 @@ describe('GpLayoutComponent', () => {
       // `getCurrentOrganization()` per decidere se forzare il
       // selettore. Mock semplice: nessuna org corrente.
       getCurrentOrganization: vi.fn().mockReturnValue(null),
+      current$: of(null),
       initFromUser: vi.fn(),
       clear: vi.fn()
     };
     mockAuthenticationService = {
+      canVedereMieiDomini: vi.fn().mockReturnValue(false),
+      setRuoliReferente: vi.fn(),
       getCurrentSession: vi.fn().mockReturnValue(null),
       setCurrentSession: vi.fn(),
       reloadSession: vi.fn().mockReturnValue({ settings: { version: '1.0' }, utente: { username: 'admin' } }),
@@ -161,7 +164,8 @@ describe('GpLayoutComponent', () => {
       getNotificationsCount: vi.fn().mockReturnValue(of({ count: 0 }))
     };
     mockDashboardService = {
-      getDashboardCount: vi.fn().mockReturnValue(of(0))
+      getDashboardCount: vi.fn().mockReturnValue(of(0)),
+      getRuoliProfilo: vi.fn().mockReturnValue(of({ ruoli_referente: [] }))
     };
     mockSidebarNavHelper = {
       itemType: vi.fn(),
@@ -246,6 +250,28 @@ describe('GpLayoutComponent', () => {
   it('should set navItems from config or defaults', () => {
     expect(component.navItems).toBeDefined();
     expect(component.navItems.length).toBeGreaterThan(0);
+  });
+
+  it('should offer "I miei domini" in the user menu only to the domain referent', () => {
+    expect(component._menuActions.find((a: any) => a.action === 'miei_domini')).toBeUndefined();
+    mockAuthenticationService.canVedereMieiDomini.mockReturnValue(true);
+    component.initMenuActions();
+    expect(component._menuActions.find((a: any) => a.action === 'miei_domini')).toBeDefined();
+    component._onMenuHeaderAction({ menu: { action: 'miei_domini' } });
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/miei-domini']);
+    mockAuthenticationService.canVedereMieiDomini.mockReturnValue(false);
+  });
+
+  it('should keep the referent roles of the profile and rebuild the user menu', () => {
+    mockDashboardService.getRuoliProfilo.mockReturnValue(of({ ruoli_referente: ['referente_dominio'] }));
+    component._isAnonymous = false;
+    const spy = vi.spyOn(component, 'initMenuActions');
+    (component as any)._loadRuoliReferente();
+    expect(mockAuthenticationService.setRuoliReferente).toHaveBeenCalledWith(['referente_dominio']);
+    expect(spy).toHaveBeenCalled();
+    component._isAnonymous = true;
+    (component as any)._loadRuoliReferente();
+    expect(mockAuthenticationService.setRuoliReferente).toHaveBeenLastCalledWith([]);
   });
 
   it('should add logout action when autologin is false', () => {

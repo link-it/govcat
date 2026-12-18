@@ -20,6 +20,7 @@
 package org.govway.catalogo.core.business.utils;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,6 +40,11 @@ public class ConfigurazioneEService {
 	private List<UrlInvocazioneConfigurata> urlInvocazioneProduzione = new ArrayList<>();
 	/** Etichetta della URL di invocazione predefinita, se configurata. */
 	private String etichettaUrlInvocazioneDefault;
+	/**
+	 * Voci dei domini di ciascun profilo, con la URL di invocazione predefinita per dominio. Contiene
+	 * tutti i profili, anche quelli senza voci, nell'ordine della configurazione.
+	 */
+	private Map<String, List<UrlInvocazioneProfiloDominio>> urlInvocazioneProfili = new LinkedHashMap<>();
 	
 	public String getDefaultUrlPrefixCollaudo() {
 		return defaultUrlPrefixCollaudo;
@@ -91,6 +97,12 @@ public class ConfigurazioneEService {
 	}
 	public void setEtichettaUrlInvocazioneDefault(String etichettaUrlInvocazioneDefault) {
 		this.etichettaUrlInvocazioneDefault = etichettaUrlInvocazioneDefault;
+	}
+	public Map<String, List<UrlInvocazioneProfiloDominio>> getUrlInvocazioneProfili() {
+		return urlInvocazioneProfili;
+	}
+	public void setUrlInvocazioneProfili(Map<String, List<UrlInvocazioneProfiloDominio>> urlInvocazioneProfili) {
+		this.urlInvocazioneProfili = urlInvocazioneProfili != null ? urlInvocazioneProfili : new LinkedHashMap<>();
 	}
 	public Set<String> getStatiSchedaAdesione() {
 		return statiSchedaAdesione;

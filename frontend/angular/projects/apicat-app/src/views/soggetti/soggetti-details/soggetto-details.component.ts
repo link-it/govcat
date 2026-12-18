@@ -37,6 +37,8 @@ import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap,
 import { CommonModule } from '@angular/common';
 import { HasPermissionDirective } from '@app/directives/has-permission/has-permission.directive';
 import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.directive';
+import { registroRisorsaVisibile } from '@app/views/registro-operazioni/registro-operazioni';
+import { NavigaDirective } from '@app/directives/naviga/naviga.directive';
 
 @Component({
   selector: 'app-soggetto-details',
@@ -44,6 +46,7 @@ import { TrimOnBlurDirective } from '@app/directives/trim-on-blur/trim-on-blur.d
   styleUrls: ['soggetto-details.component.scss'],
   standalone: true,
   imports: [
+    NavigaDirective,
     CommonModule,
     ...COMPONENTS_IMPORTS,
     RouterModule,
@@ -77,6 +80,10 @@ export class SoggettoDetailsComponent implements OnInit, OnChanges, AfterContent
   _isEdit = false;
   _closeEdit = true;
   _isNew = false;
+  /** Link al registro delle operazioni dell'oggetto. */
+  _registroVisibile = false;
+  /** Voce "Elimina" del menu Altre azioni. */
+  _eliminaVisibile = false;
   _formGroup: UntypedFormGroup = new UntypedFormGroup({});
   _soggetto: Soggetto = new Soggetto({});
   _soggettoCreate: SoggettoCreate = new SoggettoCreate({});
@@ -145,6 +152,8 @@ export class SoggettoDetailsComponent implements OnInit, OnChanges, AfterContent
   }
 
   ngOnInit() {
+    this._registroVisibile = registroRisorsaVisibile(this.authenticationService, 'soggetto');
+    this._eliminaVisibile = this.authenticationService.hasPermission('soggetti', 'edit') && this.authenticationService.hasPermission('soggetti', 'delete');
     this._trueFalse = ['true', 'false'];
 
     this.route.params.subscribe(params => {

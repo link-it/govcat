@@ -163,4 +163,35 @@ describe('ServizioCreateWizardComponent - configurazione caricata dopo il costru
     expect(component._formGroup.get('referente')?.value).toBeNull();
     expect(component._formGroup.get('referente')?.valid).toBe(true);
   });
+
+  describe('etichetta della visibilita ereditata', () => {
+    const _crea = () => {
+      const component = build();
+      (component as any).translate = { instant: (k: string, p?: any) => p ? `${k}(${p.visibilita})` : k };
+      return component;
+    };
+
+    it('should show the visibility of the selected domain', () => {
+      const component = _crea();
+      component._hasMultiDominio = true;
+      component.selectedDominio = { visibilita: 'riservato' };
+      expect(component._etichettaVisibilita(null)).toBe('APP.VISIBILITY.StessaDelDominio(riservato)');
+      expect(component._etichettaVisibilita('pubblico')).toBe('pubblico');
+    });
+
+    it('should use the default domain when the domain is not chosen in the form', () => {
+      const component = _crea();
+      component._hasMultiDominio = false;
+      component.selectedDominio = null;
+      (component as any)._dominioDefault = { visibilita: 'pubblico' };
+      expect(component._etichettaVisibilita(null)).toBe('APP.VISIBILITY.StessaDelDominio(pubblico)');
+    });
+
+    it('should omit the domain visibility until a domain is selected', () => {
+      const component = _crea();
+      component._hasMultiDominio = true;
+      component.selectedDominio = null;
+      expect(component._etichettaVisibilita(null)).toBe('APP.VISIBILITY.StessaDelDominioNonScelto');
+    });
+  });
 });

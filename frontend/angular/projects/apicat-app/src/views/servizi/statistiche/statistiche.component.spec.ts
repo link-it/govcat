@@ -1,13 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { of, Subject, throwError } from 'rxjs';
-import { HttpHeaders, HttpResponse } from '@angular/common/http';
+import { HttpResponse } from '@angular/common/http';
 import { StatisticheComponent } from './statistiche.component';
 import { Tools } from '@linkit/components';
 
 describe('StatisticheComponent', () => {
   let component: StatisticheComponent;
 
-  let paramsSubject: Subject<any>;
   let queryParamsSubject: Subject<any>;
 
   const mockRoute = {
@@ -88,7 +87,6 @@ describe('StatisticheComponent', () => {
     vi.spyOn(Tools, 'OnError').mockImplementation(() => {});
     vi.spyOn(Tools, 'ScrollElement').mockImplementation(() => {});
 
-    paramsSubject = new Subject<any>();
     queryParamsSubject = new Subject<any>();
     mockRoute.params = queryParamsSubject; // reset to default
     mockRoute.queryParams = of({});
@@ -1689,6 +1687,12 @@ describe('StatisticheComponent', () => {
     it('should return an empty name when the referent is missing', () => {
       component.service = { soggetto_erogatore: null, dominio: { soggetto_referente: null } };
       expect((component as any)._getSoggettoNome()).toBe('');
+    });
+
+    it('should return the subject of the selected API', () => {
+      component.service = { dominio: { soggetto_referente: { nome: 'RefSubject' } } };
+      component._formGroup.get('api')?.setValue({ id_api: 'a1', soggetto: { nome: 'SubjectB' } });
+      expect((component as any)._getSoggettoNome()).toBe('SubjectB');
     });
   });
 

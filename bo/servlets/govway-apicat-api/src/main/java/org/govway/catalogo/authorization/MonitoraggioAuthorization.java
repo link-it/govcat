@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import org.govway.catalogo.audit.AuditContesto;
 import org.govway.catalogo.core.dao.specifications.ApiSpecification;
 import org.govway.catalogo.core.orm.entity.ApiEntity;
 import org.govway.catalogo.core.orm.entity.PackageServizioEntity;
@@ -70,10 +71,13 @@ public class MonitoraggioAuthorization {
 	@Autowired
 	private FiltriUtils filtriUtils;
 
+	@Autowired
+	private AuditContesto auditContesto;
+
 	/**
 	 * Monitoraggio del servizio consentito all'utente in sessione. Il soggetto, se indicato, e' quello del path
-	 * con cui si interroga GovWay e deve essere il soggetto referente del dominio del servizio: altrimenti si
-	 * leggerebbe il traffico di API omonime di altri soggetti.
+	 * con cui si interroga GovWay e deve essere il soggetto di una delle API del servizio (Issue 479) o il soggetto
+	 * di default del dominio: altrimenti si leggerebbe il traffico di API omonime di altri soggetti.
 	 *
 	 * @param idServizio servizio monitorato
 	 * @param soggetto nome del soggetto del path, nullo se la richiesta non lo prevede
@@ -87,10 +91,25 @@ public class MonitoraggioAuthorization {
 				throw new NotAuthorizedException(ErrorCode.MON_403);
 			}
 
-			if(soggetto != null && !soggetto.equals(servizio.getDominio().getSoggettoReferente().getNome())) {
+			if(soggetto != null && !getSoggettiMonitoraggio(servizio).contains(soggetto)) {
 				throw new BadRequestException(ErrorCode.MON_400_SOGGETTO, Map.of("soggetto", soggetto));
 			}
+
+			this.auditContesto.registraServizio(servizio, () -> this.servizioAuthorization.getRuoliUtenteSessione(servizio));
 		});
+	}
+
+	/**
+	 * Nomi dei soggetti con cui si puo` interrogare GovWay per il servizio: quelli delle sue API (per i package quelle
+	 * dei componenti) e il soggetto di default del dominio.
+	 */
+	private static Set<String> getSoggettiMonitoraggio(ServizioEntity servizio) {
+		Set<String> soggetti = new HashSet<>();
+		soggetti.add(servizio.getDominio().getSoggettoReferente().getNome());
+		FiltriUtils.getApiServizio(servizio).stream()
+			.filter(a -> a.getSoggetto() != null)
+			.forEach(a -> soggetti.add(a.getSoggetto().getNome()));
+		return soggetti;
 	}
 
 	/**

@@ -18,8 +18,7 @@
  */
 import { AfterContentChecked, AfterViewInit, Component, HostListener, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
-import { AbstractControl, FormControl, FormGroup, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
-import { HttpParams } from '@angular/common/http';
+import { AbstractControl, FormControl, FormGroup, UntypedFormGroup, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -36,6 +35,7 @@ import { CardType } from '@app/lib/ui/card/card.component';
 
 import { CommonModule } from '@angular/common';
 import { TreeViewCategoryComponent } from '@app/components/tree-view-category/tree-view-category.component';
+import { AuthenticationService } from '@app/services/authentication.service';
 
 @Component({
   selector: 'app-taxonomy-categories',
@@ -130,7 +130,8 @@ export class TaxonomyCategoriesComponent implements OnInit, AfterViewInit, After
     public tools: Tools,
     private eventsManagerService: EventsManagerService,
     public apiService: OpenAPIService,
-    public utils: UtilService
+    public utils: UtilService,
+    private readonly authenticationService: AuthenticationService
   ) {
     this.config = this.configService.getConfiguration();
     this.apiUrl = this.config.AppConfig.GOVAPI.HOST;
@@ -138,6 +139,11 @@ export class TaxonomyCategoriesComponent implements OnInit, AfterViewInit, After
     this.taxonomy = _state?.taxonomy || null;
 
     this._initSearchForm();
+  }
+
+  /** Catalogo in sola lettura per l'utente corrente. */
+  get _solaLettura(): boolean {
+    return this.authenticationService.isSolaLettura();
   }
 
   @HostListener('window:resize') _onResize() {
@@ -349,7 +355,6 @@ export class TaxonomyCategoriesComponent implements OnInit, AfterViewInit, After
   }
 
   _editCategoria(data: any = null) {
-    let _open: boolean = true;
     const _data: any = data || null;
     this._editCurrent = _data;
     this._isNew = (this._editCurrent === null);
@@ -366,7 +371,6 @@ export class TaxonomyCategoriesComponent implements OnInit, AfterViewInit, After
         (error: any) => {
           this._error = true;
           this._errorMsg = this.utils.GetErrorMsg(error);
-          _open = false;
           Tools.showMessage(this._errorMsg, 'danger', true);
         }
       );
@@ -407,8 +411,6 @@ export class TaxonomyCategoriesComponent implements OnInit, AfterViewInit, After
   }
 
   _prepareBodyCategoria(body: any) {
-    let _immagine: any = {};
-
     // if (body.immagine && body.immagine.uuid) {
     //   _immagine.tipo_documento = 'uuid';
     //   _immagine.uuid = body.immagine.uuid;

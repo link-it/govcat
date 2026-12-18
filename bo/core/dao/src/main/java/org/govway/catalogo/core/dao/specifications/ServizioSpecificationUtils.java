@@ -34,6 +34,7 @@ import jakarta.persistence.criteria.Subquery;
 import org.govway.catalogo.core.orm.entity.AdesioneEntity;
 import org.govway.catalogo.core.orm.entity.AdesioneEntity_;
 import org.govway.catalogo.core.orm.entity.CategoriaEntity;
+import org.govway.catalogo.core.orm.entity.ClasseUtenteEntity_;
 import org.govway.catalogo.core.orm.entity.DominioEntity;
 import org.govway.catalogo.core.orm.entity.DominioEntity.VISIBILITA;
 import org.govway.catalogo.core.orm.entity.DominioEntity_;
@@ -46,6 +47,7 @@ import org.govway.catalogo.core.orm.entity.ServizioEntity_;
 import org.govway.catalogo.core.orm.entity.SoggettoEntity_;
 import org.govway.catalogo.core.orm.entity.TIPO_REFERENTE;
 import org.govway.catalogo.core.orm.entity.UtenteEntity;
+import org.govway.catalogo.core.orm.entity.UtenteEntity_;
 import org.springframework.data.jpa.domain.Specification;
 
 public class ServizioSpecificationUtils {
@@ -187,6 +189,35 @@ public class ServizioSpecificationUtils {
 		return cb.or(
 				organizzazioneTitolare(servizio, cb, idOrganizzazione),
 				organizzazioneAderente(servizio, query, cb, idOrganizzazione));
+	}
+
+	/**
+	 * Visibilita` concessa dalle classi utente, valida solo quando la visibilita` effettiva del
+	 * servizio e` RISERVATO: impostata sul servizio, oppure ereditata (visibilita` null) da un
+	 * dominio riservato. Le classi del servizio valgono in entrambi i casi; quelle del dominio
+	 * solo quando il servizio eredita. La visibilita` impostata sul servizio prevale quindi sul
+	 * dominio: un servizio privato o pubblico non e` reso visibile dalle classi del dominio, e un
+	 * servizio riservato lo e` solo alle proprie classi.
+	 */
+	public static Predicate visibilitaClassiUtente(From<?, ServizioEntity> servizio, CriteriaBuilder cb, Long idUtente) {
+		var dominio = servizio.join(ServizioEntity_.dominio, JoinType.LEFT);
+		Predicate ereditaRiservato = cb.and(
+				cb.isNull(servizio.get(ServizioEntity_.visibilita)),
+				cb.equal(dominio.get(DominioEntity_.visibilita), VISIBILITA.RISERVATO));
+
+		Predicate classiServizio = cb.and(
+				cb.or(cb.equal(servizio.get(ServizioEntity_.visibilita), VISIBILITA.RISERVATO), ereditaRiservato),
+				cb.equal(servizio.join(ServizioEntity_.classi, JoinType.LEFT)
+						.join(ClasseUtenteEntity_.utentiAssociati, JoinType.LEFT)
+						.get(UtenteEntity_.id), idUtente));
+
+		Predicate classiDominio = cb.and(
+				ereditaRiservato,
+				cb.equal(dominio.join(DominioEntity_.classi, JoinType.LEFT)
+						.join(ClasseUtenteEntity_.utentiAssociati, JoinType.LEFT)
+						.get(UtenteEntity_.id), idUtente));
+
+		return cb.or(classiServizio, classiDominio);
 	}
 
 }

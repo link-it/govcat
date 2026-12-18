@@ -22,6 +22,8 @@ tags:
 - name: "Classi Utente"
 - name: "Client"
 - name: "Notifiche"
+- name: "Audit"
+  description: "Registro di audit delle operazioni (Issue 411)"
 paths:
   /status:
     get:
@@ -597,6 +599,97 @@ paths:
           $ref: "#/components/responses/401Unauthorized"
         "403":
           $ref: "#/components/responses/403Forbidden"
+        "429":
+          $ref: "#/components/responses/429TooManyRequests"
+        "503":
+          $ref: "#/components/responses/503ServiceUnavailable"
+        "default":
+          $ref: "#/components/responses/default"
+  /audit:
+    get:
+      tags:
+      - "Audit"
+      description: |
+        Ricerca nel registro di audit delle operazioni, dalla piu` recente.
+        Sono registrate le scritture sulle API del catalogo, tutte le richieste verso la PDND e il monitoraggio
+        GovWay, le letture del catalogo che interrogano la PDND, le letture di dati riservati e le configurazioni
+        eseguite dal batch.
+        La visibilita` dipende dall'utente in sessione: gestore e coordinatore vedono tutto il registro,
+        l'amministratore di organizzazione (header X-Organization-Context) le operazioni proprie e quelle
+        eseguite nel contesto della sua organizzazione o sui suoi servizi e adesioni, gli altri utenti solo
+        le proprie.
+        Filtrando per un servizio (id_servizio) o un'adesione (id_adesione) chi vi ha un ruolo vede anche le
+        operazioni degli altri utenti: sul servizio (non package) le operazioni sul servizio e sulle sue API
+        e, per referenti e referenti tecnici del servizio o del dominio, anche quelle sulle sue adesioni;
+        sull'adesione tutte le sue operazioni, in ogni stato.
+      operationId: "listAudit"
+      parameters:
+      - $ref: "#/components/parameters/data_da_query_optional"
+      - $ref: "#/components/parameters/data_a_query_optional"
+      - $ref: "#/components/parameters/id_utente_query_optional"
+      - $ref: "#/components/parameters/principal_query_optional"
+      - $ref: "#/components/parameters/origine_operazione_query_optional"
+      - $ref: "#/components/parameters/ambito_audit_query_optional"
+      - $ref: "#/components/parameters/tipo_operazione_audit_query_optional"
+      - $ref: "#/components/parameters/operazione_audit_query_optional"
+      - $ref: "#/components/parameters/tipo_risorsa_audit_query_optional"
+      - $ref: "#/components/parameters/id_risorsa_audit_query_optional"
+      - $ref: "#/components/parameters/id_servizio_query_optional"
+      - $ref: "#/components/parameters/id_adesione_query_optional"
+      - $ref: "#/components/parameters/id_api_query_optional"
+      - $ref: "#/components/parameters/id_organizzazione_query_optional"
+      - $ref: "#/components/parameters/esito_audit_query_optional"
+      - $ref: "#/components/parameters/ambiente_audit_query_optional"
+      - $ref: "#/components/parameters/page_query_optional"
+      - $ref: "#/components/parameters/size_query_optional"
+      - $ref: "#/components/parameters/sort_query_optional"
+      responses:
+        "200":
+          description: "Operazione completata con successo"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagedModelItemAudit"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "429":
+          $ref: "#/components/responses/429TooManyRequests"
+        "503":
+          $ref: "#/components/responses/503ServiceUnavailable"
+        "default":
+          $ref: "#/components/responses/default"
+  /audit/{id_operazione}:
+    parameters:
+    - $ref: "#/components/parameters/id_operazione_audit"
+    get:
+      tags:
+      - "Audit"
+      description: |
+        Dettaglio di un'operazione del registro di audit: i dati della lista e i contenuti dell'operazione
+        (contenuti), salvati secondo la modalita` di analisi configurata (audit.analisi_contenuti) al
+        momento dell'operazione.
+        La visibilita` e` quella della lista filtrata per il servizio e l'adesione dell'operazione:
+        un'operazione che l'utente in sessione non vede risponde 404.
+      operationId: "getAudit"
+      responses:
+        "200":
+          description: "Operazione completata con successo"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Audit"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
         "429":
           $ref: "#/components/responses/429TooManyRequests"
         "503":
@@ -2140,6 +2233,7 @@ paths:
       - $ref: "#/components/parameters/id_soggetto_query_optional"
       - $ref: "#/components/parameters/visibilita_dominio_query_optional"
       - $ref: "#/components/parameters/deprecato_query_optional"
+      - $ref: "#/components/parameters/miei_domini_query_optional"
       - $ref: "#/components/parameters/q_query_optional"
       - $ref: "#/components/parameters/page_query_optional"
       - $ref: "#/components/parameters/size_query_optional"
@@ -2715,6 +2809,37 @@ paths:
           $ref: "#/components/responses/401Unauthorized"
         "403":
           $ref: "#/components/responses/403Forbidden"
+        "429":
+          $ref: "#/components/responses/429TooManyRequests"
+        "503":
+          $ref: "#/components/responses/503ServiceUnavailable"
+        "default":
+          $ref: "#/components/responses/default"
+  /servizi/{id_servizio}/soggetti-api:
+    parameters:
+      - $ref: "#/components/parameters/id_servizio"
+    get:
+      tags:
+      - "Servizi"
+      description: "Soggetti che si possono associare alle API del servizio con i profili di autenticazione indicati (Issue 479): soggetti del dominio del servizio ammessi da tutti i profili che ne limitano i soggetti. Il primo e` quello associato automaticamente (primo nell'ordine del primo profilo che indica soggetti, altrimenti il soggetto di default del dominio). Lista vuota se nessun soggetto del dominio e` ammesso dai profili."
+      operationId: "listSoggettiApiServizio"
+      parameters:
+        - $ref: "#/components/parameters/profilo_query_optional"
+      responses:
+        "200":
+          description: "Operazione completata con successo"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListItemSoggetto"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
         "429":
           $ref: "#/components/responses/429TooManyRequests"
         "503":
@@ -6306,6 +6431,265 @@ paths:
           $ref: "#/components/responses/default"
 components:
   schemas:
+    OrigineOperazioneEnum:
+      description: "Chi ha eseguito l'operazione: un utente oppure il batch di configurazione automatica, per conto dell'utente indicato"
+      type: "string"
+      enum:
+        - "utente"
+        - "batch"
+    AmbitoAuditEnum:
+      description: "catalogo: API del catalogo; pdnd: operazioni verso la PDND; monitoraggio: transazioni, statistiche e verifiche lette da GovWay; configurazione_govway: configurazione di GovWay eseguita dal batch"
+      type: "string"
+      enum:
+        - "catalogo"
+        - "pdnd"
+        - "monitoraggio"
+        - "configurazione_govway"
+    TipoOperazioneAuditEnum:
+      type: "string"
+      enum:
+        - "lettura"
+        - "scrittura"
+    EsitoAuditEnum:
+      type: "string"
+      enum:
+        - "ok"
+        - "ko"
+    ItemAudit:
+      type: object
+      required:
+        - id_operazione
+        - data
+        - origine
+        - ambito
+        - tipo_operazione
+        - operazione
+        - esito
+      properties:
+        id_operazione:
+          type: "string"
+          format: "uuid"
+        data:
+          type: "string"
+          format: "date-time"
+          example: "2026-12-01T17:32:28Z"
+        durata:
+          description: "Durata dell'operazione in millisecondi"
+          type: integer
+          format: int64
+        origine:
+          $ref: "#/components/schemas/OrigineOperazioneEnum"
+        ambito:
+          $ref: "#/components/schemas/AmbitoAuditEnum"
+        tipo_operazione:
+          $ref: "#/components/schemas/TipoOperazioneAuditEnum"
+        operazione:
+          description: "Operazione eseguita: operationId dell'API invocata o operazione del batch (configurazioneAutomaticaAdesione)"
+          type: "string"
+        metodo_http:
+          type: "string"
+        path:
+          type: "string"
+        query:
+          description: "Query string della richiesta cosi` come ricevuta (codificata, senza il ?), con i valori dei parametri riservati (password, secret, ...) mascherati; troncata oltre 4000 caratteri. Assente se la richiesta non aveva parametri e nelle operazioni del batch"
+          type: "string"
+          example: "data_da=2026-12-01T00%3A00%3A00Z&esito=ko&page=0"
+        ambiente:
+          type: "string"
+        tipo_risorsa:
+          description: "Tipo della risorsa indicata dalla richiesta: primo segmento del path dopo il prefisso dell'API e l'eventuale ambiente (es. servizi, adesioni, api, client, domini, soggetti, utenti, organizzazioni, gruppi, classi-utente, tassonomie, profilo; per la PDND agreements, purposes, eservices; per il monitoraggio applicativi, servizi, erogazioni, fruizioni, diagnostica)"
+          type: "string"
+        id_risorsa:
+          description: "Identificativo della risorsa indicata dal path o, nelle creazioni, della risorsa creata"
+          type: "string"
+        descrizione_risorsa:
+          description: "Nome della risorsa al momento dell'operazione: nome e versione del servizio o dell'API, servizio, aderente e identificativo dell'adesione, nome del dominio, del client, del soggetto, del gruppo, della classe utente, dell'organizzazione, nome e cognome dell'utente, tassonomia ed eventuale categoria. Per PDND e monitoraggio e` il nome dell'API coinvolta o, in mancanza, del servizio."
+          type: "string"
+        id_servizio:
+          $ref: "#/components/schemas/IdServizio"
+        id_adesione:
+          $ref: "#/components/schemas/IdAdesione"
+        id_api:
+          $ref: "#/components/schemas/IdApi"
+        id_organizzazione_erogatrice:
+          $ref: "#/components/schemas/IdOrganizzazione"
+        id_organizzazione_aderente:
+          $ref: "#/components/schemas/IdOrganizzazione"
+        id_utente:
+          description: "Utente che ha eseguito l'operazione o, per il batch, per conto del quale e` stata eseguita"
+          type: "string"
+          format: "uuid"
+        principal:
+          type: "string"
+        ruolo:
+          $ref: "#/components/schemas/RuoloUtenteEnum"
+        ruolo_pdnd:
+          $ref: "#/components/schemas/RuoloPdndEnum"
+        id_organizzazione:
+          description: "Organizzazione di sessione"
+          type: "string"
+          format: "uuid"
+        nome_organizzazione:
+          type: "string"
+        ruolo_organizzazione:
+          $ref: "#/components/schemas/RuoloOrganizzazioneEnum"
+        ruoli_risorsa:
+          description: "Ruoli dell'utente sul servizio o sull'adesione coinvolti"
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Ruolo"
+        modalita_autenticazione:
+          type: "string"
+        token_issuer:
+          type: "string"
+        token_subject:
+          type: "string"
+        token_id:
+          description: "Identificativo del token (claim jti): il token non viene registrato"
+          type: "string"
+        token_client:
+          description: "Client a cui e` stato rilasciato il token (claim azp)"
+          type: "string"
+        esito:
+          $ref: "#/components/schemas/EsitoAuditEnum"
+        stato_http:
+          type: integer
+          format: int32
+        codice_errore:
+          type: "string"
+        dettaglio:
+          description: "Dettaglio sintetico: cambi di stato (cambi_stato), quote prima e dopo (rate_limiting, quote_api), operazioni PDND invocate (operazioni_pdnd), esito della configurazione del batch"
+          type: object
+          additionalProperties: true
+    Audit:
+      description: "Operazione del registro di audit con i suoi contenuti"
+      allOf:
+        - $ref: "#/components/schemas/ItemAudit"
+        - type: object
+          properties:
+            contenuti:
+              $ref: "#/components/schemas/ContenutiAudit"
+    ContenutiAudit:
+      description: |
+        Contenuti dell'operazione, assenti se l'analisi era disabilitata al momento dell'operazione, se non
+        c'e` nulla da riportare o se l'analisi e` disabilitata ora (audit.analisi_contenuti = disabled).
+        La modalita` e` quella in vigore al momento dell'operazione:
+        - diff: modifiche effettivamente applicate al database del catalogo dalla richiesta conclusa con
+          successo (modifiche); niente per le operazioni fallite, le letture e quelle che non modificano
+          il catalogo (es. le scritture verso la PDND).
+        - payload: richiesta cosi` come ricevuta: parametri della query (parametri) e body JSON (payload),
+          anche per le operazioni fallite. I file in base64 (content, document, immagine) sono sostituiti
+          da dimensione e digest (ContenutoFileAudit) e i valori riservati (password, secret, ...)
+          mascherati.
+      type: object
+      required:
+        - modalita
+      properties:
+        modalita:
+          $ref: "#/components/schemas/AnalisiContenutiAuditEnum"
+        modifiche:
+          description: "Modalita` diff: entita` create, modificate o eliminate, nell'ordine in cui sono state salvate"
+          type: array
+          items:
+            $ref: "#/components/schemas/ModificaAudit"
+        parametri:
+          description: "Modalita` payload: parametri della query string (valori multipli in un array)"
+          type: object
+          additionalProperties: true
+        payload:
+          description: "Modalita` payload: body JSON della richiesta cosi` come ricevuto (anche i campi non previsti e i null inviati); i file in base64 sono sostituiti da un oggetto ContenutoFileAudit calcolato sui byte decodificati (la stringa [contenuto di N byte omesso] se non sono base64 valido); se il body non e` JSON valido, il testo ricevuto (troncato) o, se binario, un oggetto ContenutoFileAudit"
+        troncato:
+          description: "true se i contenuti superavano la dimensione massima e sono stati ridotti (modifiche oltre la centesima omesse, payload sostituito dalla sola dimensione)"
+          type: boolean
+    ModificaAudit:
+      description: "Entita` del catalogo creata, modificata o eliminata dall'operazione"
+      type: object
+      required:
+        - entita
+        - azione
+      properties:
+        entita:
+          description: "Tipo dell'entita`: nome dell'entita` di persistenza in snake_case (es. servizio, api, adesione, estensione_api, referente_servizio)"
+          type: string
+        id:
+          description: "Identificativo dell'entita` (uuid se ne ha uno, altrimenti l'identificativo interno)"
+          type: string
+        descrizione:
+          description: "Nome dell'entita` al momento della modifica, se ne ha uno"
+          type: string
+        azione:
+          $ref: "#/components/schemas/AzioneModificaAuditEnum"
+        campi:
+          description: "Campi creati (solo dopo), modificati (prima e dopo) o eliminati (solo prima)"
+          type: array
+          items:
+            $ref: "#/components/schemas/CampoModificaAudit"
+    CampoModificaAudit:
+      type: object
+      required:
+        - campo
+      properties:
+        campo:
+          description: "Nome del campo in snake_case"
+          type: string
+        prima:
+          description: "Valore prima dell'operazione: testo, numero, booleano o, per le collezioni, nulla. I riferimenti ad altre entita` sono riportati con il loro nome o identificativo, i testi salvati come byte come testo, i contenuti binari e i file (es. raw_data dei documenti) con un oggetto ContenutoFileAudit (dimensione e digest) al posto del contenuto, i valori riservati mascherati. Il campo compare anche se prima e dopo si leggono uguali quando il valore e` cambiato ma non e` visualizzabile (riservato o troncato)"
+        dopo:
+          description: "Valore dopo l'operazione, con le stesse regole di prima"
+        aggiunti:
+          description: "Collezioni: elementi aggiunti"
+          type: array
+          items:
+            type: string
+        rimossi:
+          description: "Collezioni: elementi rimossi"
+          type: array
+          items:
+            type: string
+    ContenutoFileAudit:
+      description: "Rappresentazione di un contenuto binario o di un file nei contenuti dell'operazione, al posto del contenuto stesso: il digest identifica il file e si verifica con gli strumenti standard (es. sha256sum per SHA-256 sul file scaricato). L'algoritmo e` quello configurato al momento dell'operazione (audit.digest.algoritmo, default SHA-256)"
+      type: object
+      required:
+        - dimensione
+      properties:
+        dimensione:
+          description: "Dimensione del contenuto in byte"
+          type: integer
+          format: int64
+        algoritmo:
+          description: "Algoritmo del digest, con il nome standard: SHA-256, SHA-384, SHA-512, SHA-512/256, SHA3-256, SHA3-384 o SHA3-512. Presente insieme a digest"
+          type: string
+          example: SHA-256
+        digest:
+          description: "Digest dei byte del contenuto calcolato con algoritmo, in esadecimale minuscolo"
+          type: string
+          pattern: "^[0-9a-f]+$"
+    AzioneModificaAuditEnum:
+      type: string
+      enum:
+        - creazione
+        - modifica
+        - eliminazione
+    AnalisiContenutiAuditEnum:
+      description: |
+        Modalita` di analisi dei contenuti delle operazioni del registro di audit:
+        - diff: si salvano le sole modifiche effettivamente applicate al database dall'operazione
+        - payload: si salva la richiesta cosi` come ricevuta (parametri e body)
+        - disabled: non si salva ne' si mostra nulla
+      type: string
+      enum:
+        - diff
+        - payload
+        - disabled
+    PagedModelItemAudit:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemAudit'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
     AmbienteEnum:
       type: "string"
       enum:
@@ -6678,6 +7062,9 @@ components:
           $ref: "#/components/schemas/IdServizio"
         ruolo:
           $ref: "#/components/schemas/RuoloAPIEnum"
+        id_soggetto:
+          description: "Soggetto dell'API (Issue 479), che con nome e versione ne determina l'univocita`: e` uno dei soggetti del dominio del servizio ammessi dai profili di autenticazione. Lo sceglie solo il gestore; se assente si mantiene quello attuale, se ancora ammesso, altrimenti si applica la regola automatica (vedi GET /servizi/{id_servizio}/soggetti-api). Un utente non gestore puo` indicare solo il soggetto che risulterebbe comunque, altrimenti riceve 403."
+          $ref: "#/components/schemas/IdSoggetto"
         gruppi_auth_type:
           $ref: "#/components/schemas/AuthTypeList"
         configurazione_collaudo:
@@ -6747,7 +7134,10 @@ components:
           allOf:
             - $ref: "#/components/schemas/ProtocolloEnum"
         specifica:
-          $ref: "#/components/schemas/DocumentoUpdate"
+          description: "Specifica dell'API nell'ambiente. Assente: resta invariata; null: viene rimossa (non ammesso se la specifica e` obbligatoria in configurazione)."
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/DocumentoUpdate"
         dati_erogazione:
           description: "Dati di erogazione dell'ambiente. Assente: invariati; presente: sostituiscono quelli attuali (i campi non valorizzati vengono svuotati)."
           allOf:
@@ -7005,6 +7395,9 @@ components:
           format: "int32"
         ruolo:
           $ref: "#/components/schemas/RuoloAPIEnum"
+        id_soggetto:
+          description: "Soggetto dell'API (Issue 479), che con nome e versione ne determina l'univocita`: e` uno dei soggetti del dominio del servizio ammessi dai profili di autenticazione. Lo sceglie solo il gestore; se assente si mantiene quello attuale, se ancora ammesso, altrimenti si applica la regola automatica (vedi GET /servizi/{id_servizio}/soggetti-api). Un utente non gestore puo` indicare solo il soggetto che risulterebbe comunque, altrimenti riceve 403."
+          $ref: "#/components/schemas/IdSoggetto"
     DatiGenericiApiUpdate:
       type: "object"
       properties:
@@ -7052,6 +7445,9 @@ components:
           format: "int32"
         servizio:
           $ref: "#/components/schemas/ItemServizio"
+        soggetto:
+          description: "Soggetto dell'API (Issue 479): erogatore su GovWay per le erogazioni, fruitore interno per le fruizioni"
+          $ref: "#/components/schemas/ItemSoggetto"
         descrizione:
           $ref: "#/components/schemas/String255"
         codice_asset:
@@ -7092,6 +7488,9 @@ components:
           format: "int32"
         servizio:
           $ref: "#/components/schemas/ItemServizio"
+        soggetto:
+          description: "Soggetto dell'API (Issue 479): erogatore su GovWay per le erogazioni, fruitore interno per le fruizioni"
+          $ref: "#/components/schemas/ItemSoggetto"
         ruolo:
           $ref: "#/components/schemas/RuoloAPIEnum"
         gruppi_auth_type:
@@ -7210,6 +7609,8 @@ components:
           $ref: '#/components/schemas/ConfigurazioneAdesione'
         monitoraggio:
           $ref: '#/components/schemas/ConfigurazioneMonitoraggio'
+        audit:
+          $ref: '#/components/schemas/ConfigurazioneAudit'
     WorkflowProduzioneSenzaCollaudoEnum:
       type: "string"
       enum:
@@ -7434,10 +7835,12 @@ components:
           description: "Limita il profilo ai servizi di erogazione (interno) o di fruizione (esterno). Se assente il profilo è utilizzabile in entrambi i casi."
           $ref: "#/components/schemas/ConfigurazioneTipoDominioEnum"
         domini:
+          description: "Domini a cui il profilo e` limitato. Se assente o vuota il profilo e` utilizzabile in qualsiasi dominio. Per ciascun dominio si puo` indicare la URL di invocazione predefinita delle API con questo profilo, eventualmente distinta fra servizi intermediati (fruizioni) e non intermediati (erogazioni). Per retrocompatibilita` un elemento puo` essere anche il solo nome del dominio, equivalente a un oggetto con il solo campo dominio."
           type: array
           items:
-            type: "string"
+            $ref: "#/components/schemas/ConfigurazioneProfiloDominio"
         soggetti:
+          description: "Nomi dei soggetti a cui il profilo e` limitato. L'ordine conta (Issue 479): alle API con il profilo si associa automaticamente il primo soggetto della lista che appartiene al dominio del servizio. Se assente o vuota il profilo non vincola il soggetto e si usa il soggetto di default del dominio."
           type: array
           items:
             type: "string"
@@ -7452,6 +7855,27 @@ components:
             $ref: "#/components/schemas/ConfigurazioneCustomProprieta"
         rate_limiting:
           $ref: "#/components/schemas/ConfigurazioneProfiloRateLimiting"
+    ConfigurazioneProfiloDominio:
+      description: "Dominio in cui il profilo e` ammesso e URL di invocazione predefinita delle API del dominio con questo profilo. I campi della URL hanno lo stesso significato degli omonimi del dominio e si inseriscono nella catena di risoluzione della URL predefinita dopo API e servizio e prima di dominio, soggetto e configurazione generale: ogni campo non valorizzato si eredita dai livelli successivi. Per lo stesso dominio si possono indicare una voce generica (senza intermediato) e voci specifiche per i servizi intermediati e non intermediati: la voce specifica prevale. Un'API con piu` profili deve ricevere da tutti la stessa URL."
+      type: "object"
+      required:
+        - dominio
+      properties:
+        dominio:
+          description: "Nome del dominio"
+          $ref: "#/components/schemas/String255"
+        intermediato:
+          description: "Se valorizzato la voce vale solo per i servizi intermediati (true: servizi di fruizione) o non intermediati (false: servizi di erogazione). Se assente vale per entrambi."
+          type: boolean
+        url_invocazione:
+          description: "Template della URL di invocazione, con gli stessi placeholder del template generale"
+          $ref: "#/components/schemas/String255"
+        url_prefix_collaudo:
+          description: "Prefisso della URL di invocazione in collaudo"
+          $ref: "#/components/schemas/String255"
+        url_prefix_produzione:
+          description: "Prefisso della URL di invocazione in produzione"
+          $ref: "#/components/schemas/String255"
     ConfigurazioneProfiloRateLimiting:
       description: "Regola del rate limiting delle API con questo profilo. Se assente nel file di configurazione, all'avvio viene impostato il default: per i profili con pdnd_type quota totale e quota fruitore con il solo periodo giorno, per gli altri la sola quota totale con tutti i periodi. Un'API con piu` profili segue la regola piu` restrittiva: periodi in comune a tutti i profili, quote previste da almeno un profilo, required se lo e` in almeno un profilo, ruoli_abilitati comuni a tutti i profili che li indicano."
       type: "object"
@@ -8309,6 +8733,12 @@ components:
         periodo_2:
           type: "integer"
           format: "int64"
+    ConfigurazioneAudit:
+      description: "Registro di audit delle operazioni. La configurazione restituita dall'API riporta sempre i valori effettivi: se nel file la chiave manca, analisi_contenuti vale disabled."
+      type: object
+      properties:
+        analisi_contenuti:
+          $ref: "#/components/schemas/AnalisiContenutiAuditEnum"
     ConfigurazioneGenerale:
       type: "object"
       required:
@@ -8324,6 +8754,10 @@ components:
           description: "Operazioni consentite quando istanza_vetrina=true nel formato 'METHOD PATH' (es. 'GET /servizi', 'POST /adesioni'). Supporta wildcards nei path: * (singolo segmento), ** (tutti i sotto-path)"
         pdnd_version:
           $ref: "#/components/schemas/PdndVersionEnum"
+        sola_lettura:
+          type: "boolean"
+          default: false
+          description: "Modalità sola lettura del catalogo. Se true servizi, adesioni e le altre entità restano consultabili con le regole di visibilità di sempre, ma ogni operazione di scrittura (creazione, modifica, cancellazione, cambio di stato, comprese le scritture verso la PDND) è rifiutata con 403 AUT.403.SOLA.LETTURA, salvo che per il gestore. Restano disponibili le operazioni di sola consultazione esposte in POST (monitoraggio, analisi delle specifiche, token OIDC) e le operazioni personali: profilo, cambio email, richiesta e annullamento dell'associazione a un'organizzazione, notifiche segnate come lette, registrazione e le proprie impostazioni."
     PdndVersionEnum:
       type: "string"
       description: "Versione delle API PDND utilizzate dall'integrazione. Se non indicata vale v3."
@@ -8971,6 +9405,13 @@ components:
             $ref: '#/components/schemas/Referente'
         page:
           $ref: '#/components/schemas/PageMetadata'
+    ListItemSoggetto:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemSoggetto'
     ListItemGruppo:
       type: object
       properties:
@@ -10773,7 +11214,13 @@ components:
         nome:
           $ref: "#/components/schemas/String255"
         id_soggetto_referente:
+          description: "Soggetto referente del dominio, che e` anche il soggetto di default associato alle API (Issue 479)"
           $ref: "#/components/schemas/IdSoggetto"
+        id_soggetti:
+          description: "Soggetti del dominio (Issue 479), della stessa organizzazione del soggetto referente, che e` il soggetto di default ed e` sempre compreso anche se non indicato. Alle API dei servizi del dominio si associa uno di questi soggetti. In modifica, se assente, i soggetti del dominio restano invariati; non si puo` togliere un soggetto usato da API dei servizi del dominio."
+          type: "array"
+          items:
+            $ref: "#/components/schemas/IdSoggetto"
         visibilita:
           $ref: "#/components/schemas/VisibilitaDominioEnum"
         classi:
@@ -10812,7 +11259,13 @@ components:
         nome:
           $ref: "#/components/schemas/String255"
         id_soggetto_referente:
+          description: "Soggetto referente del dominio, che e` anche il soggetto di default associato alle API (Issue 479)"
           $ref: "#/components/schemas/IdSoggetto"
+        id_soggetti:
+          description: "Soggetti del dominio (Issue 479), della stessa organizzazione del soggetto referente, che e` il soggetto di default ed e` sempre compreso anche se non indicato. Alle API dei servizi del dominio si associa uno di questi soggetti. In modifica, se assente, i soggetti del dominio restano invariati; non si puo` togliere un soggetto usato da API dei servizi del dominio."
+          type: "array"
+          items:
+            $ref: "#/components/schemas/IdSoggetto"
         visibilita:
           $ref: "#/components/schemas/VisibilitaDominioEnum"
         classi:
@@ -10917,6 +11370,11 @@ components:
             \ Considerato solo se la configurazione consente servizi non sottoscrivibili"
         vincola_skip_collaudo:
           type: "boolean"
+        soggetti:
+          description: "Soggetti del dominio (Issue 479): il primo e` il soggetto referente, soggetto di default, seguito dagli altri in ordine di nome"
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ItemSoggetto"
         url_invocazione:
           $ref: "#/components/schemas/String255"
         url_prefix_collaudo:
@@ -11680,6 +12138,10 @@ components:
           $ref: "#/components/schemas/ItemUtente"
         stato:
           $ref: "#/components/schemas/String255"
+        origine:
+          description: "Solo per i cambi di stato: utente o batch di configurazione automatica"
+          allOf:
+            - $ref: "#/components/schemas/OrigineOperazioneEnum"
         oggetto:
           $ref: "#/components/schemas/String255"
         testo:
@@ -11704,6 +12166,8 @@ components:
           $ref: "#/components/schemas/String255"
         stato:
           $ref: "#/components/schemas/String255"
+        origine:
+          $ref: "#/components/schemas/OrigineOperazioneEnum"
     VisibilitaAllegatoEnum:
       type: "string"
       example: "pubblico"
@@ -12195,6 +12659,14 @@ components:
       required: true
       schema:
         $ref: "#/components/schemas/IdSoggetto"
+    id_operazione_audit:
+      name: "id_operazione"
+      in: "path"
+      description: "Identificativo dell'operazione nel registro di audit"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
     id_notifica:
       name: "id_notifica"
       in: "path"
@@ -12477,6 +12949,73 @@ components:
         type: array
         items:
           $ref: "#/components/schemas/IdAdesione"
+    data_da_query_optional:
+      name: "data_da"
+      in: "query"
+      description: "Data di inizio (inclusa)"
+      required: false
+      schema:
+        type: "string"
+        format: "date-time"
+      example: "2026-12-01T00:00:00Z"
+    data_a_query_optional:
+      name: "data_a"
+      in: "query"
+      description: "Data di fine (inclusa)"
+      required: false
+      schema:
+        type: "string"
+        format: "date-time"
+      example: "2026-12-31T23:59:59Z"
+    origine_operazione_query_optional:
+      name: "origine"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/OrigineOperazioneEnum"
+    ambito_audit_query_optional:
+      name: "ambito"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/AmbitoAuditEnum"
+    tipo_operazione_audit_query_optional:
+      name: "tipo_operazione"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/TipoOperazioneAuditEnum"
+    operazione_audit_query_optional:
+      name: "operazione"
+      in: "query"
+      description: "Operazione eseguita (operationId)"
+      required: false
+      schema:
+        $ref: "#/components/schemas/String255"
+    tipo_risorsa_audit_query_optional:
+      name: "tipo_risorsa"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/String255"
+    id_risorsa_audit_query_optional:
+      name: "id_risorsa"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/String255"
+    esito_audit_query_optional:
+      name: "esito"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/EsitoAuditEnum"
+    ambiente_audit_query_optional:
+      name: "ambiente"
+      in: "query"
+      required: false
+      schema:
+        $ref: "#/components/schemas/AmbienteEnum"
     page_query_optional:
       name: "page"
       in: "query"
@@ -12662,6 +13201,13 @@ components:
         type: array
         items:
           $ref: "#/components/schemas/GenericSearchString"
+    miei_domini_query_optional:
+      name: "miei_domini"
+      in: "query"
+      description: "Se true, solo i domini di cui l'utente di sessione e` referente (non tecnico), cioe` quelli che puo` modificare e di cui puo` gestire i referenti come referente del dominio (Issue 488). Come per l'elenco senza filtro, per gli utenti diversi da gestore e coordinatore con un'organizzazione in sessione si restituiscono solo i domini di quell'organizzazione."
+      required: false
+      schema:
+        type: "boolean"
     miei_servizi_query_optional:
       name: "miei_servizi"
       in: "query"

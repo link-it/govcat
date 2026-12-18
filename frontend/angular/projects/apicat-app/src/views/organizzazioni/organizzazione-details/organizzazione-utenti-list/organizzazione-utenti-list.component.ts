@@ -106,10 +106,10 @@ export class OrganizzazioneUtentiListComponent implements OnInit, OnChanges, OnD
      * Vero se l'utente loggato puo' gestire la lista (aggiungere,
      * modificare il ruolo, rimuovere). I gestori e i coordinatori
      * passano sempre; gli amministratori organizzazione solo per
-     * l'organizzazione corrente.
+     * l'organizzazione corrente. Escluso con il catalogo in sola lettura.
      */
     canManage(): boolean {
-        if (!this.idOrganizzazione) { return false; }
+        if (!this.idOrganizzazione || this.authenticationService.isSolaLettura()) { return false; }
         return this.authenticationService.isGestore()
             || this.authenticationService.isCoordinatore()
             || this.authenticationService.isAmministratoreOrganizzazione(this.idOrganizzazione);

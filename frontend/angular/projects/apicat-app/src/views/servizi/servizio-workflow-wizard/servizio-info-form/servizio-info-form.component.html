@@ -219,14 +219,14 @@
         <!-- Visibilità / Classi -->
         @if ((_updateData | mapper:_canCreateServizioMapper)) {
           <div class="row visibilita">
-            <div class="col-6">
+            <div class="col-12">
               <div class="form-group">
                 <label class="label-bold" [attr.for]="isEdit ? 'visibilita' : null">{{ 'APP.LABEL.VisibilitaServizio' | translate }}</label>
                 @if (isEdit) {
                   <select class="form-select" id="visibilita" formControlName="visibilita" [class.gl-field-error-outline]="_hasControlError('visibilita')"
                     disablePermission [isNew]="false" [module]="'servizio'" [submodule]="'servizio'" [state]="data?.stato" [grant]="grant" (change)="_onChangeVisibilita($event)">
                     @for (item of _tipiVisibilitaServizio; track item) {
-                      <option [ngValue]="item.value">{{ ('APP.VISIBILITY.' + (item.value || 'EreditataDominio')) | translate }}</option>
+                      <option [ngValue]="item.value">{{ _etichettaVisibilita(item.value) }}</option>
                     }
                   </select>
                 } @else {
@@ -234,7 +234,7 @@
                 }
               </div>
             </div>
-            <div class="col-6">
+            <div class="col-12">
               @if (_isVisibilita('riservato')) {
                 <div class="form-group classi">
                   <label class="label-bold" [attr.for]="isEdit ? 'classi' : null">{{ 'APP.LABEL.classi' | translate }}
@@ -349,7 +349,7 @@
             }
           </label>
           @if (isEdit && !_showMarkdownPreview) {
-            <textarea class="form-control" [class.gl-field-error-outline]="_hasControlError('descrizione')" name="descrizione" id="descrizione" formControlName="descrizione" rows="8"
+            <textarea class="form-control" [class.gl-field-error-outline]="_hasControlError('descrizione')" name="descrizione" id="descrizione" formControlName="descrizione" rows="8" [placeholder]="'APP.PLACEHOLDER.DocumentazioneTecnica' | translate"
               disablePermission [isNew]="false" [module]="'servizio'" [submodule]="'servizio'" [state]="data?.stato" [grant]="grant"></textarea>
             @if (f['descrizione'].errors?.['maxlength']) { <p class="form-text text-danger"><span class="d-block">{{ 'APP.MESSAGE.VALIDATION.MaxLength' | translate: { length: f['descrizione'].errors?.['maxlength'].requiredLength } }}</span></p> }
           }
@@ -438,6 +438,9 @@
           </div>
         </header>
         <div class="lnk-phase-section-body">
+          @if (isEdit) {
+            <div class="mb-3"><ui-input-help field="opzioni_adesione" context="SERVICE"></ui-input-help></div>
+          }
           <div class="row">
             @if (_hasFlagConsentiNonSottoscrivibile) {
               <div class="col-12">

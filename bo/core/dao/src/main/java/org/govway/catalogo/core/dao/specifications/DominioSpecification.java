@@ -26,15 +26,17 @@ import java.util.UUID;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 
 import org.govway.catalogo.core.orm.entity.DominioEntity;
 import org.govway.catalogo.core.orm.entity.DominioEntity_;
 import org.govway.catalogo.core.orm.entity.OrganizzazioneEntity_;
+import org.govway.catalogo.core.orm.entity.ReferenteDominioEntity;
 import org.govway.catalogo.core.orm.entity.ReferenteDominioEntity_;
 import org.govway.catalogo.core.orm.entity.SoggettoEntity_;
+import org.govway.catalogo.core.orm.entity.TIPO_REFERENTE;
 import org.govway.catalogo.core.orm.entity.UtenteEntity_;
 import org.govway.catalogo.core.orm.entity.DominioEntity.VISIBILITA;
 import org.springframework.data.jpa.domain.Specification;
@@ -49,6 +51,7 @@ public class DominioSpecification implements Specification<DominioEntity> {
 	private Optional<UUID> idDominio = Optional.empty();
 	private Optional<UUID> idSoggetto = Optional.empty();
 	private Optional<String> idReferente = Optional.empty();
+	private Optional<TIPO_REFERENTE> tipoReferente = Optional.empty();
 	private Optional<String> nome = Optional.empty();
 	private Optional<VISIBILITA> visibilita = Optional.empty();
 	private Optional<Long> idOrganizzazioneSoggettoReferente = Optional.empty();
@@ -99,8 +102,16 @@ public class DominioSpecification implements Specification<DominioEntity> {
 		}
 		
 		if(idReferente.isPresent()) {
-			Path<String> joinedReferentIds = root.join(DominioEntity_.referenti).join(ReferenteDominioEntity_.referente).get(UtenteEntity_.idUtente);
-			predLst.add(cb.literal(idReferente.get()).in(joinedReferentIds));
+			// Subquery EXISTS: un utente puo` comparire tra i referenti dello stesso dominio con piu` tipi,
+			// una join duplicherebbe le righe del result set paginato.
+			Subquery<Integer> subReferenti = query.subquery(Integer.class);
+			Root<ReferenteDominioEntity> referente = subReferenti.from(ReferenteDominioEntity.class);
+			List<Predicate> predReferente = new ArrayList<>();
+			predReferente.add(cb.equal(referente.get(ReferenteDominioEntity_.dominio), root));
+			predReferente.add(cb.equal(referente.get(ReferenteDominioEntity_.referente).get(UtenteEntity_.idUtente), idReferente.get()));
+			tipoReferente.ifPresent(tipo -> predReferente.add(cb.equal(referente.get(ReferenteDominioEntity_.tipo), tipo)));
+			subReferenti.select(cb.literal(1)).where(predReferente.toArray(new Predicate[] {}));
+			predLst.add(cb.exists(subReferenti));
 		}
 
 		if (idOrganizzazioneSoggettoReferente.isPresent()) {
@@ -149,6 +160,17 @@ public class DominioSpecification implements Specification<DominioEntity> {
 
 	public void setIdReferente(Optional<String> idReferente) {
 		this.idReferente = idReferente;
+	}
+
+	/**
+	 * Tipo di referente richiesto a {@code idReferente}; senza {@code idReferente} non ha effetto.
+	 */
+	public Optional<TIPO_REFERENTE> getTipoReferente() {
+		return tipoReferente;
+	}
+
+	public void setTipoReferente(Optional<TIPO_REFERENTE> tipoReferente) {
+		this.tipoReferente = tipoReferente;
 	}
 
 	public Optional<UUID> getIdSoggetto() {

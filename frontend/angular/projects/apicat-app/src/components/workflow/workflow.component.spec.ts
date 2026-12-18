@@ -131,4 +131,5 @@ describe('WorkflowComponent', () => {
       expect(mockModalService.show.mock.calls[0][1].initialState.sottotitolo).toBe('Ente · Servizio v. 1');
     });
   });
+
 });

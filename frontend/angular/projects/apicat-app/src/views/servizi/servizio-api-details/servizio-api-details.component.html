@@ -108,9 +108,9 @@
           </div>
         }
         @if (!_isEdit && !_spin && _showExternalOtherActions) {
-          <div class="btn-group- ms-1">
+          <div class="btn-group- ms-2">
             <div class="dropdown b-dropdown gl-new-dropdown btn-group">
-              <button aria-label="Altre azioni" aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle btn-default-tertiary dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static">
+              <button aria-label="Altre azioni" aria-expanded="false" type="button" class="btn dropdown-toggle btn-default btn-md gl-button gl-dropdown-toggle dropdown-icon-only dropdown-toggle-no-caret" data-bs-toggle="dropdown" data-bs-display="static">
                 <i class="bi bi-three-dots-vertical"></i>
               </button>
               <div tabindex="-1" class="dropdown-menu dropdown-menu-end">
@@ -279,7 +279,7 @@
                     <div class="col-12">
                       @if (_isEdit && !_campiBloccati) {
                         <div class="form-group ruolo mb-3">
-                          <label class="label-bold" for="ruolo">{{ 'APP.LABEL.ruolo' | translate }} <span appMarkAsterisk [formGroup]="_formGroup" [controlName]="'ruolo'"></span></label>
+                          <label class="label-bold" for="ruolo">{{ 'APP.LABEL.ruolo_api' | translate }} <span appMarkAsterisk [formGroup]="_formGroup" [controlName]="'ruolo'"></span></label>
                           <ng-select [class.gl-field-error-outline]="_hasControlError('ruolo')" [errorId]="'ruolo-error'"
                             [items]="_ruoli" bindValue="value" bindLabel="label" labelForId="ruolo"
                             [searchable]="false" [clearable]="false" [placeholder]="'APP.MESSAGE.SelectRole' | translate"
@@ -290,12 +290,13 @@
                               @if (f['ruolo'].errors?.['required']) { <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.FieldRequired' | translate }}</span> }
                             </p>
                           }
+                          <ui-input-help field="ruolo" context="API"></ui-input-help>
                         </div>
                       } @else {
                         <lnk-form-field
                           [type]="'select'"
                           name="ruolo"
-                          [label]="'APP.LABEL.ruolo' | translate"
+                          [label]="'APP.LABEL.ruolo_api' | translate"
                           [selectOptions]="_ruoli"
                           [formGroup]="_formGroup"
                           [value]="(servizioApi?.ruolo === EROGATO_SOGGETTO_DOMINIO) ? _labelDominio : _labelAderente"
@@ -375,6 +376,9 @@
                           <p class="form-text text-danger" id="descrizione-error" aria-live="polite">
                             @if (f['descrizione'].errors && f['descrizione'].errors['required']) {
                               <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.FieldRequired' | translate }}</span>
+                            }
+                            @if (f['descrizione'].errors && f['descrizione'].errors['minLengthTrimmed']) {
+                              <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.MinLength' | translate: { length: f['descrizione'].errors['minLengthTrimmed'].requiredLength } }}</span>
                             }
                             @if (f['descrizione'].errors && f['descrizione'].errors['maxlength']) {
                               <span class="d-block">{{ 'APP.MESSAGE.VALIDATION.MaxLength' | translate: { length: f['descrizione'].errors['maxlength'].requiredLength } }}</span>
@@ -597,6 +601,28 @@
                         </div>
                       }
                     </div>
+                  }
+                  @if (_mostraSceltaSoggetto) {
+                    <div class="row mt-4">
+                      <div class="col-12">
+                        <div class="form-group id_soggetto mb-3">
+                          <label class="label-bold" for="id_soggetto">{{ 'APP.LABEL.id_soggetto' | translate }}</label>
+                          <ng-select [items]="_opzioniSoggettoApi" bindValue="id_soggetto" bindLabel="nome" labelForId="id_soggetto"
+                            [searchable]="false" [clearable]="false" [loading]="_soggettiApi === null"
+                            [notFoundText]="'APP.MESSAGE.NotFoundItem' | translate"
+                            aria-describedby="id_soggetto-help"
+                            formControlName="id_soggetto" (change)="_onChangeSoggettoApi()">
+                          </ng-select>
+                          <p class="form-text text-muted mb-0" id="id_soggetto-help">{{ 'APP.MESSAGE.SoggettoApiHelp' | translate }}</p>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                  @if (_profiliSenzaSoggetto) {
+                    <div class="gl-alert gl-alert-warning mt-3 mb-3" role="alert">{{ _messaggioProfiliSenzaSoggetto() }}</div>
+                  }
+                  @if (_profiliUrlDiscordanti; as _discordanti) {
+                    <div class="gl-alert gl-alert-warning mt-3 mb-3" role="alert">{{ _messaggioProfiliUrlDiscordanti(_discordanti) }}</div>
                   }
                   @if (_isNew && f['ruolo'].value === EROGATO_SOGGETTO_DOMINIO && _rateLimitingCtrl && _rateLimitingPrevisto) {
                     <div class="row mt-5 api-rate-limiting">

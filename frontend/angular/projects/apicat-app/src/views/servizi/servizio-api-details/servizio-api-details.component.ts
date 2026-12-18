@@ -17,15 +17,17 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 import { AfterContentChecked, Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
-import { Subject, Subscription } from 'rxjs';
-import { debounceTime, map, switchMap } from 'rxjs/operators';
+import { Observable, of, Subject, Subscription } from 'rxjs';
+import { catchError, debounceTime, map, switchMap } from 'rxjs/operators';
+import { HttpParams } from '@angular/common/http';
 import { Router, ActivatedRoute } from '@angular/router';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, UntypedFormArray, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, UntypedFormArray, ValidatorFn, Validators } from '@angular/forms';
 
 import { TranslateService } from '@ngx-translate/core';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 
 import { MenuAction, ConfigService, Tools, EventsManagerService, EventType, AllegatoComponent, COMPONENTS_IMPORTS, YesnoDialogBsComponent } from '@linkit/components';
+import { CustomValidators } from '@linkit/validators';
 import { UtilsLib } from '@app/lib/utils/utils.lib';
 import { OpenAPIService } from '@app/services/openAPI.service';
 import { UtilService } from '@app/services/utils.service';
@@ -34,6 +36,8 @@ import { AuthenticationService } from '@app/services/authentication.service';
 import { ComponentBreadcrumbsData } from '@app/views/servizi/route-resolver/component-breadcrumbs.resolver';
 
 import { ServizioApiCreate } from './servizio-api-create';
+import { profiliDeiGruppi, profiloAmmessoDaiSoggetti, soggettoApiRisultante } from './soggetto-api';
+import { ProfiliUrlDiscordanti, profiliUrlDiscordanti } from './url-profili';
 
 import { ModalChoicesComponent } from '@app/components/modal-choices/modal-choices.component';
 
@@ -287,6 +291,18 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
 
     _authTypes: any[] = [];
     _profili: any[] = [];
+
+    /** Soggetti del dominio del servizio: con più di uno l'API ha un soggetto da determinare. */
+    _soggettiDominio: any[] = [];
+    /** Soggetti ammessi dai profili del form (il primo è l'automatico); null se non calcolati. */
+    _soggettiApi: any[] | null = null;
+    /** Opzioni della scelta del soggetto (riferimento stabile per ng-select). */
+    _opzioniSoggettoApi: any[] = [];
+    /** Il gestore ha scelto il soggetto: la scelta resta finché è ammessa. */
+    _sceltaSoggettoManuale: boolean = false;
+    private readonly _soggettiApi$ = new Subject<string[]>();
+    private _soggettiApiKey: string | null = null;
+    private _soggettiDominioSid: string | null = null;
     _profiliFiltered: any[] = [];
     _pdndTypes: any[] = [];
     _pdnd: any = null;
@@ -393,6 +409,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
 
     ngOnInit() {
         this._initDisclaimerProfili();
+        this._initSoggettiApi();
         this.eventsManagerService.on('INIT_DATA', (event: any) => {
             this._initData(true);
         });
@@ -505,6 +522,134 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         this._profiliDisclaimer$.next(_profili);
     }
 
+    private _initSoggettiApi() {
+        this._formDisclaimerSubs.push(
+            this._soggettiApi$.pipe(
+                debounceTime(250),
+                switchMap((profili: string[]) => this._getSoggettiApi(profili).pipe(catchError(() => of(null))))
+            ).subscribe((list: any[] | null) => {
+                this._soggettiApi = list;
+                this._opzioniSoggettoApi = list || [];
+                this._applicaSoggettoApi();
+            })
+        );
+    }
+
+    /** Soggetti del dominio ammessi dai profili, nell'ordine dei gruppi; senza profili tutti i soggetti del dominio. */
+    private _getSoggettiApi(profili: string[], sid: string | null = this.sid): Observable<any[]> {
+        let _params = new HttpParams();
+        profili.forEach((p: string) => { _params = _params.append('profilo', p); });
+        return this.apiService.getList(`servizi/${sid}/soggetti-api`, { params: _params }).pipe(
+            map((resp: any) => resp?.content || [])
+        );
+    }
+
+    /** Carica una volta per servizio i soggetti del dominio. */
+    private _caricaSoggettiDominio() {
+        const _sid = this.sid || this.service?.id_servizio || null;
+        if (!_sid || _sid === this._soggettiDominioSid) { return; }
+        this._soggettiDominioSid = _sid;
+        this._getSoggettiApi([], _sid).subscribe({
+            next: (list: any[]) => {
+                this._soggettiDominio = list;
+                if (this._isEdit && this.service && this._formGroup?.get('protocollo')?.value) {
+                    this._initProfiliFilterred();
+                }
+                this._aggiornaSoggettiApi();
+            },
+            error: () => { this._soggettiDominio = []; }
+        });
+    }
+
+    /** Ricalcola i soggetti ammessi quando cambiano ruolo o profili (solo con più soggetti nel dominio). */
+    private _aggiornaSoggettiApi() {
+        if (!this._isEdit || this._soggettiDominio.length <= 1 || !this._formGroup) { return; }
+        const _profili = (this._formGroup.get('ruolo')?.value === this.EROGATO_SOGGETTO_DOMINIO && this._formGroup.get('authTypes'))
+            ? profiliDeiGruppi(this._getAllProfileValues())
+            : [];
+        const _key = _profili.join('|');
+        if (_key === this._soggettiApiKey && this._soggettiApi) {
+            this._applicaSoggettoApi();
+            return;
+        }
+        this._soggettiApiKey = _key;
+        this._soggettiApi$.next(_profili);
+    }
+
+    /** Allinea la scelta del soggetto e l'etichetta del ruolo ai soggetti ammessi. */
+    private _applicaSoggettoApi() {
+        const _ctrl = this._formGroup?.get('id_soggetto');
+        if (this._soggettiApi && _ctrl) {
+            const _scelta = this._sceltaSoggettoManuale ? _ctrl.value : null;
+            const _soggetto = soggettoApiRisultante(this._soggettiApi, _scelta, this._isNew ? null : this.servizioApi?.soggetto?.id_soggetto);
+            const _id = _soggetto?.id_soggetto || null;
+            if (_ctrl.value !== _id) { _ctrl.setValue(_id, { emitEvent: false }); }
+        }
+        this._aggiornaLabelRuolo();
+    }
+
+    _onChangeSoggettoApi() {
+        this._sceltaSoggettoManuale = true;
+        this._aggiornaLabelRuolo();
+    }
+
+    /** Scelta del soggetto dell'API: solo il gestore, con più soggetti nel dominio e campi modificabili. */
+    get _mostraSceltaSoggetto(): boolean {
+        return this._isEdit && !this._campiBloccati && this._soggettiDominio.length > 1 && this._isGestore();
+    }
+
+    /** I profili scelti escludono tutti i soggetti del dominio: il salvataggio non sarebbe accettato. */
+    get _profiliSenzaSoggetto(): boolean {
+        return this._isEdit && !this._campiBloccati && Array.isArray(this._soggettiApi) && this._soggettiApi.length === 0;
+    }
+
+    /** I profili scelti portano a URL di invocazione diverse nel dominio: il salvataggio non sarebbe accettato. */
+    get _profiliUrlDiscordanti(): ProfiliUrlDiscordanti | null {
+        if (!this._isEdit || this._campiBloccati || !this.service?.dominio?.nome) { return null; }
+        const _scelti = profiliDeiGruppi((this._formGroup?.get('authTypes')?.value || []).map((a: any) => a?.profilo));
+        if (_scelti.length < 2) { return null; }
+        return profiliUrlDiscordanti(this._profili, _scelti, this.service.dominio.nome, !!this.service.fruizione);
+    }
+
+    _messaggioProfiliUrlDiscordanti(esito: ProfiliUrlDiscordanti): string {
+        return this.translate.instant('APP.MESSAGE.ERROR.VAL.400.PROFILO.URL.INVOCAZIONE', {
+            profilo: this._getProfiloLabelMapper(esito.profilo),
+            profiloDiscordante: this._getProfiloLabelMapper(esito.profiloDiscordante),
+            dominio: this.service?.dominio?.nome
+        });
+    }
+
+    _messaggioProfiliSenzaSoggetto(): string {
+        const _profili = profiliDeiGruppi(this._getAllProfileValues()).map((cod: string) => this._getProfilo(cod)?.etichetta || cod);
+        return this.translate.instant('APP.MESSAGE.ERROR.VAL.400.PROFILO.SOGGETTO', { dominio: this.service?.dominio?.nome, profilo: _profili.join(', ') });
+    }
+
+    /** Soggetto che l'API avrà: in modifica quello risultante dai profili, altrimenti quello dell'API o il default del dominio. */
+    _soggettoApi(): any {
+        const _default = this.service?.dominio?.soggetto_referente;
+        if (this._isEdit && this._soggettiApi) {
+            const _id = this._formGroup?.get('id_soggetto')?.value;
+            return this._soggettiApi.find((s: any) => s.id_soggetto === _id) || _default;
+        }
+        return (!this._isNew && this.servizioApi?.soggetto) || _default;
+    }
+
+    /** Organizzazione che eroga l'API: quella del suo soggetto o, in mancanza, del soggetto referente del dominio. */
+    _organizzazioneApiNome(): string {
+        const _soggetto = this._soggettoApi();
+        const _referente = this.service?.dominio?.soggetto_referente;
+        return _soggetto?.organizzazione?.nome || _referente?.organizzazione?.nome || _soggetto?.nome || '';
+    }
+
+    /** Aggiorna l'etichetta del ruolo "dominio" con l'organizzazione dell'API (le fruizioni citano l'ente erogatore). */
+    private _aggiornaLabelRuolo() {
+        if (this.service?.fruizione || !this._ruoli?.length) { return; }
+        const _label = this.translate.instant('APP.ROLE.ErogatoSoggettoDominio.opzione', { soggetto: this._organizzazioneApiNome() });
+        if (_label === this._labelDominio) { return; }
+        this._labelDominio = _label;
+        this._ruoli = this._ruoli.map((r: any) => (r.value === this.EROGATO_SOGGETTO_DOMINIO) ? { ...r, label: _label } : r);
+    }
+
     /** Disclaimer di profilo senza gruppo, sotto la scelta del profilo. */
     _disclaimersProfiloMapper = (profilo: string, disclaimers: ServizioDisclaimer[]): ServizioDisclaimer[] => {
         return disclaimersDelProfilo(disclaimers, profilo, this.fase);
@@ -571,6 +716,12 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         this._loadServiceApi();
     }
 
+    /** Descrizione facoltativa ma, se compilata, di almeno 10 caratteri: il valore gia` salvato resta valido finche' non cambia. */
+    _lunghezzaMinimaDescrizione(salvata: string | null): ValidatorFn {
+        const _minima = CustomValidators.minLengthTrimmed(10);
+        return (control: AbstractControl) => (salvata && control.value === salvata) ? null : _minima(control);
+    }
+
     _hasControlError(name: string) {
         return !!(this.f[name].errors && this.f[name].touched);
     }
@@ -619,7 +770,8 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
                     case 'descrizione':
                         value = data[key] ? data[key] : null;
                         _group[key] = new FormControl(value, [
-                            Validators.maxLength(255)
+                            Validators.maxLength(255),
+                            this._lunghezzaMinimaDescrizione(value)
                         ]);
                         break;
                     case 'versione':
@@ -750,7 +902,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
             versione: body.versione || '1',
             id_servizio: body.id_servizio,
             ruolo: body.ruolo,
-            descrizione: body.descrizione || null,
+            descrizione: body.descrizione?.trim() || null,
             codice_asset: body.codice_asset,
             configurazione_collaudo: configurazioneCollaudo,
             configurazione_produzione: configurazioneProduzione,
@@ -784,6 +936,10 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
             } else if (this._ambienteRateLimiting === 'collaudo') {
                 configurazioneCollaudo.rate_limiting = _quote;
             }
+        }
+
+        if (this._mostraSceltaSoggetto && body.id_soggetto) {
+            _newBody.id_soggetto = body.id_soggetto;
         }
 
         if (body.ruolo === this.EROGATO_SOGGETTO_DOMINIO) {;
@@ -849,6 +1005,10 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
                 this._servizioApi = new ServizioApiCreate({ ...response });
                 this.id = response.id_api;
                 this.save.emit({ id: this.id, servizioApiapi: response, update: true });
+                this._soggettiApi = null;
+                this._soggettiApiKey = null;
+                this._sceltaSoggettoManuale = false;
+                this._aggiornaLabelRuolo();
                 this._spin--;
                 this._updateMapper = new Date().getTime().toString();
                 this._loaded = true;
@@ -870,9 +1030,10 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
                 nome: body.nome,
                 versione: body.versione,
                 ruolo: body.ruolo,
+                ...((this._mostraSceltaSoggetto && body.id_soggetto) ? { id_soggetto: body.id_soggetto } : {}),
             },
             dati_generici: {
-                descrizione: body.descrizione || null,
+                descrizione: body.descrizione?.trim() || null,
                 codice_asset: body.codice_asset || null,
             },
         };
@@ -948,7 +1109,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         // si legge dal controllo perche' da disabilitato manca nel valore del form
         if (!_body.dati_generici) {
             _body.dati_generici = {
-                descrizione: body.descrizione || null,
+                descrizione: body.descrizione?.trim() || null,
                 codice_asset: this._formGroup.get('codice_asset')?.value || null
             };
         }
@@ -1043,18 +1204,18 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
     }
 
     _initRuoli() {
-        // Per i servizi intermediati (fruizione) la label del ruolo "dominio"
-        // fa riferimento all'organizzazione erogatrice del servizio; per gli
-        // altri resta il soggetto referente del dominio (comportamento attuale).
+        // L'etichetta del ruolo "dominio" cita l'organizzazione: per i servizi intermediati (fruizione)
+        // quella erogatrice del servizio, per gli altri quella del soggetto dell'API.
         const _soggettoDominio = this.service?.fruizione
-            ? (this.service?.soggetto_erogatore?.organizzazione?.nome ?? this.service?.dominio?.soggetto_referente?.nome)
-            : this.service?.dominio?.soggetto_referente?.nome;
-        this._labelDominio = this.translate.instant('APP.ROLE.ErogatoSoggettoDominio.title', { soggetto: _soggettoDominio });
-        this._labelAderente = this.translate.instant('APP.ROLE.ErogatoSoggettoAderente.title');
+            ? (this.service?.soggetto_erogatore?.organizzazione?.nome ?? this._organizzazioneApiNome())
+            : this._organizzazioneApiNome();
+        this._labelDominio = this.translate.instant('APP.ROLE.ErogatoSoggettoDominio.opzione', { soggetto: _soggettoDominio });
+        this._labelAderente = this.translate.instant('APP.ROLE.ErogatoSoggettoAderente.opzione');
         this._ruoli = [
             { value: this.EROGATO_SOGGETTO_DOMINIO, label: this._labelDominio, key: this.EROGATO_SOGGETTO_DOMINIO },
             { value: this.EROGATO_SOGGETTO_ADERENTE, label: this._labelAderente, key: this.EROGATO_SOGGETTO_ADERENTE }
         ];
+        this._caricaSoggettiDominio();
     }
 
     _initOtherActionMenu() {
@@ -1136,6 +1297,8 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
                     this._servizioApi = new ServizioApiCreate({ ...response });
                     this._hasSpecifica = (this.servizioApi?.configurazione_collaudo?.specifica !== undefined);
                     this._initForm({ ...this._servizioApi });
+                    this._aggiornaLabelRuolo();
+                    this._updateMapper = new Date().getTime().toString();
 
                     if (this.service) {
                         this.eventsManagerService.broadcast('INIT_DATA');
@@ -1185,6 +1348,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
                 this._initProprietaCustom();
             }
             this._aggiornaRegolaRateLimiting();
+            this._aggiornaSoggettiApi();
             this._formGroup.updateValueAndValidity();
 
             this._initProfiliFilterred();
@@ -1239,6 +1403,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         setTimeout(() => {
             this._isEdit = true;
             this._aggiornaDisclaimerProfili();
+            this._aggiornaSoggettiApi();
             this._error = false;
             this.showHistory = false;
             const controls: any = this._formGroup.controls;
@@ -1278,6 +1443,10 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         } else {
             this.servizioApi = JSON.parse(JSON.stringify(this.servizioApiResponse));
             this._servizioApi = new ServizioApiCreate({ ...this.servizioApi });
+            this._soggettiApi = null;
+            this._soggettiApiKey = null;
+            this._sceltaSoggettoManuale = false;
+            this._aggiornaLabelRuolo();
             this._hasSpecifica = (this.servizioApi?.configurazione_collaudo?.specifica !== undefined);
             this._initForm({ ...this._servizioApi });
             this._initData();
@@ -1355,6 +1524,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
             } else {
                 this._resetProprietaCustom();
             }
+            this._aggiornaSoggettiApi();
         }, 100);
     }
 
@@ -1502,23 +1672,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
                 next: (response: any) => {
                     this._risorseOrig = response;
                     const _dominio = this.service.dominio?.nome;
-                    const _soggetto = this.service.dominio?.soggetto_referente?.nome;
-                    this._profiliFiltered = this._profili.filter((item: any) => {
-                        const _isCompatibile = (item.compatibilita === undefined) || (item.compatibilita === _apiType);
-                        let _hasSoggetto = (item.soggetti === undefined);
-                        let _hasDomini = (item.domini === undefined);
-                        let _hasTipoDominio = (item.tipo_dominio === undefined);
-                        if (!_hasDomini && item.domini) {
-                            _hasDomini = item.domini.includes(_dominio);
-                        }
-                        if (!_hasSoggetto && item.soggetti) {
-                            _hasSoggetto = item.soggetti.includes(_soggetto);
-                        }
-                        if (!_hasTipoDominio && item.tipo_dominio) {
-                            _hasTipoDominio = this._isDominioEsterno ? (item.tipo_dominio === 'esterno') : (item.tipo_dominio === 'interno');
-                        }
-                        return _isCompatibile && _hasSoggetto && _hasDomini && _hasTipoDominio;
-                    });
+                    this._profiliFiltered = this._profili.filter((item: any) => this._profiloUtilizzabile(item, _apiType, _dominio));
                     this._loadingRisorse = false;
                     if (this._isNew) {
                         this._autoSelectAllResurces(response);
@@ -1575,24 +1729,19 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         const controls = this._formGroup.controls;
         const _apiType: string = controls.protocollo.value;
         const _dominio = this.service.dominio?.nome;
-        const _soggetto = this.service.dominio?.soggetto_referente?.nome;
 
-        this._profiliFiltered = this._profili.filter((item: any) => {
-            const _isCompatibile = (item.compatibilita === undefined) || (item.compatibilita === _apiType);
-            let _hasSoggetto = (item.soggetti === undefined);
-            let _hasDomini = (item.domini === undefined);
-            let _hasTipoDominio = (item.tipo_dominio === undefined);
-            if (!_hasDomini && item.domini) {
-                _hasDomini = item.domini.includes(_dominio);
-            }
-            if (!_hasSoggetto && item.soggetti) {
-                _hasSoggetto = item.soggetti.includes(_soggetto);
-            }
-            if (!_hasTipoDominio && item.tipo_dominio) {
-                _hasTipoDominio = this._isDominioEsterno ? (item.tipo_dominio === 'esterno') : (item.tipo_dominio === 'interno');
-            }
-            return _isCompatibile && _hasSoggetto && _hasDomini && _hasTipoDominio;
-        });
+        this._profiliFiltered = this._profili.filter((item: any) => this._profiloUtilizzabile(item, _apiType, _dominio));
+    }
+
+    /** Profilo proponibile: compatibile con l'API e ammesso da dominio, tipo di dominio e soggetti del dominio. */
+    _profiloUtilizzabile(item: any, apiType: string, dominio: string): boolean {
+        const _isCompatibile = (item.compatibilita === undefined) || (item.compatibilita === apiType);
+        const _hasDomini = !item.domini?.length || item.domini.some((d: any) => d?.dominio === dominio);
+        const _hasTipoDominio = !item.tipo_dominio || (this._isDominioEsterno ? (item.tipo_dominio === 'esterno') : (item.tipo_dominio === 'interno'));
+        const _soggetti = this._soggettiDominio.length
+            ? this._soggettiDominio.map((s: any) => s.nome)
+            : [this.service?.dominio?.soggetto_referente?.nome];
+        return _isCompatibile && _hasDomini && _hasTipoDominio && profiloAmmessoDaiSoggetti(item, _soggetti);
     }
 
     _setAuthsArrayWithoutSpecification() {
@@ -1694,6 +1843,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         this._updateAuthTypesSelected();
         this._initProprietaCustom();
         this._aggiornaRegolaRateLimiting();
+        this._aggiornaSoggettiApi();
     }
 
     _removeCustomControls(index: number = -1) {
@@ -1743,6 +1893,7 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
         }
         this._aggiornaDisclaimerProfili();
         this._aggiornaRegolaRateLimiting();
+        this._aggiornaSoggettiApi();
     }
 
     _setAuthsArray(auths: any[]) {
@@ -1871,15 +2022,14 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
             return false;
         }
 
-        // Verifica se il soggetto referente è presente nell'array _pdnd
-        if (!this.service?.dominio?.soggetto_referente?.nome || !this._pdnd) {
-            return false;
-        }
+        return !!this._pdndDelSoggettoApi();
+    }
 
-        const _soggetto = this.service.dominio.soggetto_referente.nome;
-        const _index = this._pdnd.findIndex((item: any) => item.nome_soggetto === _soggetto);
-
-        return _index !== -1;
+    /** Produttore PDND del soggetto dell'API, senza ripiegare sul soggetto di default del dominio. */
+    _pdndDelSoggettoApi(): any | null {
+        const _soggetto = this.servizioApi?.soggetto?.nome;
+        if (!_soggetto || !this._pdnd) { return null; }
+        return this._pdnd.find((item: any) => item.nome_soggetto === _soggetto) || null;
     }
 
     _alertPDNDNotAvailable() {
@@ -2080,10 +2230,8 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
             this._alertPDNDNotAvailable();
             return;
         }
-        const _soggetto = this.service.dominio.soggetto_referente.nome;
-        const _index = this._pdnd.findIndex((item: any) => item.nome_soggetto === _soggetto);
-        if (_index !== -1) {
-            const _pdnd = this._pdnd[_index];
+        const _pdnd = this._pdndDelSoggettoApi();
+        if (_pdnd) {
             const _queryParams = {
                 producerIdCollaudo: _pdnd.collaudo.id_producer,
                 producerIdProduzione: _pdnd.produzione.id_producer
@@ -2107,10 +2255,8 @@ export class ServizioApiDetailsComponent implements OnInit, OnChanges, OnDestroy
             this._alertPDNDNotAvailable();
             return;
         }
-        const _soggetto = this.service.dominio.soggetto_referente.nome;
-        const _index = this._pdnd.findIndex((item: any) => item.nome_soggetto === _soggetto);
-        if (_index !== -1) {
-            const _pdnd = this._pdnd[_index];
+        const _pdnd = this._pdndDelSoggettoApi();
+        if (_pdnd) {
             const _queryParams = {
                 producerIdCollaudo: _pdnd.collaudo.id_producer,
                 producerIdProduzione: _pdnd.produzione.id_producer

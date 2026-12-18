@@ -56,28 +56,11 @@
           [service_id]="data.id_servizio"
           [showMonitoring]="Tools.Configurazione?.servizio?.api?.transazioni && _canJoin() && (_updateData | mapper:_canMonitoraggioMapper)"
           [returnWeb]="true"
+          [showRegistro]="_registroVisibile"
           [otherActions]="_showExternalOtherActions ? _otherActions : []"
+          [bottomActions]="_bottomActions"
           (action)="onActionMonitor($event)"
         ></app-monitor-dropdown>
-      }
-      @if (data?.eliminabile) {
-        <lnk-button
-          [type]="'button'"
-          [icon]="'bi bi-trash text-danger'"
-          [onlyIcon]="true"
-          [ariaLabel]="'APP.TOOLTIP.DeleteService' | translate"
-          [btnTooltip]="'APP.TOOLTIP.DeleteService'"
-          (onAction)="confirmDeleteServizio()"
-        ></lnk-button>
-      } @else if (data) {
-        <lnk-button
-          [type]="'button'"
-          [icon]="'bi bi-trash'"
-          [onlyIcon]="true"
-          [ariaDisabled]="true"
-          [ariaLabel]="('APP.TOOLTIP.DeleteService' | translate) + ': ' + (_motivoNonEliminabile() | translate)"
-          [btnTooltip]="_motivoNonEliminabile()"
-        ></lnk-button>
       }
     </div>
   </div>
@@ -269,32 +252,15 @@
                     @if (openS) {
                       <div class="lnk-ref-group-body">
                         @if (_addReferentOpen) {
-                          <app-servizio-referente-add-form
+                          <app-referente-add-form
                             [id]="id"
                             [idOrganizzazione]="_idDominioEsterno"
                             (saved)="onReferentAdded()"
                             (close)="closeAddReferente()"
-                          ></app-servizio-referente-add-form>
+                          ></app-referente-add-form>
                         }
                         @for (ref of servizioReferenti; track (ref.utente?.id_utente || '') + '-' + (ref.tipo || '')) {
-                          <div class="approval-card">
-                            <div class="av">{{ getReferentInitials(ref) }}</div>
-                            <div class="body">
-                              <div class="who">{{ getReferentName(ref) }}</div>
-                              <div class="when">{{ getReferentEmail(ref) }}</div>
-                            </div>
-                            @if (ref.tipo) {
-                              <span class="referent-role-tag">{{ ('APP.ROLE.' + ref.tipo) | translate }}</span>
-                            }
-                            @if (ref.ruolo_non_valido) {
-                              <lnk-ruolo-non-valido></lnk-ruolo-non-valido>
-                            }
-                            @if (canAddReferente()) {
-                              <button type="button" class="lnk-btn lnk-btn-ghost lnk-btn-icon" [attr.aria-label]="'APP.BUTTON.Remove' | translate" [tooltip]="'APP.BUTTON.Remove' | translate" container="#main-content" (click)="confirmDeleteReferente(ref)">
-                                <i class="bi bi-trash text-danger"></i>
-                              </button>
-                            }
-                          </div>
+                          <lnk-referente-card [referente]="ref" [rimovibile]="canAddReferente()" (rimuovi)="confirmDeleteReferente(ref)"></lnk-referente-card>
                         }
                         @if (!servizioReferenti.length && !_addReferentOpen) {
                           <div class="text-muted small py-1">{{ 'APP.MESSAGE.NoReferent' | translate }}</div>
@@ -317,19 +283,7 @@
                     @if (openD) {
                       <div class="lnk-ref-group-body">
                         @for (ref of dominioReferenti; track (ref.utente?.id_utente || '') + '-' + (ref.tipo || '')) {
-                          <div class="approval-card">
-                            <div class="av">{{ getReferentInitials(ref) }}</div>
-                            <div class="body">
-                              <div class="who">{{ getReferentName(ref) }}</div>
-                              <div class="when">{{ getReferentEmail(ref) }}</div>
-                            </div>
-                            @if (ref.tipo) {
-                              <span class="referent-role-tag">{{ ('APP.ROLE.' + ref.tipo) | translate }}</span>
-                            }
-                            @if (ref.ruolo_non_valido) {
-                              <lnk-ruolo-non-valido></lnk-ruolo-non-valido>
-                            }
-                          </div>
+                          <lnk-referente-card [referente]="ref"></lnk-referente-card>
                         }
                         @if (!dominioReferenti.length) {
                           <div class="text-muted small py-1">{{ 'APP.MESSAGE.NoReferent' | translate }}</div>
@@ -357,6 +311,7 @@
               </div>
               @if (openAll) {
                 <div class="lnk-phase-section-body">
+                  <p class="form-text text-muted mb-2"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'APP.LABEL_HELP.SERVICE.allegati_descrittori' | translate }}</p>
                   @if (canAddAllegato() && !_addAllegatoOpen) {
                     <div class="d-flex justify-content-end mb-2">
                       <button type="button" class="lnk-btn lnk-btn-sm" (click)="openAddAllegato()">
@@ -369,6 +324,7 @@
                       [model]="model"
                       [id]="id"
                       [grant]="_grant"
+                      [multiple]="false"
                       [showAllAttachments]="_showAllAttachments"
                       (saved)="onAllegatoAdded()"
                       (close)="closeAddAllegato()"
@@ -487,6 +443,7 @@
               [workflowStati]="workflowStati"
               [i18nPrefix]="'APP.SERVICES.WIZARD.SUBSTEP'"
               [forceActiveCodes]="substepDaRiaprire"
+              [openCodes]="_substepApertiDaLink"
               [title]="procedureTitle">
               <ng-template let-sub>
                 @if (sub.code === 'in_compilazione') {
@@ -537,7 +494,7 @@
                         @let isRowOpen = _configApiId === api.id_api;
                         @let isRowEdit = isRowOpen && _configApiStartEdit;
                         @let isRowView = isRowOpen && !_configApiStartEdit;
-                        <div class="api-row" [class.is-editing]="isRowEdit" [class.is-viewing]="isRowView">
+                        <div class="api-row" [attr.id]="'api-' + api.id_api" [class.is-editing]="isRowEdit" [class.is-viewing]="isRowView">
                           <div class="approval-card">
                             <div class="av av-file"><i class="bi bi-code-slash"></i></div>
                             <div class="body">

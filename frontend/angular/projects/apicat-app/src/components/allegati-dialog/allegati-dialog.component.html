@@ -20,6 +20,9 @@
   <form [formGroup]="editFormGroup" (submit)="saveModal(editFormGroup.value)">
     <div class="modal-header pb-2">
       @if (showAllAttachments) {
+        @if (!multiple && !isEdit) {
+          <h5 class="modal-title pull-left">{{ 'APP.SERVICES.TITLE.AddAttachment' | translate }}</h5>
+        }
         @if (multiple && !isEdit) {
           <h5 class="modal-title pull-left">{{ (isNew ? 'APP.SERVICES.TITLE.AddAttachments' : 'APP.SERVICES.TITLE.EditAttachments') | translate }}</h5>
         }

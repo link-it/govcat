@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { of, throwError } from 'rxjs';
 import { VerificaApiComponent } from './verifica-api.component';
 import { ViewType } from '../verifiche.component';
@@ -169,6 +169,12 @@ describe('VerificaApiComponent', () => {
   it('should return soggetto referente for erogazioni', () => {
     component.service = { dominio: { soggetto_referente: { nome: 'SoggettoRef' } } };
     expect(component._getSoggettoNome('erogazioni')).toBe('SoggettoRef');
+  });
+
+  it('should return the subject of the API when present', () => {
+    component.service = { dominio: { soggetto_referente: { nome: 'SoggettoRef' } } };
+    component.api = { nome: 'api', versione: 1, soggetto: { nome: 'SoggettoB' } };
+    expect(component._getSoggettoNome('erogazioni')).toBe('SoggettoB');
   });
 
   // ========== ngOnChanges ==========

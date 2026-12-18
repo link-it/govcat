@@ -3,10 +3,10 @@
     Template di esempio per la configurazione di logging ESTERNA del modulo govcat-web.
 
     Per attivarla copiare questo file in:
-        /var/govcat/conf/govcat-web-log4j2.xml
+        /var/govcat/conf/log4j2-govcat-web.xml
     (oppure nel path indicato dalla system property org.govway.catalogo.web.log4j2.path).
 
-    A differenza del log4j2.xml incluso nella WAR (i cui valori @...@ vengono risolti a
+    A differenza del log4j2-govcat-web.xml incluso nella WAR (i cui valori @...@ vengono risolti a
     build-time tramite il resource filtering Maven), qui i valori sono "materializzati":
     adattare APP_LOG_ROOT, LOG_FILE_SUFFIX e i livelli all'ambiente.
     Grazie a monitorInterval le modifiche vengono ricaricate a caldo, senza riavvio.

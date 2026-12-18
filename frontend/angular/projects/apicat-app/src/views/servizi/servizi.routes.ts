@@ -29,6 +29,7 @@ import { ForbidAnonymousGuard } from '@app/guard/forbid-anonymous.guard';
 import { CategorieGuard } from '@app/guard/categorie.guard';
 import { MonitoraggioGuard } from '@app/guard/monitoraggio.guard';
 import { gestioneServizioGuard } from '@app/guard/gestione-servizio.guard';
+import { solaLetturaGuard } from '@app/guard/sola-lettura.guard';
 
 export const SERVIZI_ROUTES: Routes = [
   {
@@ -41,16 +42,16 @@ export const SERVIZI_ROUTES: Routes = [
       },
       {
         path: 'new/wizard',
-        canActivate: [ForbidAnonymousGuard],
-        data: { breadcrumb: 'Nuovo servizio' },
+        canActivate: [ForbidAnonymousGuard, solaLetturaGuard],
+        data: { breadcrumb: 'Nuovo servizio', solaLetturaRedirect: ['/servizi'] },
         component: ServizioCreateWizardComponent
       },
       {
         // Creazione classica: rotta esplicita PRIMA di `:id` (che ora e' il
         // wizard), altrimenti `servizi/new` verrebbe intercettata dal wizard.
         path: 'new',
-        canActivate: [ForbidAnonymousGuard],
-        data: { breadcrumb: 'Nuovo servizio' },
+        canActivate: [ForbidAnonymousGuard, solaLetturaGuard],
+        data: { breadcrumb: 'Nuovo servizio', solaLetturaRedirect: ['/servizi'] },
         component: ServizioDetailsComponent
       },
       {
@@ -155,6 +156,12 @@ export const SERVIZI_ROUTES: Routes = [
         canActivate: [ForbidAnonymousGuard, MonitoraggioGuard],
         data: { breadcrumb: 'Verifiche', funzione: 'verifiche' },
         loadChildren: () => import('./verifiche/verifiche.routes').then(m => m.VERIFICHE_ROUTES)
+      },
+      {
+        path: ':id/registro-operazioni',
+        canActivate: [ForbidAnonymousGuard],
+        data: { breadcrumb: 'RegistroOperazioni', registro: 'servizio' },
+        loadChildren: () => import('../registro-operazioni/registro-operazioni.routes').then(m => m.REGISTRO_OPERAZIONI_ROUTES)
       }
     ]
   }

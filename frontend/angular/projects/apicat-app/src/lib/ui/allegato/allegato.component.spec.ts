@@ -41,6 +41,19 @@ describe('AllegatoComponent', () => {
         fixture.detectChanges();
     });
 
+    it('should give each instance its own field id, referenced by the label', () => {
+        const altro = TestBed.createComponent(AllegatoComponent);
+        altro.detectChanges();
+        const _ids = [fixture, altro].map((f) => {
+            const el: HTMLElement = f.nativeElement;
+            const input = el.querySelector('input[type=text]') as HTMLInputElement;
+            expect(el.querySelector('label')?.getAttribute('for')).toBe(input.id);
+            return input.id;
+        });
+        expect(_ids[0]).not.toBe('filename');
+        expect(_ids[0]).not.toBe(_ids[1]);
+    });
+
     afterEach(() => {
         vi.restoreAllMocks();
     });
@@ -124,6 +137,25 @@ describe('AllegatoComponent', () => {
         component.multiple = true;
         component.__onChange({ currentTarget: { files: [file1, file2] } });
         expect((component as any).toBase64).toHaveBeenCalledTimes(2);
+    });
+
+    it('should load each selected file with its own name, type and content', async () => {
+        const file1 = new File(['uno'], 'uno.txt', { type: 'text/plain' });
+        const file2 = new File(['{"due":2}'], 'due.json', { type: 'application/json' });
+        const file3 = new File(['tre'], 'tre.yaml');
+        const loadSpy = vi.spyOn(component, 'loadFile');
+        component.control = new FormControl('');
+        component.multiple = true;
+        component.__onChange({ currentTarget: { files: [file1, file2, file3] } });
+        await vi.waitFor(() => expect(loadSpy).toHaveBeenCalledTimes(3));
+        const caricati = loadSpy.mock.calls
+            .map(([nome, data, tipo]): string[] => [nome, tipo ?? '', atob(data)])
+            .sort((a, b) => a[0]!.localeCompare(b[0]!));
+        expect(caricati).toEqual([
+            ['due.json', 'application/json', '{"due":2}'],
+            ['tre.yaml', 'yaml', 'tre'],
+            ['uno.txt', 'text/plain', 'uno']
+        ]);
     });
 
     it('should not do anything if no files are selected', () => {

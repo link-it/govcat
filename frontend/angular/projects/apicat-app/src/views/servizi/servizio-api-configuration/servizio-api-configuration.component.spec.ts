@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { of, throwError, Subject } from 'rxjs';
-import { UntypedFormGroup, UntypedFormControl, FormControl, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormGroup, UntypedFormControl, Validators } from '@angular/forms';
 import { Tools } from '@linkit/components';
 import { ServizioApiConfigurationComponent, EROGATO_SOGGETTO_DOMINIO, EROGATO_SOGGETTO_ADERENTE } from './servizio-api-configuration.component';
 
@@ -64,6 +64,7 @@ describe('ServizioApiConfigurationComponent', () => {
   } as any;
 
   const mockAuthenticationService = {
+    isSolaLettura: vi.fn().mockReturnValue(false),
     getCustomPropertyRequirement: vi.fn().mockImplementation((m: string, s: string, c: string, r: boolean) => ({ now: !!(r && s && c) && mockAuthenticationService._getClassesMandatory(m, m, s).includes(c), nextState: null, fromState: null })),
     isAnonymous: vi.fn().mockReturnValue(false),
     hasPermission: vi.fn().mockReturnValue(true),

@@ -109,6 +109,17 @@ public class DominioEntity {
     inverseJoinColumns = @JoinColumn(name = "id_classe"))
 	private Set<ClasseUtenteEntity> classi = new HashSet<>();
 
+    /**
+     * Soggetti del dominio (Issue 479): alle API dei servizi del dominio si associa uno di questi.
+     * Comprende sempre il soggetto referente, che e` il soggetto di default.
+     */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+    name = "soggetti_domini",
+    joinColumns = @JoinColumn(name = "id_dominio"),
+    inverseJoinColumns = @JoinColumn(name = "id_soggetto"))
+	private Set<SoggettoEntity> soggetti = new HashSet<>();
+
     @OneToMany(mappedBy = "dominio", fetch = FetchType.LAZY)
     @Cascade({CascadeType.PERSIST,CascadeType.REMOVE})
     private Set<ReferenteDominioEntity> referenti = new HashSet<>();

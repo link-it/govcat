@@ -3,10 +3,12 @@ package testsuite;
 import org.govway.catalogo.core.business.utils.ConfigurazioneEService;
 import org.govway.catalogo.core.business.utils.EServiceBuilder;
 import org.govway.catalogo.core.business.utils.UrlInvocazioneConfigurata;
+import org.govway.catalogo.core.business.utils.UrlInvocazioneProfiloDominio;
 import org.govway.catalogo.core.business.utils.UrlInvocazioneRisolta;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.zip.ZipEntry;
@@ -19,6 +21,7 @@ import org.govway.catalogo.core.orm.entity.AllegatoApiEntity.TIPOLOGIA;
 import org.govway.catalogo.core.orm.entity.AllegatoApiEntity.VISIBILITA;
 import org.govway.catalogo.core.orm.entity.ApiConfigEntity;
 import org.govway.catalogo.core.orm.entity.ApiEntity;
+import org.govway.catalogo.core.orm.entity.AuthTypeEntity;
 import org.govway.catalogo.core.orm.entity.ApiConfigUrlInvocazioneEntity;
 import org.govway.catalogo.core.orm.entity.DocumentoEntity;
 import org.govway.catalogo.core.orm.entity.DominioEntity;
@@ -207,6 +210,8 @@ class EServiceBuilderTest {
         ApiEntity api = new ApiEntity();
         api.setNome("apitest");
         api.setVersione(2);
+        // Soggetto dell'API (Issue 479): ultimo livello della gerarchia prima della configurazione
+        api.setSoggetto(soggetto);
         Set<ServizioEntity> servizi = new HashSet<>();
         servizi.add(servizio);
         api.setServizi(servizi);
@@ -391,6 +396,138 @@ class EServiceBuilderTest {
         setUrlInvocazione(api, false, "gw_esterno");
 
         assertEquals(attesa, builder.getUrlInvocazione(api, false));
+    }
+
+    /**
+     * Builder con le voci dei domini dei profili: PDND nel dominio "Regione" ha una voce generica
+     * (gateway PDND) e una per i servizi intermediati; MODI ha la stessa voce generica di PDND;
+     * INTERNO ha solo il prefisso di collaudo; NO_URL ammette il dominio senza URL.
+     */
+    private EServiceBuilder createBuilderPerUrlProfili() throws Exception {
+        EServiceBuilder builder = createBuilderPerUrl();
+        ConfigurazioneEService conf = (ConfigurazioneEService) getConfigurazione(builder);
+
+        UrlInvocazioneProfiloDominio generica = new UrlInvocazioneProfiloDominio("Regione", null,
+                "#prefix#/pdnd/#nome#/v#versione#", "https://gw-pdnd-coll", "https://gw-pdnd-prod");
+
+        Map<String, List<UrlInvocazioneProfiloDominio>> voci = new LinkedHashMap<>();
+        voci.put("PDND", List.of(generica, new UrlInvocazioneProfiloDominio("Regione", true,
+                null, "https://gw-fruizioni-coll", "https://gw-fruizioni-prod")));
+        voci.put("MODI", List.of(generica));
+        voci.put("INTERNO", List.of(new UrlInvocazioneProfiloDominio("Regione", null, null, "https://gw-interno-coll", null)));
+        voci.put("NO_URL", List.of(new UrlInvocazioneProfiloDominio("Regione", null, null, null, null)));
+        conf.setUrlInvocazioneProfili(voci);
+
+        return builder;
+    }
+
+    private static Object getConfigurazione(EServiceBuilder builder) throws Exception {
+        Field field = EServiceBuilder.class.getDeclaredField("configurazione");
+        field.setAccessible(true);
+        return field.get(builder);
+    }
+
+    /** Api del dominio "Regione" con i profili indicati; con fruizione il servizio e` intermediato. */
+    private ApiEntity createApiPerUrlProfili(boolean fruizione, String... profili) {
+        ApiEntity api = createApiPerUrl();
+        ServizioEntity servizio = api.getServizio();
+        servizio.getDominio().setNome("Regione");
+        if(fruizione) {
+            SoggettoEntity erogatore = new SoggettoEntity();
+            erogatore.setNome("erogatore");
+            servizio.setFruizione(true);
+            servizio.setSoggettoErogatore(erogatore);
+        }
+        for(String profilo: profili) {
+            AuthTypeEntity authType = new AuthTypeEntity();
+            authType.setApi(api);
+            authType.setProfilo(profilo);
+            api.getAuthType().add(authType);
+        }
+        return api;
+    }
+
+    @Test
+    void testGetUrlInvocazione_profiloDominioPrevaleSulDominio() throws Exception {
+        EServiceBuilder builder = createBuilderPerUrlProfili();
+        ApiEntity api = createApiPerUrlProfili(false, "PDND");
+        api.getServizio().getDominio().setUrlInvocazione("#prefix#/dominio/#nome#");
+        api.getServizio().getDominio().setUrlPrefixProduzione("https://dominio-prod");
+
+        assertEquals("https://gw-pdnd-prod/pdnd/apitest/v2", builder.getUrlInvocazione(api, false));
+        assertEquals("https://gw-pdnd-coll/pdnd/apitest/v2", builder.getUrlInvocazione(api, true));
+    }
+
+    @Test
+    void testGetUrlInvocazione_apiEServizioPrevalgonoSulProfiloDominio() throws Exception {
+        EServiceBuilder builder = createBuilderPerUrlProfili();
+        ApiEntity api = createApiPerUrlProfili(false, "PDND");
+        api.getServizio().setUrlPrefixProduzione("https://servizio-prod");
+        api.setUrlInvocazione("#prefix#/api/#nome#");
+
+        assertEquals("https://servizio-prod/api/apitest", builder.getUrlInvocazione(api, false));
+        // In collaudo il servizio non ha prefisso: resta quello del profilo
+        assertEquals("https://gw-pdnd-coll/api/apitest", builder.getUrlInvocazione(api, true));
+    }
+
+    @Test
+    void testGetUrlInvocazione_voceIntermediatoPrevaleSullaGenerica() throws Exception {
+        EServiceBuilder builder = createBuilderPerUrlProfili();
+
+        // Fruizione: vale la voce intermediato=true, che non ha template e lo eredita dalla configurazione
+        ApiEntity fruizione = createApiPerUrlProfili(true, "PDND");
+        assertEquals("https://gw-fruizioni-prod/apitest/v2", builder.getUrlInvocazione(fruizione, false));
+
+        // Erogazione: nessuna voce intermediato=false, vale la generica
+        ApiEntity erogazione = createApiPerUrlProfili(false, "PDND");
+        assertEquals("https://gw-pdnd-prod/pdnd/apitest/v2", builder.getUrlInvocazione(erogazione, false));
+    }
+
+    @Test
+    void testGetUrlInvocazione_campiAssentiEreditatiDallaCatena() throws Exception {
+        EServiceBuilder builder = createBuilderPerUrlProfili();
+        ApiEntity api = createApiPerUrlProfili(false, "INTERNO");
+        api.getServizio().getDominio().setUrlPrefixProduzione("https://dominio-prod");
+
+        assertEquals("https://gw-interno-coll/apitest/v2", builder.getUrlInvocazione(api, true));
+        assertEquals("https://dominio-prod/apitest/v2", builder.getUrlInvocazione(api, false));
+    }
+
+    @Test
+    void testGetUrlInvocazione_profiloAltroDominioONessunProfilo() throws Exception {
+        EServiceBuilder builder = createBuilderPerUrlProfili();
+
+        ApiEntity altroDominio = createApiPerUrlProfili(false, "PDND");
+        altroDominio.getServizio().getDominio().setNome("Comune");
+        assertEquals("https://host-prod/apitest/v2", builder.getUrlInvocazione(altroDominio, false));
+
+        assertEquals("https://host-prod/apitest/v2", builder.getUrlInvocazione(createApiPerUrlProfili(false), false));
+        assertEquals("https://host-prod/apitest/v2", builder.getUrlInvocazione(createApiPerUrlProfili(false, "NO_URL"), false));
+    }
+
+    @Test
+    void testGetUrlInvocazione_profiliConcordiEDiscordanti() throws Exception {
+        EServiceBuilder builder = createBuilderPerUrlProfili();
+
+        assertEquals("https://gw-pdnd-prod/pdnd/apitest/v2",
+                builder.getUrlInvocazione(createApiPerUrlProfili(false, "MODI", "PDND"), false));
+
+        // Discordanti (configurazione cambiata dopo il salvataggio): vale il primo profilo della configurazione
+        assertEquals("https://gw-pdnd-prod/pdnd/apitest/v2",
+                builder.getUrlInvocazione(createApiPerUrlProfili(false, "INTERNO", "PDND"), false));
+    }
+
+    @Test
+    void testGetUrlInvocazioni_urlAggiuntivaEreditaLaPredefinitaDelProfilo() throws Exception {
+        EServiceBuilder builder = createBuilderPerUrlProfili();
+        ApiEntity api = createApiPerUrlProfili(false, "PDND");
+        setUrlInvocazione(api, false, EServiceBuilder.ID_URL_INVOCAZIONE_DEFAULT, "gw_esterno");
+
+        List<UrlInvocazioneRisolta> urls = builder.getUrlInvocazioni(api, false);
+
+        assertEquals("https://gw-pdnd-prod/pdnd/apitest/v2", urls.get(0).url());
+        // La URL aggiuntiva indica solo il prefisso: il template e` quello predefinito del profilo
+        assertEquals("https://gw-prod-esterno/pdnd/apitest/v2", urls.get(1).url());
     }
 
     @Test

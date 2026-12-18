@@ -26,12 +26,9 @@ describe('AdesioneFormComponent', () => {
     });
   }
 
-  const mockRoute = { params: of({ id: '1' }) } as any;
-  const mockRouter = { navigate: vi.fn() } as any;
   const mockFb = {
     group: vi.fn().mockImplementation(() => buildFormGroup()),
   } as any;
-  const mockTranslate = { instant: vi.fn((k: string) => k) } as any;
   const mockApiService = {
     getDetails: vi.fn().mockReturnValue(of({})),
     getList: vi.fn().mockReturnValue(of({ content: [] })),
@@ -40,6 +37,7 @@ describe('AdesioneFormComponent', () => {
     putElement: vi.fn().mockReturnValue(of({})),
   } as any;
   const mockAuthService = {
+    isGestore: vi.fn().mockReturnValue(false),
     isAnonymous: vi.fn().mockReturnValue(false),
     hasPermission: vi.fn().mockReturnValue(true),
     _getConfigModule: vi.fn().mockReturnValue({}),
@@ -544,6 +542,31 @@ describe('AdesioneFormComponent', () => {
     expect(component.hideSoggettoInfo).toBe(true);
     expect(component.formGroup.get('id_soggetto')?.value).toBe('SR1');
     expect(component.disabled_id_soggetto).toBe('SR1');
+  });
+
+  it('loadSoggetti should keep the current subject of a fruition subscription for non gestori (Issue 479)', () => {
+    component.initForm();
+    component.adesione = { id_adesione: 'A1', soggetto: { id_soggetto: 'SB', nome: 'Soggetto B' } } as any;
+    component.servizio = { id_servizio: 'S1', fruizione: true, dominio: { soggetto_referente: { id_soggetto: 'SR1', nome: 'Referente' } } } as any;
+    component.loadSoggetti();
+    expect(component.formGroup.get('id_soggetto')?.value).toBe('SB');
+    expect(component.disabled_id_soggetto).toBe('SB');
+    expect(component.hideSoggettoDropdown).toBe(true);
+  });
+
+  it('loadSoggetti should let the gestore choose among the domain subjects (Issue 479)', () => {
+    mockApiService.getList.mockReturnValue(of({ content: [{ id_soggetto: 'SR1', nome: 'Referente' }, { id_soggetto: 'SB', nome: 'Soggetto B' }] }));
+    mockAuthService.isGestore.mockReturnValue(true);
+    component.initForm();
+    component.adesione = { id_adesione: 'A1', soggetto: { id_soggetto: 'SR1', nome: 'Referente' } } as any;
+    component.servizio = { id_servizio: 'S1', fruizione: true, dominio: { soggetto_referente: { id_soggetto: 'SR1', nome: 'Referente' } } } as any;
+    component.loadSoggetti();
+    expect(mockApiService.getList).toHaveBeenCalledWith('servizi/S1/soggetti-api');
+    expect(component.hideSoggettoDropdown).toBe(false);
+    expect(component.elencoSoggetti.map((s: any) => s.id_soggetto)).toEqual(['SR1', 'SB']);
+    expect(component.formGroup.get('id_soggetto')?.enabled).toBe(true);
+    mockAuthService.isGestore.mockReturnValue(false);
+    mockApiService.getList.mockReset().mockReturnValue(of({ content: [] }));
   });
 
   // -------- onChangeServizio --------

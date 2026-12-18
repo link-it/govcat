@@ -20,19 +20,54 @@ import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChange
 import { Router } from '@angular/router';
 
 import { TranslateModule } from '@ngx-translate/core';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
 import { AuthenticationService } from '@app/services/authentication.service';
 import { OpenAPIService } from '@app/services/openAPI.service';
 import { apiConAuditInAmbienti, auditAbilitato, MENU_AUDIT_ATTIVO } from '@app/views/servizi/transazioni/audit';
+import { SEGMENTO_REGISTRO } from '@app/views/registro-operazioni/registro-operazioni';
 
 import { ConfigService, MenuAction } from '@linkit/components';
+
+/**
+ * Nasconde i divisori senza voci visibili sia sopra sia sotto (in testa, in coda o consecutivi):
+ * le voci arrivano da più fonti (`otherActions`, voci interne, `bottomActions`) abilitate in modo indipendente.
+ * Le voci ricevute non vengono modificate.
+ */
+export function senzaDivisoriIsolati(voci: any[]): any[] {
+  const _visibili = voci.map((voce: any) => !!voce?.enabled);
+  let _vocePrecedente = false;
+  return voci.map((voce: any, i: number) => {
+    if (!_visibili[i]) { return voce; }
+    if (voce.type !== 'divider') {
+      _vocePrecedente = true;
+      return voce;
+    }
+    const _voceSuccessiva = voci.some((altra: any, j: number) => j > i && _visibili[j] && altra.type !== 'divider');
+    if (_vocePrecedente && _voceSuccessiva) {
+      _vocePrecedente = false;
+      return voce;
+    }
+    return { ...voce, enabled: false };
+  });
+}
+
+/** Come mostrare le azioni principali della pagina: nel menu tre punti o come pulsanti accanto al menu. */
+export type ModalitaAzione = 'menu' | 'button';
+
+/** Modalità delle azioni principali da `AppConfig.Layout.Actions` (`management`, `backToView`), di default `button`. */
+export function modalitaAzioni(appConfig: any): Record<string, ModalitaAzione> {
+  const _azioni = appConfig?.AppConfig?.Layout?.Actions || {};
+  const _modalita = (valore: any): ModalitaAzione => valore === 'menu' ? 'menu' : 'button';
+  return { gestione: _modalita(_azioni.management), vetrina: _modalita(_azioni.backToView) };
+}
 
 @Component({
   selector: 'app-monitor-dropdown',
   templateUrl: './monitor-dropdown.component.html',
   styleUrls: ['./monitor-dropdown.component.scss'],
   standalone: true,
-  imports: [TranslateModule]
+  imports: [TranslateModule, TooltipModule]
 })
 export class MonitorDropdwnComponent implements OnInit, OnChanges {
 
@@ -53,10 +88,16 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
   @Input() currentAction: string | null = null;
   /** Voce per tornare alla vetrina del servizio, insieme alla gestione. */
   @Input() showVetrina: boolean = false;
+  /** Voce "Audit" del servizio: la visibilità (la stessa di "Gestione") la decide la pagina. */
+  @Input() showRegistro: boolean = false;
 
   @Output() action: EventEmitter<any> = new EventEmitter();
 
   _menuActions: MenuAction[] = [];
+  /** Azioni principali mostrate come pulsanti (modalità `button`). */
+  _pulsanti: MenuAction[] = [];
+  /** Il menu tre punti ha almeno una voce. */
+  _hasMenu: boolean = false;
 
   _showMonitoraggio: boolean = true;
   _showTransazioni: boolean = true;
@@ -71,6 +112,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
 
   private _monitoraggio: any = null;
   private _servizioApiAudit: string | null = null;
+  private _modalitaAzioni: Record<string, ModalitaAzione>;
 
   constructor(
     private router: Router,
@@ -80,6 +122,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
   ) {
     this.appConfig = this.configService.getConfiguration();
     this._showCommunicationsMenuConfig = this.appConfig?.AppConfig?.Layout?.showCommunicationsMenu !== false;
+    this._modalitaAzioni = modalitaAzioni(this.appConfig);
   }
 
   ngOnInit() {
@@ -130,6 +173,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
     const _verifiche = _monitoraggio && this._showVerifiche && this.currentAction !== 'verifiche';
     const _vociMonitoraggio = _transazioni || _statistiche || _audit || _verifiche;
     const _comunicazioni = this.showComunications && this._showCommunicationsMenuConfig && this.currentAction !== 'comunicazioni';
+    const _registro = this.showRegistro && this.currentAction !== SEGMENTO_REGISTRO;
     const _menuActions = [
       // new MenuAction({
       //   type: 'label',
@@ -145,8 +189,16 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
         enabled: _comunicazioni
       }),
       new MenuAction({
+        type: 'menu',
+        title: 'APP.AUDIT_OPS.MENU.RegistroServizio',
+        icon: 'journal-text',
+        subTitle: '',
+        action: SEGMENTO_REGISTRO,
+        enabled: _registro
+      }),
+      new MenuAction({
         type: 'divider',
-        enabled: _comunicazioni && (_vociMonitoraggio || this.showManagement || this.returnWeb || this.showVetrina)
+        enabled: (_comunicazioni || _registro) && (_vociMonitoraggio || this.showManagement || this.returnWeb || this.showVetrina)
       }),
       new MenuAction({
         type: 'label',
@@ -195,6 +247,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
         icon: 'pencil',
         subTitle: '',
         action: 'gestione',
+        principale: 'gestione',
         enabled: this.showManagement && !this.returnWeb
       }),
       new MenuAction({
@@ -203,6 +256,7 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
         icon: 'eye',
         subTitle: '',
         action: 'backview',
+        principale: 'vetrina',
         enabled: this.returnWeb
       }),
       new MenuAction({
@@ -211,22 +265,20 @@ export class MonitorDropdwnComponent implements OnInit, OnChanges {
         icon: 'eye',
         subTitle: '',
         action: 'vetrina',
+        principale: 'vetrina',
         enabled: this.showVetrina && !this.returnWeb
       }),
     ];
 
-    this._menuActions = [
-      ...this.otherActions,
-      // new MenuAction({
-      //   type: 'divider',
-      //   enabled: this.otherActions.length
-      // }),
-      ..._menuActions,
-      ...this.bottomActions
-    ];
+    const _voci = [...this.otherActions, ..._menuActions, ...this.bottomActions];
+    const _pulsante = (voce: any) => !!voce?.enabled && this._modalitaAzioni[voce.principale] === 'button';
+    this._pulsanti = _voci.filter(_pulsante);
+    this._menuActions = senzaDivisoriIsolati(_voci.map((voce: any) => _pulsante(voce) ? { ...voce, enabled: false } : voce));
+    this._hasMenu = this._menuActions.some((voce: any) => voce.enabled && voce.type !== 'divider' && voce.type !== 'label');
   }
 
-  onAction(menu: any) {
-    this.action.emit({action: menu.action});
+  onAction(menu: any, event?: MouseEvent) {
+    if (menu?.ariaDisabled) { return; }
+    this.action.emit(event ? { action: menu.action, event } : { action: menu.action });
   }
 }

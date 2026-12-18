@@ -37,6 +37,7 @@ create sequence seq_utenti_organizzazioni start with 1 increment by 1;
 create sequence seq_registrazioni_utenti start with 1 increment by 1;
 create sequence seq_email_update_verifications start with 1 increment by 1;
 create sequence seq_aziende_esterne start with 1 increment by 1;
+create sequence seq_audit_operazioni start with 1 increment by 1;
 
     create table adesioni (
        id bigint not null,
@@ -98,6 +99,7 @@ create sequence seq_aziende_esterne start with 1 increment by 1;
         url_invocazione varchar(255),
         canale varchar(255),
         versione integer not null,
+        id_soggetto bigint,
         id_config_collaudo bigint,
         id_config_produzione bigint,
         primary key (id)
@@ -181,6 +183,12 @@ create sequence seq_aziende_esterne start with 1 increment by 1;
         id_classe_utente varchar(255) not null,
         nome varchar(255) not null,
         primary key (id)
+    );
+
+    create table soggetti_domini (
+       id_dominio bigint not null,
+        id_soggetto bigint not null,
+        primary key (id_dominio, id_soggetto)
     );
 
     create table classi_domini (
@@ -469,9 +477,53 @@ create sequence seq_aziende_esterne start with 1 increment by 1;
         data timestamp not null,
         stato varchar(255) not null,
         uuid varchar(255) not null,
+        origine varchar(255),
         id_adesione bigint,
         id_utente bigint,
         primary key (id)
+    );
+
+    create table audit_operazioni (
+       id bigint not null,
+        id_operazione varchar(255) not null,
+        data timestamp not null,
+        durata bigint,
+        origine varchar(255) not null,
+        ambito varchar(255) not null,
+        tipo_operazione varchar(255) not null,
+        operazione varchar(255) not null,
+        metodo_http varchar(255),
+        path varchar(4000),
+        query varchar(4000),
+        ambiente varchar(255),
+        tipo_risorsa varchar(255),
+        id_risorsa varchar(255),
+        descrizione_risorsa varchar(1024),
+        id_servizio varchar(255),
+        id_adesione varchar(255),
+        id_api varchar(255),
+        id_organizzazione_erogatrice varchar(255),
+        id_organizzazione_aderente varchar(255),
+        id_utente varchar(255),
+        principal varchar(255),
+        ruolo varchar(255),
+        ruolo_pdnd varchar(255),
+        id_organizzazione varchar(255),
+        nome_organizzazione varchar(255),
+        ruolo_organizzazione varchar(255),
+        ruoli_risorsa varchar(1024),
+        modalita_autenticazione varchar(255),
+        token_issuer varchar(1024),
+        token_subject varchar(255),
+        token_id varchar(255),
+        token_client varchar(255),
+        esito varchar(255) not null,
+        stato_http integer,
+        codice_errore varchar(255),
+        dettaglio clob,
+        contenuti clob,
+        primary key (id),
+        constraint uk_audit_operazioni_id_operazione unique (id_operazione)
     );
 
     create table stati_servizio (
@@ -775,6 +827,21 @@ create sequence seq_aziende_esterne start with 1 increment by 1;
        add constraint FKjxwk5mj6ytatytcs1t25iv5d8 
        foreign key (id_classe) 
        references classi;
+
+    alter table soggetti_domini 
+       add constraint fk_soggetti_domini_dominio 
+       foreign key (id_dominio) 
+       references domini;
+
+    alter table soggetti_domini 
+       add constraint fk_soggetti_domini_soggetto 
+       foreign key (id_soggetto) 
+       references soggetti;
+
+    alter table api 
+       add constraint fk_api_soggetto 
+       foreign key (id_soggetto) 
+       references soggetti;
 
     alter table classi_domini 
        add constraint FKec0moujsvfq2ck64vlrglcoat 

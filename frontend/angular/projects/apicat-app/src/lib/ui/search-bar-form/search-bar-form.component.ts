@@ -590,6 +590,30 @@ export class SearchBarFormComponent implements OnInit, OnChanges, AfterViewInit 
     localStorage.removeItem(`History_Pin_${this.historyStore}`);
   }
 
+  /**
+   * Riduce la ricerca fissata di una lista (`historyStore`) ai soli `campi` valorizzati, eliminandola se non ne resta
+   * nessuno: alla riapertura della lista la barra ripristina solo quelli.
+   */
+  static riduciRicercaFissata(historyStore: string, campi: string[] = []) {
+    const _chiave = `History_Pin_${historyStore}`;
+    try {
+      const _fissata: any = localStorage.getItem(_chiave);
+      const _valori: any = (_fissata && _fissata !== 'null') ? Tools.DecodeDataOptions(_fissata) : {};
+      const _mantenuti: any = {};
+      campi.forEach((campo: string) => {
+        const _valore = _valori?.[campo];
+        if (_valore !== null && _valore !== undefined && _valore !== '') { _mantenuti[campo] = _valore; }
+      });
+      if (Object.keys(_mantenuti).length) {
+        localStorage.setItem(_chiave, Tools.EncodeDataOptions(_mantenuti));
+      } else {
+        localStorage.removeItem(_chiave);
+      }
+    } catch {
+      localStorage.removeItem(_chiave);
+    }
+  }
+
   __restoreLastSearch() {
     try {
       const _pinned: any = localStorage.getItem(`History_Pin_${this.historyStore}`);

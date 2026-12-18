@@ -19,9 +19,10 @@
 
 /**
  * Soggetti dei path del monitoraggio di un servizio:
- * - `{ambiente}/erogazioni/{soggetto}/...`: il soggetto erogatore, cioè il referente del dominio;
- * - `{ambiente}/fruizioni/{soggetto}/{provider}/...`: il soggetto interno che fruisce (referente del dominio)
+ * - `{ambiente}/erogazioni/{soggetto}/...`: il soggetto erogatore, cioè il soggetto dell'API;
+ * - `{ambiente}/fruizioni/{soggetto}/{provider}/...`: il soggetto interno che fruisce (soggetto dell'API)
  *   e, per le fruizioni, l'ente erogatore remoto del servizio.
+ * Senza soggetto dell'API vale il soggetto di default del dominio (il referente).
  */
 
 export type TipoMonitoraggio = 'erogazioni' | 'fruizioni';
@@ -32,7 +33,17 @@ export function tipoMonitoraggio(api: any, servizio: any): TipoMonitoraggio {
 }
 
 /** Soggetto interno del path: erogatore per le erogazioni, fruitore per le fruizioni. */
-export function soggettoMonitoraggio(servizio: any): string {
+export function soggettoMonitoraggio(servizio: any, api?: any): string {
+    return api?.soggetto?.nome || soggettoDefault(servizio);
+}
+
+/** Soggetto del servizio senza un'API scelta: quello comune a tutte le API, altrimenti il default del dominio. */
+export function soggettoServizio(servizio: any, apis: any[] | null | undefined): string {
+    const _nomi = new Set((apis || []).map((api: any) => api?.soggetto?.nome || soggettoDefault(servizio)));
+    return (_nomi.size === 1) ? [..._nomi][0] : soggettoDefault(servizio);
+}
+
+function soggettoDefault(servizio: any): string {
     return servizio?.dominio?.soggetto_referente?.nome || '';
 }
 

@@ -20,11 +20,12 @@
 		},
 		"ORGANIZATION_MANAGE": {
 			"Title": "Organization management",
-			"HelpText": "From this section you can manage users and domains of the organization.",
-			"AddTooltip": "Add a user to the organization",
+			"Sezioni": "Organization management sections",
 			"TabUtenti": "Users",
 			"TabDomini": "Domains",
-			"TabUtentiPending": "Users to manage"
+			"FiltroAssociati": "Members",
+			"FiltroDaGestire": "To manage",
+			"DaGestireCount": "Users to manage: {{n}}"
 		},
 		"RUOLI": {
 			"AmministratoreOrganizzazione": "Organization administrator",
@@ -320,6 +321,411 @@
 			"TITLE": {
 				"AltreProprieta": "Other properties",
 				"Audit": "Audit"
+			}
+		},
+		"AUDIT_OPS": {
+			"TITLE": {
+				"RegistroOperazioni": "Audit",
+				"LeMieOperazioni": "My operations"
+			},
+			"PLACEHOLDER": {
+				"Search": "Search by user (principal) or filter the operations..."
+			},
+			"LABEL": {
+				"Filtri": "Audit filters",
+				"Data": "Date",
+				"DataDa": "From",
+				"DataA": "To",
+				"Principal": "User (principal)",
+				"Risorsa": "Target",
+				"Utente": "User",
+				"Origine": "Origin",
+				"Ambito": "Scope",
+				"TipoOperazione": "Operation type",
+				"Esito": "Outcome",
+				"Ambiente": "Environment",
+				"Operazione": "Operation",
+				"TipoRisorsa": "Target type",
+				"IdRisorsa": "Target identifier"
+			},
+			"MENU": {
+				"RegistroServizio": "Audit",
+				"RegistroAdesione": "Audit"
+			},
+			"MESSAGE": {
+				"OperazioneHelp": "Exact name of the operation, for example updateStatoAdesione.",
+				"RisorsaCancellata": "Operations stay in the audit even after the target is deleted."
+			},
+			"BUTTON": {
+				"ApriServizio": "Open the service",
+				"ApriAdesione": "Open the subscription",
+				"ApriDominio": "Open the domain",
+				"ApriClient": "Open the client",
+				"ApriSoggetto": "Open the subject",
+				"ApriUtente": "Open the user",
+				"ApriApi": "Open the API",
+				"ApriOrganizzazione": "Open the organization",
+				"ApriClasseUtente": "Open the user class",
+				"ApriTassonomia": "Open the taxonomy",
+				"ApriGruppo": "Open the group"
+			},
+			"SECTION": {
+				"Chi": "Who",
+				"Risorsa": "Target",
+				"Dettaglio": "Details",
+				"Come": "Authentication",
+				"Contenuti": "Operation contents",
+				"DatiTecnici": "Technical data"
+			},
+			"FIELD": {
+				"stato_http": "HTTP status",
+				"codice_errore": "Error code",
+				"id_errore": "Error identifier",
+				"campo": "Field",
+				"messaggio_errore": "Error",
+				"per_conto_di": "On behalf of",
+				"ruolo": "Role",
+				"ruolo_pdnd": "PDND role",
+				"nome_organizzazione": "Organization",
+				"ruoli_risorsa": "Roles on the target",
+				"richiesta": "Request",
+				"query": "Query parameters",
+				"durata": "Duration",
+				"modalita_autenticazione": "Authentication mode",
+				"token_issuer": "Token issuer",
+				"token_subject": "Token subject",
+				"token_client": "Token client",
+				"token_id": "Token identifier"
+			},
+			"DETTAGLIO": {
+				"cambi_stato": "Status changes",
+				"rate_limiting": "Subscription rate limiting",
+				"quote_api": "API quotas",
+				"operazioni_pdnd": "Operations invoked on PDND",
+				"Altro": "Other data",
+				"Prima": "Before",
+				"Dopo": "After",
+				"QuotaApiPeriodo": "API · period",
+				"AmbientePeriodo": "Environment / period",
+				"TotalePrima": "Total before",
+				"TotaleDopo": "Total after",
+				"FruitorePrima": "Per consumer before",
+				"FruitoreDopo": "Per consumer after",
+				"stato_precedente": "Previous status",
+				"stato": "Status",
+				"stato_configurazione": "Configuration status",
+				"tentativo": "Attempt",
+				"messaggio": "Message"
+			},
+			"ORIGINE": {
+				"utente": "User",
+				"batch": "Automatic configuration"
+			},
+			"AMBITO": {
+				"catalogo": "Catalogue",
+				"pdnd": "PDND",
+				"monitoraggio": "Monitoring",
+				"configurazione_govway": "GovWay configuration"
+			},
+			"TIPO_OPERAZIONE": {
+				"lettura": "Read",
+				"scrittura": "Write"
+			},
+			"ERRORE_HTTP": {
+				"400": "Invalid request",
+				"401": "Authentication required",
+				"403": "Operation not authorized",
+				"404": "Resource not found",
+				"409": "Operation in conflict with the resource state",
+				"422": "Semantically invalid request",
+				"429": "Too many requests",
+				"500": "Internal server error",
+				"502": "External service unreachable",
+				"503": "Service unavailable",
+				"Default": "Operation failed"
+			},
+			"ESITO": {
+				"ok": "Succeeded",
+				"ko": "Failed"
+			},
+			"AMBIENTE": {
+				"collaudo": "Testing",
+				"produzione": "Production"
+			},
+			"MONITORAGGIO": {
+				"RicercaTransazioni": "Transaction search",
+				"DettaglioTransazione": "Transaction details",
+				"Statistiche": "Statistics",
+				"VerificaCertificati": "Certificate check",
+				"VerificaRateLimiting": "Rate limiting check",
+				"VerificaTimeout": "Timeout check",
+				"VerificaBackend": "Backend check"
+			},
+			"MODALITA_AUTENTICAZIONE": {
+				"HEADER": "HTTP header",
+				"OIDC_JWT": "OIDC token",
+				"ANONIMO": "Anonymous",
+				"BATCH": "Batch"
+			},
+			"RUOLO_RISORSA": {
+				"gestore": "Administrator",
+				"richiedente": "Requester",
+				"referente": "Referent",
+				"referente_tecnico": "Technical referent",
+				"referente_superiore": "Domain referent",
+				"referente_tecnico_superiore": "Domain technical referent"
+			},
+			"OPERAZIONE": {
+				"createServizio": "Service creation",
+				"updateServizio": "Service update",
+				"deleteServizio": "Service deletion",
+				"updateStatoServizio": "Service status change",
+				"createApi": "API creation",
+				"updateApi": "API update",
+				"deleteAPI": "API deletion",
+				"createAdesione": "Subscription creation",
+				"updateAdesione": "Subscription update",
+				"deleteAdesione": "Subscription deletion",
+				"updateStatoAdesione": "Subscription status change",
+				"updateStatoAdesioni": "Status change of several subscriptions",
+				"updateRateLimitingCollaudoAdesione": "Subscription rate limiting update (testing)",
+				"updateRateLimitingProduzioneAdesione": "Subscription rate limiting update (production)",
+				"verificaRateLimitingCollaudoAdesione": "Subscription rate limiting check (testing)",
+				"verificaRateLimitingProduzioneAdesione": "Subscription rate limiting check (production)",
+				"createDominio": "Domain creation",
+				"updateDominio": "Domain update",
+				"deleteDominio": "Domain deletion",
+				"createOrganizzazione": "Organization creation",
+				"updateOrganizzazione": "Organization update",
+				"deleteOrganizzazione": "Organization deletion",
+				"createSoggetto": "Subject creation",
+				"updateSoggetto": "Subject update",
+				"deleteSoggetto": "Subject deletion",
+				"createUtente": "User creation",
+				"updateUtente": "User update",
+				"deleteUtente": "User deletion",
+				"createClient": "Client creation",
+				"updateClient": "Client update",
+				"deleteClient": "Client deletion",
+				"getClientSecret": "Client secret read",
+				"createReferenteServizio": "Service referent added",
+				"deleteReferenteServizio": "Service referent removed",
+				"createReferenteAdesione": "Subscription referent added",
+				"deleteReferenteAdesione": "Subscription referent removed",
+				"configurazioneAutomaticaAdesione": "Automatic subscription configuration",
+				"updateProfilo": "Profile update",
+				"updateProfiloOrganization": "Profile organization change request",
+				"deleteProfiloOrganizationPending": "Organization change request cancelled",
+				"inviaCodiceCambioEmail": "Email change code sent",
+				"verificaCodiceCambioEmail": "Email change code check",
+				"confermaEmailJwt": "Registration email confirmation",
+				"modificaEmail": "Registration email update",
+				"inviaCodiceVerifica": "Registration verification code sent",
+				"verificaCodice": "Registration code check",
+				"completaRegistrazione": "Registration completed",
+				"selezionaOrganizzazioneRegistrazione": "Organization chosen during registration",
+				"rimuoviOrganizzazioneRegistrazione": "Organization removed from registration",
+				"updateNotifica": "Notification update",
+				"addUtenteOrganizzazione": "User added to the organization",
+				"updateRuoloUtenteOrganizzazione": "User role in the organization updated",
+				"removeUtenteOrganizzazione": "User removed from the organization",
+				"updateClientStato": "Client status change",
+				"createClasseUtente": "User class creation",
+				"updateClasseUtente": "User class update",
+				"deleteClasseUtente": "User class deletion",
+				"createReferenteClasseUtente": "User added to the user class",
+				"deleteReferenteClasseUtente": "User removed from the user class",
+				"rifiutaUtenteOrganizationPending": "Organization membership request rejected",
+				"updateUtenteSettings": "User settings update",
+				"addDominioUtente": "Domain added to the user",
+				"deleteDominioUtente": "Domain removed from the user",
+				"updateUtenteSettingsNotifiche": "Notification settings update",
+				"createGruppo": "Group creation",
+				"updateGruppo": "Group update",
+				"deleteGruppo": "Group deletion",
+				"createReferenteDominio": "Domain referent added",
+				"deleteReferenteDominio": "Domain referent removed",
+				"updateStatoMessaggioServizio": "Service status change with message",
+				"associaComponentePackage": "Component added to the package",
+				"deleteComponentePackage": "Component removed from the package",
+				"addGruppoServizio": "Service added to a group",
+				"deleteGruppoServizio": "Service removed from a group",
+				"addCategorieServizio": "Categories added to the service",
+				"deleteCategoriaServizio": "Category removed from the service",
+				"createMessaggioServizio": "Service message sent",
+				"updateMessaggioServizio": "Service message update",
+				"deleteMessaggioServizio": "Service message deletion",
+				"createAllegatoMessaggioServizio": "Attachment added to a service message",
+				"deleteAllegatoMessaggioServizio": "Attachment removed from a service message",
+				"createAllegatoServizio": "Attachment added to the service",
+				"updateAllegatoServizio": "Service attachment update",
+				"deleteAllegatoServizio": "Service attachment deletion",
+				"updateAllegatoAPI": "API attachment update",
+				"deleteAllegatoAPI": "API attachment deletion",
+				"createAllegatoAPI": "Attachment added to the API",
+				"createTassonomia": "Taxonomy creation",
+				"updateTassonomia": "Taxonomy update",
+				"deleteTassonomia": "Taxonomy deletion",
+				"createTassonomiaCategoria": "Taxonomy category creation",
+				"deleteCategoria": "Taxonomy category deletion",
+				"updateCategoria": "Taxonomy category update",
+				"listaRisorseApi": "Resources read from the API specification",
+				"listaOperazioniWsdl": "Operations read from the WSDL",
+				"createMessaggioAdesione": "Subscription message sent",
+				"updateMessaggioAdesione": "Subscription message update",
+				"deleteMessaggioAdesione": "Subscription message deletion",
+				"createAllegatoMessaggioAdesione": "Attachment added to a subscription message",
+				"deleteAllegatoMessaggioAdesione": "Attachment removed from a subscription message",
+				"updateStatoMessaggioAdesione": "Subscription status change with message",
+				"retryConfigurazioneAutomaticaAdesione": "Automatic subscription configuration retry",
+				"saveConfigurazioneCustomProduzioneAdesione": "Subscription configuration update (production)",
+				"saveConfigurazioneCustomCollaudoAdesione": "Subscription configuration update (testing)",
+				"saveClientCollaudoAdesione": "Subscription client update (testing)",
+				"deleteClientCollaudoAdesione": "Subscription client removed (testing)",
+				"saveClientProduzioneAdesione": "Subscription client update (production)",
+				"deleteClientProduzioneAdesione": "Subscription client removed (production)",
+				"saveErogazioneCollaudoAdesione": "Subscription provision update (testing)",
+				"deleteErogazioneCollaudoAdesione": "Subscription provision removed (testing)",
+				"saveErogazioneProduzioneAdesione": "Subscription provision update (production)",
+				"deleteErogazioneProduzioneAdesione": "Subscription provision removed (production)"
+			},
+			"OPERAZIONE_PDND": {
+				"getStatus": "PDND status check",
+				"get_status": "PDND status check",
+				"getAgreement": "Agreement read",
+				"getAgreements": "Agreement search",
+				"getAgreementByPurpose": "Agreement read by purpose",
+				"getAgreementPurposes": "Agreement purposes read",
+				"getAgreementAttributes": "Agreement attributes read",
+				"approveAgreement": "Agreement approval",
+				"rejectAgreement": "Agreement rejection",
+				"suspendAgreement": "Agreement suspension",
+				"unsuspendAgreement": "Agreement reactivation",
+				"getPurpose": "Purpose read",
+				"approvePurpose": "Purpose approval",
+				"rejectPurpose": "Purpose rejection",
+				"suspendPurpose": "Purpose suspension",
+				"unsuspendPurpose": "Purpose reactivation",
+				"getEService": "E-service read",
+				"getEServiceDescriptors": "E-service versions read",
+				"getEServiceDescriptor": "E-service version read",
+				"downloadEServiceDescriptorDocument": "E-service document download",
+				"downloadEServiceDescriptorInterface": "E-service interface download",
+				"getOrganization": "Organization read",
+				"getOrganizationEServices": "Organization e-services search",
+				"upsertTenant": "Organization attribute assignment",
+				"revokeTenantAttribute": "Organization attribute revocation",
+				"createCertifiedAttribute": "Certified attribute creation",
+				"getAttribute": "Attribute read",
+				"getClient": "Client read",
+				"getJWKPublicKey": "Public key read",
+				"getSubscribers": "Consumers search",
+				"getEventsFromId": "Events read",
+				"getEservicesEventsFromId": "E-service events read",
+				"getKeysEventsFromId": "Key events read"
+			},
+			"TIPO_RISORSA": {
+				"adesioni": "Subscription",
+				"adesioni-export": "Subscriptions export",
+				"api": "API",
+				"audit": "Audit",
+				"aziende-esterne": "External company",
+				"classi-utente": "User class",
+				"client": "Client",
+				"configurazione": "Configuration",
+				"domini": "Domain",
+				"gruppi": "Group",
+				"notifiche": "Notification",
+				"organizzazioni": "Organization",
+				"profilo": "Profile",
+				"registrazione": "Registration",
+				"servizi": "Service",
+				"servizi-export": "Services export",
+				"servizi_gruppi": "Services and groups",
+				"soggetti": "Subject",
+				"tags": "Tag",
+				"tassonomie": "Taxonomy",
+				"tools": "Tools",
+				"utenti": "User",
+				"agreements": "Agreement",
+				"attributes": "Attribute",
+				"clients": "PDND client",
+				"eservices": "E-service",
+				"events": "Events",
+				"keys": "Key",
+				"organizations": "Tenant",
+				"purposes": "Purpose",
+				"subscribers": "Consumers",
+				"applicativi": "Application",
+				"diagnostica": "Diagnostics",
+				"erogazioni": "Provision",
+				"fruizioni": "Fruition",
+				"token-policy": "Token policy"
+			},
+			"CONTENUTI": {
+				"diff": "Applied changes",
+				"payload": "Received request",
+				"Parametri": "Parameters",
+				"Payload": "Request body",
+				"Prima": "Before",
+				"Dopo": "After",
+				"Aggiunti": "Added",
+				"Rimossi": "Removed",
+				"TroncatoBreve": "Truncated",
+				"Troncato": "Content truncated: it exceeded the maximum size",
+				"ModificheTroncate": "List of changes truncated",
+				"Nessuno": "No content recorded",
+				"NonVisualizzabile": "Value changed: the difference cannot be shown (confidential, truncated or binary data)",
+				"FilePayload": "Files in the body",
+				"DIGEST_TOOLTIP": "{{algoritmo}} fingerprint of the file: identifies the uploaded content",
+				"DIGEST_COPIA": "Copy fingerprint"
+			},
+			"CAMPO": {
+				"raw_data": "File content"
+			},
+			"AZIONE": {
+				"creazione": "Creation",
+				"modifica": "Change",
+				"eliminazione": "Deletion"
+			},
+			"ENTITA": {
+				"adesione": "Subscription",
+				"adesione_rate_limiting": "Subscription rate limiting",
+				"allegato_api": "API attachment",
+				"allegato_servizio": "Service attachment",
+				"api": "API",
+				"api_config": "API configuration",
+				"api_config_rate_limiting": "API rate limiting",
+				"api_config_url_invocazione": "API invocation URL",
+				"auth_type": "Expected authentication",
+				"azienda_esterna": "External company",
+				"categoria": "Category",
+				"classe_utente": "User class",
+				"client": "Client",
+				"client_adesione": "Subscription client",
+				"documento": "Document",
+				"dominio": "Domain",
+				"erogazione": "Provision",
+				"estensione_adesione": "Subscription data",
+				"estensione_api": "API data",
+				"estensione_client": "Client data",
+				"gruppo": "Group",
+				"messaggio_adesione": "Subscription message",
+				"messaggio_servizio": "Service message",
+				"organizzazione": "Organization",
+				"package_servizio": "Package component",
+				"referente_adesione": "Subscription referent",
+				"referente_dominio": "Domain referent",
+				"referente_servizio": "Service referent",
+				"servizio": "Service",
+				"servizio_gruppo": "Service group",
+				"soggetto": "Subject",
+				"stato_adesione": "Subscription status",
+				"stato_servizio": "Service status",
+				"tag": "Tag",
+				"tassonomia": "Taxonomy",
+				"utente": "User",
+				"utente_organizzazione": "Organization user"
 			}
 		},
 		"AUTHENTICATION": {
@@ -708,7 +1114,7 @@
 				"ViewSubtitle": "Domain data and options applied to its services.",
 				"GeneraleTag": "DOMAIN",
 				"GeneraleTitle": "General information",
-				"GeneraleDesc": "Name, description, tag and referent subject of the domain.",
+				"GeneraleDesc": "Name, description, tag and subjects of the domain.",
 				"VisibilitaTag": "ACCESS",
 				"VisibilitaTitle": "Visibility",
 				"VisibilitaDesc": "Who can see the services of the domain.",
@@ -727,7 +1133,10 @@
 			},
 			"MESSAGE": {
 				"RemoveConfirm": "Are you sure you want to delete the domain **{{nome}}**? This action cannot be undone.",
-				"MultiAdesioneHelp": "Enable it only if all the services of the domain must allow multiple subscriptions: the flag enforces multiple subscriptions on every service of the domain. If the domain mixes services with multiple and single subscriptions, leave it disabled and set the option on each service."
+				"ConfirmChangeOrganization": "The domain moves to another organization: the subject of the APIs of the domain services is reassigned automatically. Do you want to continue?",
+				"MultiAdesioneHelp": "Multiple subscriptions let the same subscribing organization have more than one subscription to the same service. Enable it only if all the services of the domain must allow multiple subscriptions: the flag enforces multiple subscriptions on every service of the domain. If the domain mixes services with multiple and single subscriptions, leave it disabled and set the option on each service.",
+				"OtherSubjectsHelp": "Referent subjects of the organization, to be associated with the APIs of the domain services. The referent subject is always included and is the default subject.",
+				"ChooseOrganizationFirst": "Choose the organization first"
 			},
 			"VALIDATION": {
 				"NameAlreadyExists": "A domain with this name already exists. Please choose another one."
@@ -741,9 +1150,11 @@
 				"DominiDeprecati": "Deprecated domains",
 				"IncludiDeprecati": "Include deprecated domains",
 				"Name": "Name",
+				"Organization": "Organization",
+				"OtherSubjects": "Other subjects",
 				"Private": "Private",
 				"Public": "Public",
-				"ReferentSubject": "Referent subject",
+				"ReferentSubject": "Referent subject (default)",
 				"Reserved": "reserved",
 				"SkipCollaudo": "Allow skipping testing",
 				"SoloDeprecati": "Deprecated only",
@@ -919,6 +1330,17 @@
 				"Add": "Add group",
 				"Edit": "Edit group",
 				"Root": "Root"
+			},
+			"SECTION": {
+				"EditSubtitle": "Fill in the group data.",
+				"ViewSubtitle": "Group data.",
+				"GeneraleTag": "GROUP",
+				"GeneraleTitle": "General information",
+				"GeneraleDesc": "Position in the tree, name, descriptions and logo of the group."
+			},
+			"MESSAGE": {
+				"HaFigli": "The group contains other groups: to delete it, first move or delete the groups it contains.",
+				"NessunLogo": "No logo"
 			}
 		},
 		"HTTP": {
@@ -1075,7 +1497,7 @@
 			"Dimensione": "Size",
 			"DisabilitaAdesione": "Disabled membership",
 			"DistributionType": "Distribution type",
-			"DocumentazioneTecnica": "Technical documentation",
+			"DocumentazioneTecnica": "Extended technical/functional description",
 			"Documents": "Documents",
 			"Domain": "Domain",
 			"DueDate": "Due date",
@@ -1182,6 +1604,7 @@
 			"Operazione": "Operation",
 			"Ora": "Hour",
 			"orario": "Hourly",
+			"OtherActions": "Other actions",
 			"Organization": "Organization",
 			"OrganizationExternalID": "Organization External ID",
 			"OrganizationID": "Organization ID",
@@ -1290,6 +1713,7 @@
 			"Role": "Role",
 			"RootGroup": "No parent",
 			"ruolo": "Role",
+			"ruolo_api": "Who exposes the API",
 			"ruolo_referente": "Referent role",
 			"ScheduledExpeditionDate": "Scheduled expedition date",
 			"SearchType": "Search Type",
@@ -1379,13 +1803,13 @@
 			"TYP": "Type",
 			"Type": "Type",
 			"Url": "Url",
-			"url_collaudo": "Internal Url Base (Testing)",
+			"url_collaudo": "Backend base URL (Testing)",
 			"rate_limiting": {
 				"quota_totale": "Rate limiting: overall quota",
 				"quota_fruitore": "Rate limiting: maximum quota per subscriber"
 			},
 			"url_esposizione": "Exposure URL",
-			"url_produzione": "Internal Url Base (Production)",
+			"url_produzione": "Backend base URL (Production)",
 			"url_redirezione": "URL Redirect",
 			"UrlInvocazione": "Invocation URL",
 			"User": "User",
@@ -1425,6 +1849,7 @@
 				"id_logico": "Unique identifier for the subscription, useful to distinguish multiple subscriptions from the same organization to the same service.",
 				"referente": "Specify the organizational responsible for this subscription (e.g. IT manager, company contact). Will receive institutional communications about the service.",
 				"referente_tecnico": "Specify who will manage the technical integration and support the subscription setup (e.g. software vendor, system integrator). Can be the same person as the referent. Will receive technical communications.",
+				"tipo_referente": "The referent is the organizational owner of the subscription; the technical referent handles its technical integration and receives technical communications.",
 				"FORM": {
 					"POPOVER": {
 						"id_servizio-": "Field description **service_id** field description with multiple lines and markdown text.\n- Item 1\n- item 2",
@@ -1439,6 +1864,7 @@
 				"POPOVER": {
 					"nome": ""
 				},
+				"ruolo": "In almost all cases the API is exposed by the organization providing the service and called by the subscribing organizations, so keep the default value. Choose \"Subscribing organization\" only if each subscriber must expose the API to receive calls from the organization providing the service, for example a callback with the outcome of a previously sent request. The choice cannot be changed after the API is created.",
 				"url_invocazione": "URLs the API is exposed on in this environment, chosen among those defined in the configuration."
 			},
 			"SERVICE": {
@@ -1453,16 +1879,20 @@
 				"classi": "User classes allowed to see the service when visibility is «restricted»: only users belonging to the selected classes can access it.",
 				"referente": "Organizational owner of the service: receives institutional communications and approves subscriptions.",
 				"referente_tecnico": "Technical owner of the service: handles integration aspects and receives technical communications.",
+				"tipo_referente": "The referent is the organizational owner of the service and approves subscriptions; the technical referent handles its integration and receives technical communications.",
+				"referente_non_in_lista": "If the referent or the technical referent is not in the list, they must first sign in to the Catalogue to register. Then the administrator of their organization, a manager or a coordinator must enable them as API operator of the organization.",
 				"descrizione_sintetica": "Short description of the service (one or two sentences) shown in the catalog list.",
 				"tags": "Keywords to categorize the service and make it easier to find. Press Enter to add each tag.",
 				"termini_ricerca": "Additional terms (synonyms, acronyms) separated by commas, e.g. «registry, ANPR»: they improve service search and do not appear on the service page.",
 				"fruizione": "The service is provided as an intermediary by an entity of your organization: the entity and the providing subject must be specified.",
 				"fruizione_interna": "The service is implemented within your organization.",
-				"fruizione_esterna": "The service is implemented by an external organization. Your organization makes it available to its subscribers, acting as an intermediary.",
+				"fruizione_esterna": "The service is implemented by an organization external to the entity that makes it available to its subscribers, acting as an intermediary.",
 				"package": "Groups several services (components) into a single service to subscribe to; a package has no APIs of its own.",
 				"skip_collaudo": "The service goes straight to production: the testing phase is skipped.",
-				"adesione_disabilitata": "The service remains visible in the catalog but subscriptions cannot be requested.",
-				"multi_adesione": "Allows the same subscribing subject to have more than one subscription to the service.",
+				"adesione_disabilitata": "The service can be browsed in the catalog but cannot be subscribed to.",
+				"multi_adesione": "The same subscribing organization can have more than one subscription to the service, for example for different applications or purposes. Each subscription has an identifier that distinguishes it.",
+				"allegati_descrittori": "API descriptors (OpenAPI/Swagger, WSDL, etc.) must not be uploaded as attachments: they are uploaded in the API section, when the service API is created. Attachments are for documentation (manuals, functional specifications, etc.).",
+				"opzioni_adesione": "With no option selected, each subscribing organization can subscribe to the service only once, including the providing organization when it subscribes to its own service.",
 				"note": "Internal notes about the service, visible to the referents. On the catalog page they can be shown to the users with the roles enabled by the configuration."
 			},
 			"SETTINGS": {
@@ -1480,6 +1910,11 @@
 				"GeneralInformations": "General informations",
 				"GeneralInformations_sub": ""
 			}
+		},
+		"MIEI_DOMINI": {
+			"NessunDominio": "No domain to manage",
+			"Title": "My domains",
+			"NessunDominioHelp": "You are not a referent of any domain of the organization in session: if you work for several organizations, try switching it."
 		},
 		"MENU": {
 			"AddService": "Add service",
@@ -1533,6 +1968,7 @@
 			"OpenInNewWindow": "Open in new window",
 			"Organizations": "Organizations",
 			"Pdnd": "PDND",
+			"RegistroOperazioni": "Audit",
 			"Services": "Services",
 			"ServicesApi": "API",
 			"Settings": "Settings",
@@ -1551,6 +1987,8 @@
 		},
 		"MESSAGE": {
 			"ApiModificabiliSoloDescrizioneNote": "The service is no longer a draft: only the description and the notes can be edited.",
+			"SolaLettura": "Read-only catalogue: services, subscriptions and other data cannot be created or modified.",
+			"SolaLetturaGestore": "Read-only catalogue for other users: as a manager you can still make changes.",
 			"NoElements": "No elements",
 			"AdesioneDisabilitata": "Subscription is disabled for this service",
 			"AdesioneGiaEsistente": "Your organization already has an active subscription. This service does not allow multiple subscriptions",
@@ -1626,7 +2064,7 @@
 							"DISABLED": "Membership disabled for service [{{servizio}}]",
 							"VISIBILITY": "Service [{{servizio}}] visibility does not allow direct memberships",
 							"SUBJECT": {
-								"MISMATCH": "Subject [{{soggetto}}] does not match providing subject [{{soggettoInterno}}] for fruition [{{servizio}}]"
+								"MISMATCH": "Subject [{{soggetto}}] does not match the internal subjects [{{soggettoInterno}}] of fruition [{{servizio}}]"
 							}
 						}
 					}
@@ -1663,7 +2101,8 @@
 								"FOUND": "Invocation URL [{{identificativo}}] not available in the configuration for the {{ambiente}} environment"
 							}
 						},
-						"VISIBILITY": "Visibility [{{visibilita}}] not allowed"
+						"VISIBILITY": "Visibility [{{visibilita}}] not allowed",
+						"SOGGETTO": "Subject [{{idSoggetto}}] is not among the subjects of domain [{{dominio}}] allowed by the API profiles: [{{soggettiAmmessi}}]"
 					},
 					"404": {
 						"DEFAULT": "API [{{idApi}}] not found",
@@ -1708,6 +2147,11 @@
 								"ROLE": "User [{{nomeUtente}} {{cognomeUtente}}] does not have at least the API Operator role in organization [{{orgNome}}] and cannot be its referent"
 							}
 						},
+						"REFERENTE": {
+							"DOMINIO": {
+								"RIMOZIONE": "The domain referent can only remove technical referents"
+							}
+						},
 						"RATE": {
 							"LIMITING": {
 								"RUOLI": {
@@ -1725,8 +2169,15 @@
 								"ABILITATI": "You do not have a role enabled to modify the property group [{{gruppo}}]"
 							}
 						},
+						"SOGGETTO": {
+							"API": "The API subject [{{soggetto}}] can only be chosen by the manager",
+							"ADESIONE": "The subscribing subject [{{soggetto}}] of a fruition can only be chosen by the manager: use the domain default subject [{{soggettoDefault}}]"
+						},
 						"RUOLO": {
 							"PDND": "You do not have the required PDND administrator role for this operation"
+						},
+						"SOLA": {
+							"LETTURA": "The catalogue is in read-only mode: the operation is allowed to the manager only"
 						},
 						"AMM": {
 							"ORG": {
@@ -1830,6 +2281,11 @@
 						},
 						"MULTI": {
 							"ADESIONE": "Unable to enable multiple subscriptions on domain [{{nome}}]: {{numeroServizi}} services of the domain do not allow multiple subscriptions"
+						},
+						"SOGGETTO": {
+							"IN": {
+								"USO": "Cannot remove subject [{{nomeSoggetto}}] from domain [{{dominio}}]: it is associated with {{numeroApi}} APIs of the domain services"
+							}
 						}
 					},
 					"404": "Domain [{{idDominio}}] not found",
@@ -1905,7 +2361,7 @@
 							}
 						},
 						"INTERVAL": "Time interval [{{inizio}} - {{fine}}] not valid",
-						"SOGGETTO": "Subject [{{soggetto}}] is not the referent subject of the domain of the monitored service"
+						"SOGGETTO": "Subject [{{soggetto}}] is not one of the subjects of the APIs of the monitored service"
 					},
 					"403": {
 						"DEFAULT": "You do not have a role enabled to monitor the service",
@@ -1929,6 +2385,9 @@
 				"NoDeleteGruppi": "The group cannot be deleted.",
 				"NoDeleteReferent": "The referent cannot be deleted.",
 				"NoMessageError": "There are no error messages.",
+				"AUD": {
+					"404": "Operation [{{idOperazione}}] not found in the audit log"
+				},
 				"NTF": {
 					"400": {
 						"RECIPIENT": "Notification recipient [{{destinatario}}] not valid"
@@ -2032,6 +2491,9 @@
 							"ORG": {
 								"ADERENTE": "Subject [{{nome}}] is the default subject of the adhering organization [{{organizzazione}}] and cannot be set as non-adhering"
 							}
+						},
+						"DOMINIO": {
+							"ORGANIZZAZIONE": "Subject [{{nome}}] is associated with domain [{{dominio}}] together with subjects of another organization: to move it, change the referent subject of the domain first"
 						},
 						"HAS": {
 							"DOMAINS": "Subject [{{nome}}] has active domains"
@@ -2223,9 +2685,12 @@
 							"COMPATIBILITA": "Profile [{{profilo}}] compatible only with [{{compatibilita}}] APIs",
 							"DOMINIO": "Profile [{{profilo}}] not allowed in domain [{{dominio}}]",
 							"GOVWAY": "GovWay interoperability profile [{{valore}}] not valid: allowed values [{{valoriAmmessi}}]",
-							"SOGGETTO": "Profile [{{profilo}}] not allowed for subject [{{soggetto}}], referent of domain [{{dominio}}]",
+							"SOGGETTO": "No subject of domain [{{dominio}}] is allowed by profiles [{{profilo}}]",
 							"TIPO": {
 								"DOMINIO": "Profile [{{profilo}}] allowed only for domain type [{{tipoDominio}}]"
+							},
+							"URL": {
+								"INVOCAZIONE": "Profiles [{{profilo}}] and [{{profiloDiscordante}}] define different invocation URLs in domain [{{dominio}}]: use profiles with the same URL"
 							}
 						},
 						"RANGE": "Value [{{valore}}] out of allowed range [{{min}} - {{max}}]",
@@ -2250,6 +2715,9 @@
 						},
 						"COMPLEX": "Semantically invalid complex entity update",
 						"DEFAULT": "Semantically invalid request",
+						"PROFILO": {
+							"GOVWAY": "Profile [{{profilo}}] is not compatible with the GovWay interoperability profile of the API: the profile requires [{{profiloGovwayProfilo}}], the API uses [{{profiloGovwayApi}}]"
+						},
 						"REFERENTI": {
 							"ORGANIZZAZIONE": "Referents [{{referenti}}] are not associated with organization [{{orgNome}}] with at least the API Operator role: replace them or assign them the role before moving the resource to the organization"
 						}
@@ -2349,6 +2817,7 @@
 			"SelectTaxonomytHelp": "Choose a taxonomy and press the \"Submit\" button",
 			"SelectVisibilty": "Select visibility...",
 			"Sign_in_message": "Sign in with your account",
+			"SoggettoApiHelp": "Subject the API is configured with on GovWay, among the domain subjects allowed by the chosen profiles. The first one is assigned automatically.",
 			"TypeToSearchText": "Type to search...",
 			"Unimplemented": "Unimplemented yet",
 			"VALIDATION": {
@@ -2476,7 +2945,7 @@
 		},
 		"PLACEHOLDER": {
 			"DescrizioneSintetica": "",
-			"DocumentazioneTecnica": "Enter the technical documentation of the service here (e.g. specifications, requirements, limitations, etc.)",
+			"DocumentazioneTecnica": "Enter the extended description of the service here: specifications, requirements, limitations",
 			"PasteYourPrivateKey": "Paste your private key here...",
 			"Search": "Search...",
 			"SelectCategoria": "Select a category",
@@ -2686,15 +3155,17 @@
 			"erogato_soggetto_dominio": "Provided by domain subject",
 			"ErogatoSoggettoAderente": {
 				"none": "",
-				"plural": "Service APIs provided by the participating entity",
-				"singular": "Service API provided by the participating entity",
-				"title": "Service API provided by the participating entity"
+				"opzione": "Subscribing organization (callback or outcome API)",
+				"plural": "APIs exposed by the subscribing organizations",
+				"singular": "API exposed by the subscribing organizations",
+				"title": "API exposed by the subscribing organizations"
 			},
 			"ErogatoSoggettoDominio": {
 				"none": "",
-				"plural": "Service APIs provided by {{soggetto}}",
-				"singular": "Service API provided by {{soggetto}}",
-				"title": "Service API provided by {{soggetto}}"
+				"opzione": "Organization providing the service ({{soggetto}})",
+				"plural": "APIs exposed by {{soggetto}}",
+				"singular": "API exposed by {{soggetto}}",
+				"title": "API exposed by {{soggetto}}"
 			},
 			"referente": "Referent",
 			"referente_adesione": "Subscription referent",
@@ -2951,6 +3422,7 @@
 			},
 			"TITLE": {
 				"EditAttachments": "Edit attachments",
+				"AddAttachment": "Add attachment",
 				"AddAttachment-generico": "Add generic attachment",
 				"AddAttachment-specifica": "Add specification attachment",
 				"AddAttachments": "Add attachments",
@@ -3243,6 +3715,16 @@
 						"Title": "Approve purpose",
 						"Description": "The purpose is activated with the expected load requested by the subscriber.",
 						"Confirm": "Approve"
+					},
+					"reject": {
+						"Title": "Reject increase",
+						"Description": "The increase request is rejected: the purpose keeps its current expected load.",
+						"Confirm": "Reject"
+					},
+					"rejectFirst": {
+						"Title": "Reject purpose",
+						"Description": "The purpose is rejected: to use the e-service the subscriber will have to submit a new one.",
+						"Confirm": "Reject"
 					}
 				}
 			},
@@ -3268,7 +3750,9 @@
 					"suspend": "Purpose «{{name}}» suspended.",
 					"unsuspend": "Purpose «{{name}}» reactivated.",
 					"StillSuspended": "The producer suspension was revoked, but the purpose is still suspended (suspended by: {{who}}).",
-					"approveFirst": "Purpose «{{name}}» approved."
+					"approveFirst": "Purpose «{{name}}» approved.",
+					"reject": "Increase of purpose «{{name}}» rejected.",
+					"rejectFirst": "Purpose «{{name}}» rejected."
 				}
 			},
 			"FirstApprovalRequest": "First approval pending"
@@ -3333,9 +3817,10 @@
 			"Configurations": "Configurations",
 			"Connettivita": "Connectivity",
 			"Dashboard": "Dashboard",
+			"DeleteGroup": "Delete the group",
 			"DeleteUserClass": "Delete User Class",
 			"Descrizione": "",
-			"DocumentazioneTecnica": "Technical documentation",
+			"DocumentazioneTecnica": "Extended technical/functional description",
 			"Domains": "Domains",
 			"EditAdesione": "Edit Adesione",
 			"EditApi": "Edit API",
@@ -3693,6 +4178,8 @@
 			"componente": "Component",
 			"default": "Default",
 			"EreditataDominio": "Inherited from the domain",
+			"StessaDelDominio": "Same visibility as the domain ({{visibilita}})",
+			"StessaDelDominioNonScelto": "Same visibility as the domain",
 			"generico": "Generic",
 			"gestore": "Manager",
 			"private": "Private",
@@ -3844,6 +4331,8 @@
 			},
 			"STORICO": {
 				"A": "to",
+				"ConfigurazioneAutomatica": "Automatic configuration",
+				"ConfigurazioneAutomaticaPerConto": "Automatic configuration (on behalf of {{utente}})",
 				"Creazione": "Creation",
 				"Da": "from",
 				"Nessuno": "No status change recorded.",
