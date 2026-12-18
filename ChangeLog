@@ -9,6 +9,8 @@
 	  schede di transazioni, configurazioni e verifiche raggiungibili da tastiera, intestazioni dei
 	  referenti dell'adesione con pulsante nativo, voci dei menu senza paragrafi nei pulsanti, flag
 	  correlati raggruppati, scritta d'ambiente in rem.
+	Issue 529: vite 7.3.8 e override di semver (5.7.3, 6.3.2, 7.8.6); soppressione OWASP per il
+	  DOMPurify incluso in swagger-ui-dist (bypass di SAFE_FOR_TEMPLATES, opzione non usata).
 
 2026-12-17  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 

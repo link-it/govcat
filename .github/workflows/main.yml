@@ -237,6 +237,7 @@ jobs:
             --nvdApiKey ${{ secrets.NVD_API_KEY }}
             --suppression tools/owasp/suppression/image-size.xml
             --suppression tools/owasp/suppression/esbuild.xml
+            --suppression tools/owasp/suppression/dompurify-swagger-ui.xml
       - name: Upload HTML report artifact
         uses: actions/upload-artifact@v6
         with:
