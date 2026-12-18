@@ -466,7 +466,7 @@
                   <div class="accordion-item border-top mt-1 mt-3">
                     <div class="d-flex justify-content-between align-items-center border-bottom px-3 py-2">
                       <button tabindex="0" class="accordion-button shadow-none collapsed px-0 py-2 bg-white d-flex gap-2" data-bs-toggle="collapse" data-bs-target="#service-referents" aria-expanded="false" aria-controls="service-referents">
-                        <h5 class="mb-0">{{ 'APP.ADESIONI.TITLE.ServiceReferents' | translate }}</h5>
+                        <span class="h5 mb-0">{{ 'APP.ADESIONI.TITLE.ServiceReferents' | translate }}</span>
                         <span class="badge badge-info badge-pill gp-badge sm">{{ serviceReferents.length }}</span>
                       </button>
                     </div>
@@ -513,7 +513,7 @@
                   <div class="accordion-item border-top mt-3">
                     <div class="d-flex justify-content-between align-items-center border-bottom px-3 py-2">
                       <button tabindex="0" class="accordion-button shadow-none collapsed px-0 py-2 bg-white d-flex gap-2" data-bs-toggle="collapse" data-bs-target="#domain-referents" aria-expanded="false" aria-controls="domain-referents">
-                        <h5 class="mb-0">{{ 'APP.ADESIONI.TITLE.DomainReferents' | translate }}</h5>
+                        <span class="h5 mb-0">{{ 'APP.ADESIONI.TITLE.DomainReferents' | translate }}</span>
                         <span class="badge badge-info badge-pill gp-badge sm">{{ domainReferents.length }}</span>
                       </button>
                     </div>
@@ -1224,14 +1224,12 @@
       <!-- Referenti adesione -->
       @let openA = isReferentGroupOpen('adesione');
       <div class="lnk-ref-group" [class.is-open]="openA">
-        <div class="lnk-ref-group-hd" role="button" tabindex="0"
-             [attr.aria-expanded]="openA"
-             (click)="toggleReferentGroup('adesione')"
-             (keydown.enter)="toggleReferentGroup('adesione')"
-             (keydown.space)="toggleReferentGroup('adesione'); $event.preventDefault()">
+        <div class="lnk-ref-group-hd" (click)="toggleReferentGroup('adesione')">
           <h3 class="h4">
-            {{ 'APP.ADESIONI.TITLE.Referents' | translate }}
-            <span class="lnk-ref-count">{{ referents.length }}</span>
+            <button type="button" class="lnk-ref-group-toggle" [attr.aria-expanded]="openA">
+              {{ 'APP.ADESIONI.TITLE.Referents' | translate }}
+              <span class="lnk-ref-count">{{ referents.length }}</span>
+            </button>
           </h3>
           @if (openA && (isEdit || (updateMapper | mapper:canAddMapper)) && !_addReferentOpen) {
             <button type="button" class="lnk-btn lnk-btn-sm"
@@ -1275,14 +1273,12 @@
       <!-- Referenti servizio -->
       @let openS = isReferentGroupOpen('servizio');
       <div class="lnk-ref-group" [class.is-open]="openS">
-        <div class="lnk-ref-group-hd" role="button" tabindex="0"
-             [attr.aria-expanded]="openS"
-             (click)="toggleReferentGroup('servizio')"
-             (keydown.enter)="toggleReferentGroup('servizio')"
-             (keydown.space)="toggleReferentGroup('servizio'); $event.preventDefault()">
+        <div class="lnk-ref-group-hd" (click)="toggleReferentGroup('servizio')">
           <h3 class="h4">
-            {{ 'APP.ADESIONI.TITLE.ServiceReferents' | translate }}
-            <span class="lnk-ref-count">{{ serviceReferents.length }}</span>
+            <button type="button" class="lnk-ref-group-toggle" [attr.aria-expanded]="openS">
+              {{ 'APP.ADESIONI.TITLE.ServiceReferents' | translate }}
+              <span class="lnk-ref-count">{{ serviceReferents.length }}</span>
+            </button>
           </h3>
           <i class="bi bi-chevron-down lnk-ref-group-chev"
              [class.is-open]="openS"
@@ -1300,14 +1296,12 @@
       <!-- Referenti dominio -->
       @let openD = isReferentGroupOpen('dominio');
       <div class="lnk-ref-group" [class.is-open]="openD">
-        <div class="lnk-ref-group-hd" role="button" tabindex="0"
-             [attr.aria-expanded]="openD"
-             (click)="toggleReferentGroup('dominio')"
-             (keydown.enter)="toggleReferentGroup('dominio')"
-             (keydown.space)="toggleReferentGroup('dominio'); $event.preventDefault()">
+        <div class="lnk-ref-group-hd" (click)="toggleReferentGroup('dominio')">
           <h3 class="h4">
-            {{ 'APP.ADESIONI.TITLE.DomainReferents' | translate }}
-            <span class="lnk-ref-count">{{ domainReferents.length }}</span>
+            <button type="button" class="lnk-ref-group-toggle" [attr.aria-expanded]="openD">
+              {{ 'APP.ADESIONI.TITLE.DomainReferents' | translate }}
+              <span class="lnk-ref-count">{{ domainReferents.length }}</span>
+            </button>
           </h3>
           <i class="bi bi-chevron-down lnk-ref-group-chev"
              [class.is-open]="openD"

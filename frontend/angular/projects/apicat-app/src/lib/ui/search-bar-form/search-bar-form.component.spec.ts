@@ -203,6 +203,15 @@ describe('SearchBarFormComponent', () => {
         expect(component._getSortLabel('testField')).toEqual('Test Label');
     });
 
+    it('should use the placeholder without trailing dots as label of the search field', () => {
+        component.placeholder = 'Cerca per utente o filtra le operazioni...';
+        expect(component._queryLabel).toBe('Cerca per utente o filtra le operazioni');
+        component.placeholder = 'Cerca…';
+        expect(component._queryLabel).toBe('Cerca');
+        component.placeholder = '';
+        expect(component._queryLabel).toBe('');
+    });
+
     it('should emit onSearch event with query when simple is true', () => {
         component.simple = true;
         component.query = 'testQuery';

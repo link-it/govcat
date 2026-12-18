@@ -880,6 +880,7 @@
 			"OpenCalendar": "Apri il calendario",
 			"ToggleFilters": "Mostra o nascondi i filtri",
 			"CloseSidebar": "Chiudi la barra laterale",
+			"OpenSidebar": "Apri la barra laterale",
 			"Collapse": "Contrai",
 			"CollapseSidebar": "Comprimi la barra laterale",
 			"Confirm": "Conferma",
@@ -3190,7 +3191,11 @@
 			"FilterFields": "Filtri di ricerca",
 			"NoRecentSearches": "Non hai ricerche recenti",
 			"RecentSearches": "Ricerche recenti",
-			"View": "Vista"
+			"View": "Vista",
+			"ClearSearch": "Svuota la ricerca",
+			"SearchOptions": "Opzioni di ricerca",
+			"SortAscending": "Ordinamento crescente",
+			"SortDescending": "Ordinamento decrescente"
 		},
 		"SERVICES": {
 			"NOTA_VETRINA": {

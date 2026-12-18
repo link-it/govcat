@@ -33,13 +33,13 @@
                 </div>
                 <div class="gl-new-dropdown-item-text-wrapper">
                   <div class="gl-font-weight-bold">{{ org.organizzazione.nome }}</div>
-                  <p class="gl-new-dropdown-item-text-primary m-0">
+                  <span class="gl-new-dropdown-item-text-primary m-0">
                     @if (roleLabelKey(org); as key) {
                       {{ key | translate }}
                     } @else {
                       {{ 'APP.ORGANIZATION_SWITCHER.NoRole' | translate }}
                     }
-                  </p>
+                  </span>
                 </div>
               </button>
               @if (canManage(org)) {

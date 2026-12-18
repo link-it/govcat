@@ -20,6 +20,8 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 
+import { onTablistKeydown } from '@app/utils/tablist-keyboard';
+
 export type PillTabBadgeTone = 'pending' | 'warning' | 'info' | 'success';
 
 export interface PillTabBadge {
@@ -69,6 +71,14 @@ export class PillTabsComponent {
   @Input() truncate: boolean = false;
 
   @Output() activeChange = new EventEmitter<string>();
+
+  readonly onTablistKeydown = onTablistKeydown;
+
+  /** Unica scheda raggiungibile col Tab: quella attiva, altrimenti la prima. */
+  isTabStop(key: string): boolean {
+    const items = this._items();
+    return items.some(t => t.key === this._active()) ? key === this._active() : key === items[0]?.key;
+  }
 
   select(key: string): void {
     if (key === this._active()) { return; }

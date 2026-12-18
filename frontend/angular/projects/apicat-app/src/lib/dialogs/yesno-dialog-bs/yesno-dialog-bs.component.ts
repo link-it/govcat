@@ -21,13 +21,14 @@ import { Subject } from 'rxjs';
 
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { MarkdownModule } from 'ngx-markdown';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
     selector: 'app-yesno-dialog-bs',
     templateUrl: './yesno-dialog-bs.component.html',
     styleUrls: ['./yesno-dialog-bs.component.scss'],
     standalone: true,
-    imports: [MarkdownModule]
+    imports: [MarkdownModule, TranslateModule]
 })
 export class YesnoDialogBsComponent implements OnInit {
 

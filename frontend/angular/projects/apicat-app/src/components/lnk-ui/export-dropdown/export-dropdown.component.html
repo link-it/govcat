@@ -33,12 +33,12 @@
                           }
                           @if (submenu.title) {
                             <div class="gl-new-dropdown-item-text-wrapper me-0">
-                              <p class="gl-new-dropdown-item-text-primary d-flex justify-content-between align-items-center">
+                              <span class="gl-new-dropdown-item-text-primary d-flex justify-content-between align-items-center">
                                 <span>{{ submenu.title | translate }}</span>
                                 @if (menu.badge) {
                                   <span class="gl-badge badge badge-pill badge-neutral sm js-assigned-mr-count gl-ml-auto">{{ menu.badge }}</span>
                                 }
-                              </p>
+                              </span>
                             </div>
                           }
                         </button>
@@ -63,12 +63,12 @@
                       }
                       @if (menu.title) {
                         <div class="gl-new-dropdown-item-text-wrapper me-0">
-                          <p class="gl-new-dropdown-item-text-primary d-flex justify-content-between align-items-center">
+                          <span class="gl-new-dropdown-item-text-primary d-flex justify-content-between align-items-center">
                             <span>{{ menu.title | translate }}</span>
                             @if (menu.badge) {
                               <span class="gl-badge badge badge-pill badge-neutral sm js-assigned-mr-count gl-ml-auto">{{ menu.badge }}</span>
                             }
-                          </p>
+                          </span>
                         </div>
                       }
                     </button>
@@ -87,9 +87,9 @@
           <li class="gl-new-dropdown-item">
             <button type="button" class="dropdown-item" (click)="onAction(ActionEnum.DESELECT_ALL)">
               <div class="gl-new-dropdown-item-text-wrapper me-0">
-                <p class="gl-new-dropdown-item-text-primary d-flex justify-content-start">
+                <span class="gl-new-dropdown-item-text-primary d-flex justify-content-start">
                   <span>{{ 'APP.MENU.DeselectAll' | translate }}</span>
-                </p>
+                </span>
               </div>
             </button>
           </li>

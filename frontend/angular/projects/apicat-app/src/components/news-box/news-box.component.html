@@ -21,7 +21,7 @@
     <span class="flex-grow-1 news-area-title">{{ title }}</span>
     @if (showClose) {
       <div class="d-flex">
-        <button aria-disabled="false" aria-label="Close alert" type="button" class="btn btn-default btn-sm gl-button btn-default-tertiary p-1">
+        <button aria-disabled="false" [attr.aria-label]="'APP.BUTTON.Close' | translate" type="button" class="btn btn-default btn-sm gl-button btn-default-tertiary p-1">
           <i class="bi bi-x-lg"></i>
         </button>
       </div>

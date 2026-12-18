@@ -18,11 +18,14 @@
  */
 import { Component, Input, OnInit } from '@angular/core';
 
+import { TranslateModule } from '@ngx-translate/core';
+
 @Component({
   selector: 'app-news-box',
   templateUrl: './news-box.component.html',
   styleUrls: ['./news-box.component.scss'],
-  standalone: true
+  standalone: true,
+  imports: [TranslateModule]
 })
 export class NewsBoxComponent implements OnInit {
 

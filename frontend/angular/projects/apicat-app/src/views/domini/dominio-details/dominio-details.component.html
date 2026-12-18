@@ -64,7 +64,7 @@
                         <i class="bi bi-journal-text" aria-hidden="true"></i>
                       </div>
                       <div class="gl-new-dropdown-item-text-wrapper">
-                        <p class="gl-new-dropdown-item-text-primary">{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}</p>
+                        <span class="gl-new-dropdown-item-text-primary">{{ 'APP.AUDIT_OPS.TITLE.RegistroOperazioni' | translate }}</span>
                       </div>
                     </button>
                   </li>
@@ -81,7 +81,7 @@
                         <i class="bi bi-trash text-danger"></i>
                       </div>
                       <div class="gl-new-dropdown-item-text-wrapper">
-                        <p class="gl-new-dropdown-item-text-primary">{{ 'APP.DOMINI.DeleteDomain' | translate }}</p>
+                        <span class="gl-new-dropdown-item-text-primary">{{ 'APP.DOMINI.DeleteDomain' | translate }}</span>
                       </div>
                     </button>
                   </li>
@@ -409,11 +409,11 @@
             <header class="lnk-phase-section-hd">
               <div class="ps-meta">
                 <span class="ps-tag">{{ 'APP.DOMINI.SECTION.OpzioniTag' | translate }}</span>
-                <h2 class="ps-title">{{ 'APP.DOMINI.SECTION.OpzioniTitle' | translate }}</h2>
+                <h2 class="ps-title" id="dominio-opzioni-title">{{ 'APP.DOMINI.SECTION.OpzioniTitle' | translate }}</h2>
                 <p class="ps-desc">{{ 'APP.DOMINI.SECTION.OpzioniDesc' | translate }}</p>
               </div>
             </header>
-            <div class="lnk-phase-section-body">
+            <div class="lnk-phase-section-body" role="group" aria-labelledby="dominio-opzioni-title">
               <div class="form-group skip_collaudo">
                 <span class="label-bold label-checkbox" aria-hidden="true">{{ 'APP.DOMINI.LABEL.SkipCollaudo' | translate }}</span>
                 @if (_isEdit) {

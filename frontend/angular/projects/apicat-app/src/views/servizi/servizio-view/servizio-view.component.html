@@ -210,14 +210,14 @@
                       <li class="gl-new-dropdown-item">
                         <button type="button" class="dropdown-item" (click)="_openPdndDialog('informations')">
                           <div class="gl-new-dropdown-item-text-wrapper">
-                            <p class="gl-new-dropdown-item-text-primary">{{ 'APP.SERVICES.MENU.PDNDGeneralInformations' | translate }}</p>
+                            <span class="gl-new-dropdown-item-text-primary">{{ 'APP.SERVICES.MENU.PDNDGeneralInformations' | translate }}</span>
                           </div>
                         </button>
                       </li>
                       <li class="gl-new-dropdown-item">
                         <button type="button" class="dropdown-item" (click)="_openPdndDialog('subscribers')">
                           <div class="gl-new-dropdown-item-text-wrapper">
-                            <p class="gl-new-dropdown-item-text-primary">
+                            <span class="gl-new-dropdown-item-text-primary">
                               {{ 'APP.SERVICES.MENU.PDNDUsers' | translate }}
                               @if (_pdndInAttesa) {
                                 <span class="pdnd-badge">
@@ -225,7 +225,7 @@
                                   <span class="visually-hidden">{{ 'APP.SERVICES.PDND_PENDING' | translate: { count: _pdndInAttesa } }}</span>
                                 </span>
                               }
-                            </p>
+                            </span>
                           </div>
                         </button>
                       </li>

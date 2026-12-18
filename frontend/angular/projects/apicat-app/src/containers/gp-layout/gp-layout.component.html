@@ -83,7 +83,7 @@
                         <a role="button" tabindex="0" class="gl-link cursor-pointer supports-new-tab" [class.has-sub-items]="_item?.children?.length" (click)="_onClickMenu($event, _item)">
                           <span class="nav-icon-container">
                             @if (sidebarNavHelper.hasIcon(_item)) {
-                              <span class="material-icons-outlined">{{ _item.icon}}</span>
+                              <span class="material-icons-outlined" aria-hidden="true">{{ _item.icon}}</span>
                             }
                             @if (sidebarNavHelper.hasIconBs(_item)) {
                               <i class="bi bi-{{ _item.iconBs}}"></i>
@@ -119,7 +119,7 @@
                                   @if (false) {
                                     <span class="nav-icon-container">
                                       @if (sidebarNavHelper.hasIcon(_subItem)) {
-                                        <span class="material-icons-outlined">{{ _subItem.icon}}</span>
+                                        <span class="material-icons-outlined" aria-hidden="true">{{ _subItem.icon}}</span>
                                       }
                                     </span>
                                   }
@@ -188,11 +188,11 @@
           }
           <div class="toggle-area">
             <a role="button" tabindex="0" class="toggle-sidebar-button js-toggle-sidebar qa-toggle-sidebar rspec-toggle-sidebar position-relative" title="Toggle sidebar [v.{{ version }}]" type="button" (click)="__toggelCollapse()">
-              <span class="material-icons-outlined">{{ (_sideBarCollapsed) ? 'keyboard_double_arrow_right' : 'keyboard_double_arrow_left' }}</span>
+              <span class="material-icons-outlined" aria-hidden="true">{{ (_sideBarCollapsed) ? 'keyboard_double_arrow_right' : 'keyboard_double_arrow_left' }}</span>
               <span class="collapse-text gp-ml-3">{{ 'APP.BUTTON.CollapseSidebar' | translate }}</span>
             </a>
             <button name="button" type="button" class="close-nav-button position-relative" (click)="__closeSideBar()" title="[v.{{ version }}]">
-              <span class="material-icons-outlined">close</span>
+              <span class="material-icons-outlined" aria-hidden="true">close</span>
               <span class="collapse-text gl-ml-3">{{ 'APP.BUTTON.CloseSidebar' | translate }}</span>
             </button>
           </div>

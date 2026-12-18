@@ -130,7 +130,7 @@
     <form [formGroup]="_editFormGroupErogazioni" (submit)="_onSaveModalErogazioni(_editFormGroupErogazioni.value)">
       <div class="modal-header pb-2">
         <h5 class="modal-title pull-left">{{ 'APP.ADESIONI.TITLE.ConfigurationAPI' | translate }}</h5>
-        <button type="button" class="btn btn-default btn-md gl-tertiary pull-right p-0" aria-label="Close" (click)="closeModal()">
+        <button type="button" class="btn btn-default btn-md gl-tertiary pull-right p-0" [attr.aria-label]="'APP.BUTTON.Close' | translate" (click)="closeModal()">
           <i class="bi bi-x-lg"></i>
         </button>
       </div>
