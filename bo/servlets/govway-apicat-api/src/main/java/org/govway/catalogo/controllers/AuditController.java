@@ -45,6 +45,7 @@ import org.govway.catalogo.core.services.OrganizzazioneService;
 import org.govway.catalogo.core.services.ServizioService;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.InternalException;
+import org.govway.catalogo.exception.NotAuthorizedException;
 import org.govway.catalogo.exception.NotFoundException;
 import org.govway.catalogo.servlets.api.AuditApi;
 import org.govway.catalogo.servlets.model.AmbienteEnum;
@@ -222,6 +223,10 @@ public class AuditController implements AuditApi {
 	 */
 	private void applicaVisibilita(AuditOperazioneSpecification spec, String idServizio, String idAdesione) {
 		UtenteEntity utente = this.coreAuthorization.getUtenteSessione();
+		if(utente == null) {
+			// con l'accesso anonimo abilitato l'utente di sessione puo` mancare: il registro non e` consultabile
+			throw new NotAuthorizedException(ErrorCode.AUT_403);
+		}
 		if(this.coreAuthorization.isAdmin(utente) || this.coreAuthorization.isCoordinatore(utente)) {
 			return;
 		}
