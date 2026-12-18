@@ -18,7 +18,7 @@
 -->
 @if (!image) {
   <div class="box-message-container">
-    <span class="material-icons-outlined" [ngStyle]="{'height': sizePx, 'width': sizePx, 'font-size': sizePx }">{{ icon }}</span>
+    <span class="material-icons-outlined" aria-hidden="true" [ngStyle]="{'height': sizePx, 'width': sizePx, 'font-size': sizePx }">{{ icon }}</span>
     <span class="mt-3">{{ message }}</span>
   </div>
 }

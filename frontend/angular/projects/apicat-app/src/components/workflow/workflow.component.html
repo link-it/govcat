@@ -38,7 +38,7 @@
                   <i class="bi bi-backspace"></i>
                 </div>
                 <div class="gl-new-dropdown-item-text-wrapper">
-                  <p class="gl-new-dropdown-item-text-primary">{{'APP.WORKFLOW.MENU.BACK.' + _cambioStato.stato_precedente.nome | translate}}</p>
+                  <span class="gl-new-dropdown-item-text-primary">{{'APP.WORKFLOW.MENU.BACK.' + _cambioStato.stato_precedente.nome | translate}}</span>
                 </div>
               </button>
             </li>
@@ -55,7 +55,7 @@
                   <i class="bi bi-arrow-right-square"></i>
                 </div>
                 <div class="gl-new-dropdown-item-text-wrapper">
-                  <p class="gl-new-dropdown-item-text-primary">{{'APP.WORKFLOW.MENU.' + _cambioStato.stato_successivo.nome | translate}}</p>
+                  <span class="gl-new-dropdown-item-text-primary">{{'APP.WORKFLOW.MENU.' + _cambioStato.stato_successivo.nome | translate}}</span>
                 </div>
               </button>
             </li>
@@ -78,7 +78,7 @@
                     }
                   </div>
                   <div class="gl-new-dropdown-item-text-wrapper">
-                    <p class="gl-new-dropdown-item-text-primary">{{ 'APP.WORKFLOW.MENU.' + status.nome | translate }}</p>
+                    <span class="gl-new-dropdown-item-text-primary">{{ 'APP.WORKFLOW.MENU.' + status.nome | translate }}</span>
                   </div>
                 </button>
               </li>
@@ -95,7 +95,7 @@
                 <i class="bi bi-archive"></i>
               </div>
               <div class="gl-new-dropdown-item-text-wrapper">
-                <p class="gl-new-dropdown-item-text-primary">{{ 'APP.WORKFLOW.MENU.' + _statoArchiviato.nome | translate }}</p>
+                <span class="gl-new-dropdown-item-text-primary">{{ 'APP.WORKFLOW.MENU.' + _statoArchiviato.nome | translate }}</span>
               </div>
             </button>
             @if (!canArchiviare()) {
@@ -114,7 +114,7 @@
                 <i class="bi bi-arrow-left-square"></i>
               </div>
               <div class="gl-new-dropdown-item-text-wrapper">
-                <p class="gl-new-dropdown-item-text-primary">{{ 'APP.WORKFLOW.MENU.' + _previousStatus.nome | translate }}</p>
+                <span class="gl-new-dropdown-item-text-primary">{{ 'APP.WORKFLOW.MENU.' + _previousStatus.nome | translate }}</span>
               </div>
             </button>
           </li>
@@ -134,7 +134,7 @@
                   <i class="bi bi-clock-history"></i>
                 </div>
                 <div class="gl-new-dropdown-item-text-wrapper">
-                  <p class="gl-new-dropdown-item-text-primary">{{ 'APP.WORKFLOW.STORICO.Voce' | translate }}</p>
+                  <span class="gl-new-dropdown-item-text-primary">{{ 'APP.WORKFLOW.STORICO.Voce' | translate }}</span>
                 </div>
               </button>
             </li>

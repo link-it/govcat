@@ -802,10 +802,24 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     margin: -4px -6px;
     padding: 4px 6px;
   }
+  // Il pulsante nel titolo apre e chiude il gruppo; il suo clic risale all'intestazione,
+  // che risponde anche al clic del mouse fuori dal titolo.
+  .lnk-ref-group-toggle {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
   // Hover (rev. 4.11): solo il chevron si evidenzia, non l'header.
-  .lnk-ref-group-hd:focus-visible {
+  .lnk-ref-group-toggle:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--accent);
+    box-shadow: 0 0 0 2px var(--accent);
   }
   // Titolo h3 (ordine dei titoli) con la resa compatta del gruppo
   .lnk-ref-group-hd :is(h3, h4) {

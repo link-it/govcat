@@ -56,7 +56,7 @@
                     <li class="gl-new-dropdown-item">
                       <button type="button" class="dropdown-item d-flex align-items-center justify-content-between" (click)="_showGeneralInformationsPDND()">
                         <div class="gl-new-dropdown-item-text-wrapper">
-                          <p class="gl-new-dropdown-item-text-primary">{{ 'APP.SERVICES.MENU.PDNDGeneralInformations' | translate }}</p>
+                          <span class="gl-new-dropdown-item-text-primary">{{ 'APP.SERVICES.MENU.PDNDGeneralInformations' | translate }}</span>
                         </div>
                         @if (!(_updateMapper | mapper:_canShowPDNDActionsMapper)) {
                           <i class="bi bi-exclamation-triangle-fill text-warning ms-2" [tooltip]="'APP.SERVICES.PDND_ALERT.IconTooltip' | translate" container="body"></i>
@@ -66,7 +66,7 @@
                     <li class="gl-new-dropdown-item">
                       <button type="button" class="dropdown-item d-flex align-items-center justify-content-between" (click)="_showPDND()">
                         <div class="gl-new-dropdown-item-text-wrapper">
-                          <p class="gl-new-dropdown-item-text-primary">{{ 'APP.SERVICES.MENU.PDNDUsers' | translate }}</p>
+                          <span class="gl-new-dropdown-item-text-primary">{{ 'APP.SERVICES.MENU.PDNDUsers' | translate }}</span>
                         </div>
                         @if (!(_updateMapper | mapper:_canShowPDNDActionsMapper)) {
                           <i class="bi bi-exclamation-triangle-fill text-warning ms-2" [tooltip]="'APP.SERVICES.PDND_ALERT.IconTooltip' | translate" container="body"></i>
@@ -122,7 +122,7 @@
                           <i class="bi bi-download"></i>
                         </div>
                         <div class="gl-new-dropdown-item-text-wrapper">
-                          <p class="gl-new-dropdown-item-text-primary">{{ 'APP.MENU.ApiDescriptor' | translate }}</p>
+                          <span class="gl-new-dropdown-item-text-primary">{{ 'APP.MENU.ApiDescriptor' | translate }}</span>
                         </div>
                       </button>
                     </li>
@@ -135,7 +135,7 @@
                           <i class="bi bi-trash text-danger"></i>
                         </div>
                         <div class="gl-new-dropdown-item-text-wrapper">
-                          <p class="gl-new-dropdown-item-text-primary">{{ 'APP.MENU.DeleteApi' | translate }}</p>
+                          <span class="gl-new-dropdown-item-text-primary">{{ 'APP.MENU.DeleteApi' | translate }}</span>
                         </div>
                       </button>
                     </li>

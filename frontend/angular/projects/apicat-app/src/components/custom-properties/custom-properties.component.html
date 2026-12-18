@@ -156,10 +156,10 @@
           <!-- Pulsanti footer allineati a destra come nelle form
                client/endpoint (Cancel a sinistra, Save primary). -->
           <div class="d-flex justify-content-end gap-2 mt-3 pt-3 border-top">
-            <button aria-label="Cancel" type="button" class="btn gl-button btn-default" (click)="_onCancelEdit()">
+            <button type="button" class="btn gl-button btn-default" (click)="_onCancelEdit()">
               {{ 'APP.BUTTON.Cancel' | translate }}
             </button>
-            <button aria-label="Save" type="submit" class="gl-button btn btn-confirm" [disabled]="formGroup.invalid || _spin">
+            <button type="submit" class="gl-button btn btn-confirm" [disabled]="formGroup.invalid || _spin">
               {{ 'APP.BUTTON.Save' | translate }} @if (_spin) {
                 <span class="spinner-border spinner-border-sm ms-2"></span>
               }

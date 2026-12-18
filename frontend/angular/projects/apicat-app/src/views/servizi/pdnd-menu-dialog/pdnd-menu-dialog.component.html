@@ -31,7 +31,7 @@
                 <li class="gl-new-dropdown-item">
                   <button type="button" class="dropdown-item" [class.active]="api.id_api === selectedApiId" (click)="selectApi(api)">
                     <div class="gl-new-dropdown-item-text-wrapper">
-                      <p class="gl-new-dropdown-item-text-primary">{{ apiLabel(api) }}</p>
+                      <span class="gl-new-dropdown-item-text-primary">{{ apiLabel(api) }}</span>
                     </div>
                   </button>
                 </li>
@@ -44,7 +44,7 @@
       <span class="text-muted">{{ apiLabel(selectedApi) }}</span>
     }
   </div>
-  <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()"></button>
+  <button type="button" class="btn-close" [attr.aria-label]="'APP.BUTTON.Close' | translate" (click)="closeModal()"></button>
 </div>
 <div class="modal-body">
   @for (api of selectedApiList; track api.id_api) {

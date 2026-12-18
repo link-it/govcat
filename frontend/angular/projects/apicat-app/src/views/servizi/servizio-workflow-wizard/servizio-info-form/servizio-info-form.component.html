@@ -433,11 +433,11 @@
           <span class="ps-num">4</span>
           <div class="ps-meta">
             <span class="ps-tag">{{ 'APP.SERVICES.CREATE.SectionAdesioneTag' | translate }}</span>
-            <h3 class="ps-title">{{ 'APP.SERVICES.CREATE.SectionAdesioneTitle' | translate }}</h3>
+            <h3 class="ps-title" id="servizio-adesione-title">{{ 'APP.SERVICES.CREATE.SectionAdesioneTitle' | translate }}</h3>
             <p class="ps-desc">{{ 'APP.SERVICES.CREATE.SectionAdesioneDesc' | translate }}</p>
           </div>
         </header>
-        <div class="lnk-phase-section-body">
+        <div class="lnk-phase-section-body" role="group" aria-labelledby="servizio-adesione-title">
           @if (isEdit) {
             <div class="mb-3"><ui-input-help field="opzioni_adesione" context="SERVICE"></ui-input-help></div>
           }

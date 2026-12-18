@@ -93,18 +93,18 @@
             <span class="stat-value"> 1 </span>
           </span> -->
           @if (isEditable && !selectable) {
-            <button aria-label="Edit" type="button" class="btn btn-default btn-md gl-button btn-icon" (click)="onAction($event, 'edit', item)" [tooltip]="'APP.TOOLTIP.' + editTooltip | translate" container="body">
+            <button [attr.aria-label]="'APP.TOOLTIP.' + editTooltip | translate" type="button" class="btn btn-default btn-md gl-button btn-icon" (click)="onAction($event, 'edit', item)" [tooltip]="'APP.TOOLTIP.' + editTooltip | translate" container="body">
               <i class="bi bi-pencil"></i>
             </button>
           }
           @if (isEditable && !selectable) {
-            <button aria-label="Add" type="button" class="btn btn-default btn-md gl-button btn-icon ms-1" (click)="onAction($event, 'add', item)" [tooltip]="'APP.TOOLTIP.' + addTooltip | translate" container="body">
+            <button [attr.aria-label]="'APP.TOOLTIP.' + addTooltip | translate" type="button" class="btn btn-default btn-md gl-button btn-icon ms-1" (click)="onAction($event, 'add', item)" [tooltip]="'APP.TOOLTIP.' + addTooltip | translate" container="body">
               <i class="bi bi-plus-lg"></i>
             </button>
           }
           @if (isEditable && isRemovable && !selectable) {
             <!-- aria-disabled, non disabled: il bottone resta raggiungibile e il tooltip spiega perche` non si puo` rimuovere -->
-            <button aria-label="Remove" type="button" class="btn btn-default btn-md gl-button btn-icon ms-1" [attr.aria-disabled]="haFigli(item) || null" (click)="onRemove($event, item)" [tooltip]="((haFigli(item) && removeDisabledTooltip) ? removeDisabledTooltip : 'APP.TOOLTIP.' + removeTooltip) | translate" container="body">
+            <button [attr.aria-label]="'APP.TOOLTIP.' + removeTooltip | translate" type="button" class="btn btn-default btn-md gl-button btn-icon ms-1" [attr.aria-disabled]="haFigli(item) || null" (click)="onRemove($event, item)" [tooltip]="((haFigli(item) && removeDisabledTooltip) ? removeDisabledTooltip : 'APP.TOOLTIP.' + removeTooltip) | translate" container="body">
               <i class="bi bi-trash text-danger" [ngStyle]="{'opacity': haFigli(item) ? '0.5' : '1.0'}"></i>
             </button>
           }
