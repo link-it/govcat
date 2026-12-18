@@ -26,9 +26,9 @@
       <div class="align-self-center d-flex justify-content-end">
         <div class="d-flex justify-content-end align-items-center ms-auto text-truncate headbar-user">
           <div class="ml-auto" *ngIf="_showNotifications">
-            <button class="btn color-inherit text-uppercase fw-light" (click)="_onMenuAction(_notificationMenu)">
+            <button class="btn color-inherit text-uppercase fw-light" [attr.aria-label]="'APP.MENU.Notifications' | translate" (click)="_onMenuAction(_notificationMenu)">
               <i class="bi bi-{{ _iconbsNotifications }}" *ngIf="_iconbsNotifications"></i>
-              <span class="material-icons-outlined" *ngIf="_iconNotifications && !_iconbsNotifications">{{ _iconNotifications }}</span>
+              <span class="material-icons-outlined" aria-hidden="true" *ngIf="_iconNotifications && !_iconbsNotifications">{{ _iconNotifications }}</span>
               <span class="gl-badge badge badge-pill badge-info sm gl-ml-n2" *ngIf="_notificationsCounter > 0">{{ _notificationsCounter }}</span>
             </button>
           </div>
@@ -41,7 +41,7 @@
                 <div class="ui-menu-scroll-container position-relative">
                   <div class="ui-menu-item app-switcher-wide-item app-switcher-list-item" tabindex="-1" (click)="_onMenuAppAction(_menuShellActions)">
                     <div class="other-menu-item" role="presentation">
-                      <span class="material-icons-outlined">{{ _menuShellActions.icon }}</span>
+                      <span class="material-icons-outlined" aria-hidden="true">{{ _menuShellActions.icon }}</span>
                       <i class="bi bi-{{ _menuShellActions.icon }} symbol-icon"></i>
                       <div class="label" role="presentation">{{ _menuShellActions.title }}</div>
                     </div>
@@ -62,7 +62,7 @@
                         <ng-container *ngSwitchCase="'material'">
                           <div class="d-flex justify-content-center app-icon-image"
                             [ngStyle]="{'background-color': menu.bgColor, 'color': menu.color}">
-                            <span class="material-icons-outlined" *ngIf="menu.micon">{{ menu.micon }}</span>
+                            <span class="material-icons-outlined" aria-hidden="true" *ngIf="menu.micon">{{ menu.micon }}</span>
                           </div>
                         </ng-container>
                         <ng-container *ngSwitchCase="'svg'">
@@ -139,7 +139,7 @@
                             </div>
                             <div class="gl-new-dropdown-item-text-wrapper">
                               <div class="gl-font-weight-bold">{{ menu.title }}</div>
-                              <p class="gl-new-dropdown-item-text-primary m-0">{{ menu.subTitle }}</p>
+                              <span class="gl-new-dropdown-item-text-primary m-0">{{ menu.subTitle }}</span>
                             </div>
                           </button>
                         </li>
@@ -151,7 +151,7 @@
                               <i class="bi bi-{{ menu.icon }}"></i>
                             </div>
                             <div class="gl-new-dropdown-item-text-wrapper">
-                              <p class="gl-new-dropdown-item-text-primary">{{ menu.title }}</p>
+                              <span class="gl-new-dropdown-item-text-primary">{{ menu.title }}</span>
                             </div>
                           </button>
                           </li>

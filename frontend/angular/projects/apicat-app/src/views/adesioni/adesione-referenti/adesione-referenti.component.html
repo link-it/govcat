@@ -141,7 +141,7 @@
     <form [formGroup]="_editFormGroup" (submit)="saveModal(_editFormGroup.value)">
       <div class="modal-header pb-2">
         <h5 class="modal-title pull-left">{{ 'APP.TITLE.AddReferent' | translate }}</h5>
-        <button type="button" class="btn btn-default btn-md gl-tertiary pull-right p-0" aria-label="Close" (click)="closeModal()">
+        <button type="button" class="btn btn-default btn-md gl-tertiary pull-right p-0" [attr.aria-label]="'APP.BUTTON.Close' | translate" (click)="closeModal()">
           <i class="bi bi-x-lg"></i>
         </button>
       </div>

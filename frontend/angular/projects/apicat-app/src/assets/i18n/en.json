@@ -880,6 +880,7 @@
 			"OpenCalendar": "Open calendar",
 			"ToggleFilters": "Show or hide filters",
 			"CloseSidebar": "Close sidebar",
+			"OpenSidebar": "Open sidebar",
 			"Collapse": "Collapse",
 			"CollapseSidebar": "Collapse sidebar",
 			"Confirm": "Confirm",
@@ -3190,7 +3191,11 @@
 			"FilterFields": "Search filters",
 			"NoRecentSearches": "You don't have any recent searches",
 			"RecentSearches": "Recent searches",
-			"View": "View"
+			"View": "View",
+			"ClearSearch": "Clear search",
+			"SearchOptions": "Search options",
+			"SortAscending": "Ascending order",
+			"SortDescending": "Descending order"
 		},
 		"SERVICES": {
 			"NOTA_VETRINA": {

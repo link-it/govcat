@@ -58,7 +58,7 @@
                         <i class="bi bi-trash text-danger"></i>
                       </div>
                       <div class="gl-new-dropdown-item-text-wrapper">
-                        <p class="gl-new-dropdown-item-text-primary">{{ 'APP.MENU.DeleteTaxonomy' | translate }}</p>
+                        <span class="gl-new-dropdown-item-text-primary">{{ 'APP.MENU.DeleteTaxonomy' | translate }}</span>
                       </div>
                     </button>
                   </li>
@@ -228,10 +228,10 @@
               }
               @if (_isEdit) {
                 <div class="row-content-block footer-block">
-                  <button aria-label="Save" type="submit" class="gl-button btn btn-confirm gl-mr-2" [disabled]="_formGroup.invalid || _spin">
+                  <button type="submit" class="gl-button btn btn-confirm gl-mr-2" [disabled]="_formGroup.invalid || _spin">
                     {{ 'APP.BUTTON.Save' | translate }}
                   </button>
-                  <button aria-label="Cancel" type="button" class="btn gl-button btn-default" (click)="_onCancelEdit()">
+                  <button type="button" class="btn gl-button btn-default" (click)="_onCancelEdit()">
                     {{ 'APP.BUTTON.Cancel' | translate }}
                   </button>
                 </div>

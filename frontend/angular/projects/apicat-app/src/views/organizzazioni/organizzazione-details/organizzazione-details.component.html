@@ -47,7 +47,7 @@
                             <i class="bi bi-trash text-danger"></i>
                           </div>
                           <div class="gl-new-dropdown-item-text-wrapper">
-                            <p class="gl-new-dropdown-item-text-primary">{{ 'APP.MENU.DeleteOrganization' | translate }}</p>
+                            <span class="gl-new-dropdown-item-text-primary">{{ 'APP.MENU.DeleteOrganization' | translate }}</span>
                           </div>
                         </button>
                       </li>
@@ -208,11 +208,11 @@
             <header class="lnk-phase-section-hd">
               <div class="ps-meta">
                 <span class="ps-tag">{{ 'APP.ORGANIZATIONS.SECTION.RuoloTag' | translate }}</span>
-                <h2 class="ps-title">{{ 'APP.ORGANIZATIONS.SECTION.RuoloTitle' | translate }}</h2>
+                <h2 class="ps-title" id="organizzazione-ruolo-title">{{ 'APP.ORGANIZATIONS.SECTION.RuoloTitle' | translate }}</h2>
                 <p class="ps-desc">{{ 'APP.ORGANIZATIONS.SECTION.RuoloDesc' | translate }}</p>
               </div>
             </header>
-            <div class="lnk-phase-section-body">
+            <div class="lnk-phase-section-body" role="group" aria-labelledby="organizzazione-ruolo-title">
               <div class="form-group referente">
                 <span class="label-bold label-checkbox" aria-hidden="true">{{ 'APP.ORGANIZATIONS.LABEL.Referente' | translate }}</span>
                 @if (_isEdit) {

@@ -45,7 +45,7 @@
       <span class="" *ngIf="multiple">Multiple</span>
       <span class="" *ngIf="!multiple">Single</span>
     </button> -->
-    <button type="button" class="btn btn-default btn-md gl-tertiary pull-right p-0" aria-label="Close" (click)="closeModal()">
+    <button type="button" class="btn btn-default btn-md gl-tertiary pull-right p-0" [attr.aria-label]="'APP.BUTTON.Close' | translate" (click)="closeModal()">
       <i class="bi bi-x-lg"></i>
     </button>
   </div>

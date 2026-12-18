@@ -24,8 +24,8 @@
     <div class="breadcrumbs-container" [class.container-mobile-nav]="optional">
       @if (!hideToggleMobile) {
         <button name="button" type="button" class="toggle-mobile-nav" (click)="_onOpenSidebar()">
-          <span class="sr-only">Open sidebar</span>
-          <span class="material-icons-outlined">view_sidebar</span>
+          <span class="sr-only">{{ 'APP.BUTTON.OpenSidebar' | translate }}</span>
+          <span class="material-icons-outlined" aria-hidden="true">view_sidebar</span>
         </button>
       }
       <div class="breadcrumbs-links">
@@ -36,7 +36,7 @@
                 <a class="d-flex align-self-center align-items-center" [class]="{ 'text-decoration-none': item.url === '', 'cursor-default': item.url === '' }" [tooltip]="item.tooltip || '' | translate" container="body">
                   @if (item.icon) {
                     <span class="avatar-tile">
-                      <span class="material-icons-outlined">{{ item.icon }}</span>
+                      <span class="material-icons-outlined" aria-hidden="true">{{ item.icon }}</span>
                     </span>
                   }
                   @if (item.iconBs) {
@@ -48,7 +48,7 @@
                 </a>
                 @if (!last) {
                   <span class="breadcrumbs-list-angle">
-                    <span class="material-icons-outlined">keyboard_arrow_right</span>
+                    <span class="material-icons-outlined" aria-hidden="true">keyboard_arrow_right</span>
                   </span>
                 }
               </li>
@@ -58,7 +58,7 @@
                 <a class="group-path breadcrumb-item-text d-flex align-self-center align-items-center" [class.text-decoration-none]="item.url === ''" [class.cursor-default]="item.url === ''" [class.supports-new-tab]="item.url && item.url !== ''" [class.no-icon]="item.url && item.url !== ''" (click)="_onClick($event, item)" (auxclick)="_onClick($event, item)" [tooltip]="item.tooltip || '' | translate" container="body">
                   @if (item.icon) {
                     <span class="avatar-tile">
-                      <span class="material-icons-outlined">{{ item.icon }}</span>
+                      <span class="material-icons-outlined" aria-hidden="true">{{ item.icon }}</span>
                     </span>
                   }
                   @if (item.iconBs) {
@@ -70,7 +70,7 @@
                 </a>
                 @if (!last) {
                   <span class="breadcrumbs-list-angle">
-                    <span class="material-icons-outlined fs-5">keyboard_arrow_right</span>
+                    <span class="material-icons-outlined fs-5" aria-hidden="true">keyboard_arrow_right</span>
                   </span>
                 }
               </li>

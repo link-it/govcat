@@ -667,11 +667,11 @@
               <span class="ps-num">7</span>
               <div class="ps-meta">
                 <span class="ps-tag">{{ 'APP.SERVICES.CREATE.SectionAdesioneTag' | translate }}</span>
-                <h2 class="ps-title">{{ 'APP.SERVICES.CREATE.SectionAdesioneTitle' | translate }}</h2>
+                <h2 class="ps-title" id="servizio-adesione-title">{{ 'APP.SERVICES.CREATE.SectionAdesioneTitle' | translate }}</h2>
                 <p class="ps-desc">{{ 'APP.SERVICES.CREATE.SectionAdesioneDesc' | translate }}</p>
               </div>
             </header>
-            <div class="lnk-phase-section-body">
+            <div class="lnk-phase-section-body" role="group" aria-labelledby="servizio-adesione-title">
               <div class="mb-3"><ui-input-help field="opzioni_adesione" context="SERVICE"></ui-input-help></div>
               @if (_hasFlagConsentiNonSottoscrivibile) {
                 <div class="form-group adesione_disabilitata">

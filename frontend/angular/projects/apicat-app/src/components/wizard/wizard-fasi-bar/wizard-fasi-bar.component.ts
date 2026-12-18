@@ -21,6 +21,7 @@ import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 import { StepWizardItem } from '@app/components/wizard/wizard-step-bar/wizard-step-bar.component';
+import { onTablistKeydown } from '@app/utils/tablist-keyboard';
 
 /**
  * Stato visivo di una card-fase nella step-bar 3-fasi del nuovo layout.
@@ -253,6 +254,14 @@ export class WizardFasiBarComponent implements OnChanges {
         if (!item.clickable) { return; }
         this.stepClick.emit(item.code);
     }
+
+    /** Unica fase raggiungibile col Tab: quella visualizzata, altrimenti la prima attivabile. */
+    isTabStop(item: FasiBarItem): boolean {
+        const stop = this.items.find(i => i.clickable && this.isViewing(i)) ?? this.items.find(i => i.clickable);
+        return stop === item;
+    }
+
+    readonly onTablistKeydown = onTablistKeydown;
 
     /**
      * Risolve la label della fase via i18n usando `i18nPrefix`. Fallback

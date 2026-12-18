@@ -50,6 +50,8 @@ export interface TokenInterface {
     imports: [CommonModule, FormsModule, TranslateModule, TokenSegmentComponent]
 })
 export class SearchBarFormComponent implements OnInit, OnChanges, AfterViewInit {
+  private static _nextId = 0;
+  readonly _queryId: string = `search-bar-query-${SearchBarFormComponent._nextId++}`;
   @Input() showHistory: boolean = true;
   @Input() historyStore: string = '';
   @Input() showSearch: boolean = true;
@@ -80,6 +82,11 @@ export class SearchBarFormComponent implements OnInit, OnChanges, AfterViewInit 
   _tokens: any[] = [];
 
   _placeholder: string = '';
+
+  /** Etichetta del campo di ricerca: il segnaposto senza i puntini finali, che sparisce quando si scrive. */
+  get _queryLabel(): string {
+    return (this.placeholder || '').replace(/[.…\s]+$/, '');
+  }
 
   _history: any = {};
   _historyCount: number = 3;

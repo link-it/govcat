@@ -1,3 +1,15 @@
+2026-12-18  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Accessibilità (scansione gov-a11y 2.5.2, gate superato): etichette del dettaglio gruppo in sola
+	  lettura, segnaposto dei select disabilitati a 5,8:1, campo di ricerca e messaggio con etichetta,
+	  nomi accessibili in italiano dei pulsanti con icona (anche coerenti con il testo visibile), icone
+	  Material nascoste agli screen reader e lente di ricerca come icona Bootstrap.
+	Accessibilità: fasi del wizard e schede a pillola navigabili con le frecce (una sola scheda nel Tab),
+	  schede di transazioni, configurazioni e verifiche raggiungibili da tastiera, intestazioni dei
+	  referenti dell'adesione con pulsante nativo, voci dei menu senza paragrafi nei pulsanti, flag
+	  correlati raggruppati, scritta d'ambiente in rem.
+
 2026-12-17  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]

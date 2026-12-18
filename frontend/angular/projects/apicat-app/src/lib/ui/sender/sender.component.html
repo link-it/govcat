@@ -25,7 +25,8 @@
         <input #browse type="file" hidden (change)="__onChange($event)">
       </button>
       <div class="flex-grow-1 ">
-        <input class="form-control form-control-sm" formControlName="messaggio" [placeholder]="'APP.PLACEHOLDER.TypeMessage' | translate">
+        <label class="visually-hidden" [for]="_targetId + '-messaggio'">{{ 'APP.LABEL.Message' | translate }}</label>
+        <input class="form-control form-control-sm" [id]="_targetId + '-messaggio'" formControlName="messaggio" [placeholder]="'APP.PLACEHOLDER.TypeMessage' | translate">
       </div>
       <button class="btn btn-default btn-md btn-icon gl-button btn-default-tertiary" type="submit" [disabled]="!_formGroup.valid" [attr.aria-label]="'APP.BUTTON.Send' | translate">
         <em class="bi bi-send fs-5" aria-hidden="true"></em>

@@ -19,6 +19,7 @@
 <nav class="lnk-pill-tabs"
      [class.lnk-pill-tabs--truncate]="truncate"
      role="tablist"
+     (keydown)="onTablistKeydown($event)"
      [attr.aria-label]="ariaLabel ? (ariaLabel | translate) : null">
   <div class="lnk-pill-tabs__track">
     @for (tab of items; track tab.key) {
@@ -27,6 +28,7 @@
               class="lnk-pill-tabs__tab"
               [class.active]="active === tab.key"
               [attr.aria-selected]="active === tab.key"
+              [attr.tabindex]="isTabStop(tab.key) ? 0 : -1"
               [attr.title]="truncate ? (tab.label | translate) : null"
               (click)="select(tab.key)">
         @if (tab.icon) {

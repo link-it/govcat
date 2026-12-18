@@ -605,9 +605,14 @@ mat-list-item.mat-list-item:hover {
   color: rgba(33, 33, 33, 1);
   text-overflow: ellipsis;
   overflow: hidden;
-  font-size: 25vmin;
-  line-height: 25vmin;
+  // Dimensioni in rem, non in unità del viewport: il testo segue lo zoom del browser (WCAG 1.4.4).
+  font-size: 6rem;
+  line-height: 1;
   opacity: .035;
+
+  @media (min-width: 768px) {
+    font-size: 10rem;
+  }
 }
 @media (min-width: 992px) {
   .w-lg-50 {
@@ -680,6 +685,11 @@ $tagColorHover: #dbdbdb;
   // Contrasto del placeholder: il tema usa #999 (2,8:1).
   .ng-select-container .ng-value-container .ng-placeholder {
     color: #6c757d;
+  }
+
+  // Sul fondo grigio del select disabilitato serve un grigio più scuro (4,45:1 -> 5,8:1).
+  &.ng-select-disabled .ng-select-container .ng-value-container .ng-placeholder {
+    color: #5c636a;
   }
 
   // Placeholder che rappresenta un valore (es. "Tutti"): stesso colore del valore selezionato.

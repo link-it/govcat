@@ -22,7 +22,7 @@
   <div class="modal-content"> -->
     <div class="modal-header">
       <h5 class="modal-title">{{ title | translate }}</h5>
-      <button type="button" class="btn btn-default btn-md gl-button btn-default-tertiary" (click)="closeModal()" aria-label="Close">
+      <button type="button" class="btn btn-default btn-md gl-button btn-default-tertiary" (click)="closeModal()" [attr.aria-label]="'APP.BUTTON.Close' | translate">
         <i class="bi bi-x-lg"></i>
       </button>
     </div>
