@@ -1,3 +1,7 @@
+2026-12-18  Giovanni De Luca <giovanni.deluca@link.it>
+
+    * Rilasciata versione 2.5.2
+
 2026-12-18  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]
@@ -427,6 +431,10 @@
 	Issue 479: modifiche al database nello script di upgrade V2.5.2__upgrade.sql (rieseguibile subito
 	  prima dell'avvio della nuova versione) e nello script V2.5.2__cleanup.sql da eseguire dopo il
 	  ritiro della precedente.
+
+2026-11-27  Giovanni De Luca <giovanni.deluca@link.it>
+
+    * Rilasciata versione 2.5.1
 
 2026-11-27  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
