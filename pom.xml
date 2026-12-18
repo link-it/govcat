@@ -1318,6 +1318,9 @@
 							<!-- esbuild (build-time, via vite/@angular/build): path traversal dev server Windows non applicabile; fix 0.28.1 fuori dal range ^0.27 di vite -->
 							<suppressionFile>
 								${owasp.dir}/suppression/esbuild.xml</suppressionFile>
+							<!-- DOMPurify incluso in swagger-ui-dist: bypass SAFE_FOR_TEMPLATES non applicabile (opzione non usata); nessuna versione di swagger-ui-dist con DOMPurify >= 3.5.0 -->
+							<suppressionFile>
+								${owasp.dir}/suppression/dompurify-swagger-ui.xml</suppressionFile>
 							<!-- httpcore 4.x: falso positivo CPE, CVE-2026-54399/54428 riguardano solo il ramo 5.x (httpcore5); 4.4.16 e' l'ultima 4.4.x -->
 							<suppressionFile>
 								${owasp.dir}/suppression/CVE-2026-54399-54428-httpcore4.xml</suppressionFile>
