@@ -1156,6 +1156,7 @@
 				"Private": "privato",
 				"Public": "pubblico",
 				"ReferentSubject": "Soggetto referente (default)",
+				"ReferentSubjectSingle": "Soggetto referente",
 				"Reserved": "riservato",
 				"SkipCollaudo": "Consenti di saltare il collaudo",
 				"SoloDeprecati": "Solo deprecati",

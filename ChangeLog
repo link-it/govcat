@@ -1,3 +1,9 @@
+2026-12-19  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 479: nel dominio l'etichetta "Soggetto referente" perde "(default)" quando "Altri soggetti" è
+	  nascosto (organizzazione con un solo soggetto; in vista dominio senza altri soggetti).
+
 2026-12-18  Giovanni De Luca <giovanni.deluca@link.it>
 
     * Rilasciata versione 2.5.2
