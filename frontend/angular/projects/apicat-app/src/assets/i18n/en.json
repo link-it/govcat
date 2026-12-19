@@ -1156,6 +1156,7 @@
 				"Private": "Private",
 				"Public": "Public",
 				"ReferentSubject": "Referent subject (default)",
+				"ReferentSubjectSingle": "Referent subject",
 				"Reserved": "reserved",
 				"SkipCollaudo": "Allow skipping testing",
 				"SoloDeprecati": "Deprecated only",
