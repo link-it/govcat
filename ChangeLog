@@ -6,6 +6,17 @@
 
 2026-12-18  Giovanni De Luca <giovanni.deluca@link.it>
 
+	* [Backend]
+	Issue 489: mock PDND con dati di fantasia coerenti con l'ambiente di test standard (4 e-service: REST,
+	  SOAP, con audit e fruito da un altro ente; accordi e finalità in tutti gli stati; client e chiavi),
+	  senza riferimenti a enti reali, in v1 e v3.
+	Issue 489: mock PDND v3 con oggetti cercati per identificativo (404 se assenti), elenchi paginati con
+	  offset, limit e totale e filtrati, stato di accordi e finalità tenuto in memoria per ambiente dopo
+	  approvazione, rifiuto, sospensione e riattivazione (409 se lo stato non lo consente), operazione
+	  POST /pdnd/mock/v3/{ambiente}/_reset e interfaccia WSDL per gli e-service SOAP.
+
+2026-12-18  Giovanni De Luca <giovanni.deluca@link.it>
+
     * Rilasciata versione 2.5.2
 
 2026-12-18  Alfonso Tatarelli <alfonso.tatarelli@link.it>

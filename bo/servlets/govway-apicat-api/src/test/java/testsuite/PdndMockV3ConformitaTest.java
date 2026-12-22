@@ -25,6 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -35,11 +39,17 @@ import java.util.UUID;
 
 import org.govway.catalogo.OpenAPI2SpringBoot;
 import org.govway.catalogo.pdnd.controllers.PDNDClientV3;
+import org.govway.catalogo.pdnd.controllers.PDNDControllerMockV3Collaudo;
 import org.govway.catalogo.pdnd.controllers.PDNDMockServerV3;
+import org.govway.catalogo.servlets.model.Configurazione;
 import org.govway.catalogo.servlets.pdnd.v3.client.api.GatewayApi;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.AgreementRejection;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.PurposeRejection;
+import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Agreement;
+import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.AgreementState;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Document;
+import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Purpose;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -55,6 +65,9 @@ import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -81,11 +94,31 @@ import okhttp3.ResponseBody;
 @ActiveProfiles("test")
 public class PdndMockV3ConformitaTest {
 
-    private static final UUID ID = UUID.fromString("33333333-3333-3333-3333-333333333333");
+    private static final UUID TENANT = UUID.fromString("7e570000-0000-4000-8000-000000000002");
+    private static final UUID ESERVICE = UUID.fromString("e5e70000-0000-4000-8000-000000000001");
+    private static final UUID ESERVICE_SOAP = UUID.fromString("e5e70000-0000-4000-8000-000000000002");
+    private static final UUID DESCRITTORE = UUID.fromString("de5c0000-0000-4000-8000-000000000001");
+    private static final UUID ACCORDO_ATTIVO = UUID.fromString("a9e70000-0000-4000-8000-000000000001");
+    private static final UUID ACCORDO_IN_ATTESA = UUID.fromString("a9e70000-0000-4000-8000-000000000002");
+    private static final UUID FINALITA_ATTIVA = UUID.fromString("90e70000-0000-4000-8000-000000000001");
+    private static final UUID FINALITA_IN_ATTESA = UUID.fromString("90e70000-0000-4000-8000-000000000003");
+    private static final UUID FINALITA_PRIMA_APPROVAZIONE = UUID.fromString("90e70000-0000-4000-8000-000000000005");
+    private static final UUID CLIENT = UUID.fromString("c1e70000-0000-4000-8000-000000000001");
+    private static final String KID = "kid-esempio-01";
+    private static final String MOCK_COLLAUDO = "/pdnd/mock/v3/collaudo";
     private static final String MODEL_CLIENT_V3 = "org.govway.catalogo.servlets.pdnd.v3.model.";
 
     @Autowired
     private RequestMappingHandlerAdapter adapter;
+
+    @Autowired
+    private WebApplicationContext webApplicationContext;
+
+    @Autowired
+    private Configurazione configurazione;
+
+    @Autowired
+    private PDNDControllerMockV3Collaudo collaudo;
 
     @ParameterizedTest
     @ValueSource(strings = {"collaudo", "produzione"})
@@ -95,43 +128,62 @@ public class PdndMockV3ConformitaTest {
 
         List<ResponseEntity<?>> risposte = new ArrayList<>();
         risposte.add(server.getStatus());
-        risposte.add(server.getTenant(ID));
-        risposte.add(server.getTenants(0, 50, "c_h501", null));
-        risposte.add(server.getEService(ID));
+        risposte.add(server.getTenant(TENANT));
+        risposte.add(server.getTenants(0, 50, "c_esempio", null));
+        risposte.add(server.getTenants(50, 50, null, null));
+        risposte.add(server.getEService(ESERVICE));
+        risposte.add(server.getEService(ESERVICE_SOAP));
         risposte.add(server.getEServices(0, 50, null, null, null, null, null, null, null, null));
-        risposte.add(server.getEServiceDescriptor(ID, ID));
-        risposte.add(server.getEServiceDescriptors(ID, 0, 50, null));
-        risposte.add(server.getEServiceDescriptorDocuments(ID, ID, 0, 50));
-        risposte.add(server.getEServiceDescriptorCertifiedAttributes(ID, ID, 0, 50));
-        risposte.add(server.getEServiceDescriptorDeclaredAttributes(ID, ID, 0, 50));
-        risposte.add(server.getEServiceDescriptorVerifiedAttributes(ID, ID, 0, 50));
-        risposte.add(server.getAgreement(ID));
+        risposte.add(server.getEServiceDescriptor(ESERVICE, DESCRITTORE));
+        risposte.add(server.getEServiceDescriptors(ESERVICE, 0, 50, null));
+        risposte.add(server.getEServiceDescriptorDocuments(ESERVICE, DESCRITTORE, 0, 50));
+        risposte.add(server.getEServiceDescriptorCertifiedAttributes(ESERVICE, DESCRITTORE, 0, 50));
+        risposte.add(server.getEServiceDescriptorDeclaredAttributes(ESERVICE, DESCRITTORE, 0, 50));
+        risposte.add(server.getEServiceDescriptorVerifiedAttributes(ESERVICE, DESCRITTORE, 0, 50));
         risposte.add(server.getAgreements(0, 50, null, null, null, null, null));
-        risposte.add(server.getAgreementPurposes(ID, 50, 0));
-        risposte.add(server.getPurpose(ID));
-        risposte.add(server.getPurposeAgreement(ID));
-        risposte.add(server.getClient(ID));
-        risposte.add(server.getJWKByKid("kid"));
-        risposte.add(server.getCertifiedAttribute(ID));
-        risposte.add(server.getDeclaredAttribute(ID));
-        risposte.add(server.getVerifiedAttribute(ID));
-        risposte.add(server.approveAgreement(ID));
-        risposte.add(server.approvePurpose(ID));
-        risposte.add(server.rejectAgreement(ID, rifiuto()));
-        risposte.add(server.rejectPurpose(ID, rifiutoFinalita()));
-        risposte.add(server.suspendAgreement(ID));
-        risposte.add(server.unsuspendAgreement(ID));
-        risposte.add(server.suspendPurpose(ID));
-        risposte.add(server.unsuspendPurpose(ID));
+        // pagina vuota oltre la fine della collezione
+        risposte.add(server.getAgreements(50, 50, null, null, null, null, null));
+        risposte.add(server.getAgreementPurposes(ACCORDO_ATTIVO, 50, 0));
+        risposte.add(server.getClient(CLIENT));
+        risposte.add(server.getJWKByKid(KID));
+        risposte.add(server.getCertifiedAttribute(server.getCertifiedAttributes(0, 50).getBody().getResults().get(0).getId()));
+        risposte.add(server.getDeclaredAttribute(server.getEServiceDescriptorDeclaredAttributes(ESERVICE, DESCRITTORE, 0, 50)
+                .getBody().getResults().get(0).getAttribute().getId()));
+        risposte.add(server.getVerifiedAttribute(server.getEServiceDescriptorVerifiedAttributes(ESERVICE, DESCRITTORE, 0, 50)
+                .getBody().getResults().get(0).getAttribute().getId()));
+
+        // tutti gli accordi e tutte le finalita', in ogni stato simulato
+        for (Agreement accordo : server.getAgreements(0, 50, null, null, null, null, null).getBody().getResults()) {
+            risposte.add(server.getAgreement(accordo.getId()));
+        }
+        for (Agreement accordo : server.getAgreements(0, 50, List.of(AgreementState.ACTIVE), null, null, null, null)
+                .getBody().getResults()) {
+            for (Purpose finalita : server.getAgreementPurposes(accordo.getId(), 50, 0).getBody().getResults()) {
+                risposte.add(server.getPurpose(finalita.getId()));
+                risposte.add(server.getPurposeAgreement(finalita.getId()));
+            }
+        }
+
+        // operazioni del ciclo di vita, ognuna dallo stato che la consente
+        risposte.add(server.approveAgreement(ACCORDO_IN_ATTESA));
+        server.reset();
+        risposte.add(server.rejectAgreement(ACCORDO_IN_ATTESA, rifiuto()));
+        risposte.add(server.suspendAgreement(ACCORDO_ATTIVO));
+        risposte.add(server.unsuspendAgreement(ACCORDO_ATTIVO));
+        risposte.add(server.approvePurpose(FINALITA_IN_ATTESA));
+        risposte.add(server.rejectPurpose(FINALITA_PRIMA_APPROVAZIONE, rifiutoFinalita()));
+        risposte.add(server.suspendPurpose(FINALITA_ATTIVA));
+        risposte.add(server.unsuspendPurpose(FINALITA_ATTIVA));
+        server.reset();
 
         // attributi assegnati al fruitore e registro degli attributi certificati
-        risposte.add(server.getTenantCertifiedAttributes(ID, 0, 50));
-        risposte.add(server.getTenantDeclaredAttributes(ID, 0, 50, null));
-        risposte.add(server.getTenantVerifiedAttributes(ID, 0, 50));
-        risposte.add(server.getTenantVerifiedAttributeVerifiers(ID, ID, 0, 50));
+        risposte.add(server.getTenantCertifiedAttributes(TENANT, 0, 50));
+        risposte.add(server.getTenantDeclaredAttributes(TENANT, 0, 50, null));
+        risposte.add(server.getTenantVerifiedAttributes(TENANT, 0, 50));
+        risposte.add(server.getTenantVerifiedAttributeVerifiers(TENANT, TENANT, 0, 50));
         risposte.add(server.getCertifiedAttributes(0, 50));
-        risposte.add(server.assignTenantCertifiedAttribute(ID, null));
-        risposte.add(server.revokeTenantCertifiedAttribute(ID, ID));
+        risposte.add(server.assignTenantCertifiedAttribute(TENANT, null));
+        risposte.add(server.revokeTenantCertifiedAttribute(TENANT, TENANT));
 
         // flussi di eventi
         risposte.add(server.getEServicesEvents(50, null, null));
@@ -155,22 +207,70 @@ public class PdndMockV3ConformitaTest {
     public void ilDocumentoSimulatoELeggibileDalClientV3(String ambiente) throws Exception {
         PDNDMockServerV3 server = new PDNDMockServerV3(ambiente);
 
-        Document documento = server.getEServiceDescriptorDocuments(ID, ID, 0, 50).getBody().getResults().get(0);
-        ResponseEntity<Resource> simulata = server.downloadEServiceDescriptorDocument(ID, ID, documento.getId());
+        Document documento = server.getEServiceDescriptorDocuments(ESERVICE, DESCRITTORE, 0, 50).getBody()
+                .getResults().get(0);
+        ResponseEntity<Resource> simulata =
+                server.downloadEServiceDescriptorDocument(ESERVICE, DESCRITTORE, documento.getId());
 
         GatewayApi api = mock(GatewayApi.class);
         Call chiamata = mock(Call.class);
         when(chiamata.execute()).thenReturn(toResponse(simulata));
-        when(api.downloadEServiceDescriptorDocumentCall(ID, ID, documento.getId(), null)).thenReturn(chiamata);
+        when(api.downloadEServiceDescriptorDocumentCall(ESERVICE, DESCRITTORE, documento.getId(), null))
+                .thenReturn(chiamata);
 
         ResponseEntity<Resource> scaricato =
-                new PDNDClientV3(api).downloadEServiceDescriptorDocument(ID, ID, documento.getId());
+                new PDNDClientV3(api).downloadEServiceDescriptorDocument(ESERVICE, DESCRITTORE, documento.getId());
 
         assertEquals(documento.getName(), scaricato.getHeaders().getContentDisposition().getFilename());
         assertEquals(MediaType.parseMediaType(documento.getContentType()),
                 scaricato.getHeaders().getContentType());
         assertTrue(new String(scaricato.getBody().getInputStream().readAllBytes(), StandardCharsets.UTF_8)
                 .contains("openapi: 3.0.3"));
+    }
+
+    /**
+     * Via HTTP lo stato modificato si rilegge fino al reset del mock, e un identificativo
+     * sconosciuto ottiene un 404 con il dettaglio del problema.
+     *
+     * Il client PDND invoca il mock senza utente: senza un utente autenticato le operazioni sono
+     * consentite solo se presenti nella whitelist della vetrina, che qui include il mock.
+     */
+    @Test
+    public void loStatoDelMockSiRileggeViaHttpFinoAlReset() throws Exception {
+        MockMvc mvc = MockMvcBuilders.webAppContextSetup(this.webApplicationContext).build();
+        String accordo = MOCK_COLLAUDO + "/agreements/" + ACCORDO_IN_ATTESA;
+
+        List<String> whitelist = this.configurazione.getGenerale().getWhitelistVetrina();
+        this.configurazione.getGenerale().setWhitelistVetrina(List.of("GET /pdnd/mock/**", "POST /pdnd/mock/**"));
+        try {
+            mvc.perform(post(accordo + "/approve"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.state").value("ACTIVE"));
+            mvc.perform(get(accordo))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.state").value("ACTIVE"));
+            // una seconda approvazione non e' ammessa dallo stato
+            mvc.perform(post(accordo + "/approve"))
+                    .andExpect(status().isConflict());
+
+            mvc.perform(post(MOCK_COLLAUDO + "/_reset"))
+                    .andExpect(status().isNoContent());
+            mvc.perform(get(accordo))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.state").value("PENDING"));
+
+            mvc.perform(get(MOCK_COLLAUDO + "/agreements/" + UUID.randomUUID()))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.status").value(404));
+
+            mvc.perform(get(MOCK_COLLAUDO + "/agreements").param("offset", "0").param("limit", "2"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.results.length()").value(2))
+                    .andExpect(jsonPath("$.pagination.limit").value(2));
+        } finally {
+            this.collaudo.reset();
+            this.configurazione.getGenerale().setWhitelistVetrina(whitelist);
+        }
     }
 
     /** Traduce la risposta simulata nella risposta http che il client riceverebbe dalla PDND. */

@@ -1,1 +1,97 @@
-{"purposes":[{"id":"c6f72cd8-bd62-4315-a0fe-743332ee4946","state":"ACTIVE","throughput":100}]}
+{
+  "purposes": [
+    {
+      "id": "90e70000-0000-4000-8000-000000000001",
+      "title": "Finalità attiva - quota 1000 al giorno",
+      "state": "ACTIVE",
+      "throughput": 1000
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000002",
+      "title": "Finalità attiva - quota 100 al giorno",
+      "state": "ACTIVE",
+      "throughput": 100
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000003",
+      "title": "Finalità attiva - nuova versione in attesa di approvazione",
+      "state": "ACTIVE",
+      "throughput": 1000,
+      "waitingForApproval": {
+        "id": "90e70000-0000-4000-8000-000000000203",
+        "throughput": 5000
+      }
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000004",
+      "title": "Finalità sospesa dall'erogatore",
+      "state": "SUSPENDED",
+      "throughput": 1000,
+      "suspendedByProducer": true
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000005",
+      "title": "Finalità in attesa della prima approvazione",
+      "state": "WAITING_FOR_APPROVAL",
+      "throughput": 2000
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000006",
+      "title": "Finalità rifiutata",
+      "state": "REJECTED",
+      "throughput": 2000,
+      "rejectionReason": "La finalità dichiarata non rientra tra quelle ammesse dal disciplinare"
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000007",
+      "title": "Finalità archiviata",
+      "state": "ARCHIVED",
+      "throughput": 1000
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000008",
+      "title": "Finalità in bozza",
+      "state": "DRAFT",
+      "throughput": 100
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000009",
+      "title": "Finalità attiva - nuova versione rifiutata",
+      "state": "ACTIVE",
+      "throughput": 1000
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000010",
+      "title": "Finalità sospesa dal fruitore",
+      "state": "SUSPENDED",
+      "throughput": 1000,
+      "suspendedByConsumer": true
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000011",
+      "title": "Finalità sospesa da erogatore e fruitore",
+      "state": "SUSPENDED",
+      "throughput": 1000,
+      "suspendedByProducer": true,
+      "suspendedByConsumer": true
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000012",
+      "title": "Finalità attiva di Ente Capofila sull'e-service di Agenzia Nazionale",
+      "state": "ACTIVE",
+      "throughput": 1000
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000013",
+      "title": "Finalità attiva sull'e-service SOAP",
+      "state": "ACTIVE",
+      "throughput": 500
+    },
+    {
+      "id": "90e70000-0000-4000-8000-000000000014",
+      "title": "Finalità attiva sull'e-service con audit",
+      "state": "ACTIVE",
+      "throughput": 500
+    }
+  ]
+}

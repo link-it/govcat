@@ -1,12 +1,12 @@
-# Documento allegato simulato: copia della specifica dell'e-service "Anagrafe Comunale"
+# Documento allegato simulato: copia della specifica dell'e-service "Anagrafe Esempio REST"
 # pubblicata nell'ambiente di collaudo, utilizzata per provare il download dei documenti.
 openapi: 3.0.3
 info:
-  title: Anagrafe Comunale
+  title: Anagrafe Esempio REST
   description: Specifica allegata al descrittore dal mock PDND v3
-  version: '1'
+  version: '2'
 servers:
-  - url: https://collaudo.example.gov.it/anagrafe/v1
+  - url: https://collaudo.govway.ente-capofila.esempio.invalid/govway/rest/in/EnteCapofila-PDND/anagrafe-esempio/v2
 paths:
   /residenti/{codiceFiscale}:
     get:

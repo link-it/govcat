@@ -1,1 +1,9 @@
-{"category":"Comuni e loro Consorzi e Associazioni","externalId":{"id":"c_c573","origin":"IPA"},"id":"ba7d8059-254d-4f91-a567-82e210e20c0c","name":"Comune 1"}
+{
+  "id": "7e570000-0000-4000-8000-000000000002",
+  "externalId": {
+    "origin": "IPA",
+    "id": "c_esempio"
+  },
+  "name": "Comune di Esempio",
+  "category": "Comuni e loro Consorzi e Associazioni"
+}

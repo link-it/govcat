@@ -1,20 +1,21 @@
 {
   "results": [
     {
-      "id": "c4444444-4444-4444-4444-444444444444",
+      "id": "de5c0000-0000-4000-8000-000000000003",
       "version": "1",
-      "description": "Versione di esempio",
+      "description": "Versione pubblicata",
       "audience": [
-        "anagrafe/v1"
+        "certificati-esempio/v1"
       ],
       "voucherLifespan": 600,
       "dailyCallsPerConsumer": 1000,
-      "dailyCallsTotal": 10000,
+      "dailyCallsTotal": 100000,
       "state": "PUBLISHED",
       "agreementApprovalPolicy": "AUTOMATIC",
       "serverUrls": [
-        "https://example.gov.it/anagrafe/v1"
-      ]
+        "https://govway.ente-capofila.esempio.invalid/govway/rest/in/EnteCapofila-PDND/certificati-esempio/v1"
+      ],
+      "publishedAt": "2026-01-10T09:00:00Z"
     }
   ],
   "pagination": {

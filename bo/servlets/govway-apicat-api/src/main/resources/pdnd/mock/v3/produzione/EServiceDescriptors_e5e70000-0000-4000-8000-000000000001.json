@@ -1,0 +1,60 @@
+{
+  "results": [
+    {
+      "id": "de5c0000-0000-4000-8000-000000000101",
+      "version": "1",
+      "description": "Prima versione, deprecata",
+      "audience": [
+        "anagrafe-esempio/v1"
+      ],
+      "voucherLifespan": 600,
+      "dailyCallsPerConsumer": 1000,
+      "dailyCallsTotal": 100000,
+      "state": "DEPRECATED",
+      "agreementApprovalPolicy": "MANUAL",
+      "serverUrls": [
+        "https://govway.ente-capofila.esempio.invalid/govway/rest/in/EnteCapofila-PDND/anagrafe-esempio/v1"
+      ],
+      "publishedAt": "2025-06-10T09:00:00Z",
+      "deprecatedAt": "2026-01-10T09:00:00Z"
+    },
+    {
+      "id": "de5c0000-0000-4000-8000-000000000001",
+      "version": "2",
+      "description": "Versione pubblicata",
+      "audience": [
+        "anagrafe-esempio/v2"
+      ],
+      "voucherLifespan": 600,
+      "dailyCallsPerConsumer": 1000,
+      "dailyCallsTotal": 100000,
+      "state": "PUBLISHED",
+      "agreementApprovalPolicy": "MANUAL",
+      "serverUrls": [
+        "https://govway.ente-capofila.esempio.invalid/govway/rest/in/EnteCapofila-PDND/anagrafe-esempio/v2"
+      ],
+      "publishedAt": "2026-01-10T09:00:00Z"
+    },
+    {
+      "id": "de5c0000-0000-4000-8000-000000000103",
+      "version": "3",
+      "description": "Nuova versione in bozza",
+      "audience": [
+        "anagrafe-esempio/v3"
+      ],
+      "voucherLifespan": 600,
+      "dailyCallsPerConsumer": 1000,
+      "dailyCallsTotal": 100000,
+      "state": "DRAFT",
+      "agreementApprovalPolicy": "MANUAL",
+      "serverUrls": [
+        "https://govway.ente-capofila.esempio.invalid/govway/rest/in/EnteCapofila-PDND/anagrafe-esempio/v3"
+      ]
+    }
+  ],
+  "pagination": {
+    "offset": 0,
+    "limit": 50,
+    "totalCount": 3
+  }
+}

@@ -73,6 +73,7 @@ import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Tenants;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.VerifiedAttribute;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
 
 @PdndMockV3ControllerCollaudo
 public class PDNDControllerMockV3Collaudo implements GatewayApi {
@@ -81,6 +82,16 @@ public class PDNDControllerMockV3Collaudo implements GatewayApi {
 
 	public PDNDControllerMockV3Collaudo() {
 		this.server = new PDNDMockServerV3("collaudo");
+	}
+
+	/**
+	 * Riporta accordi e finalita' del mock allo stato iniziale, senza riavviare l'applicazione.
+	 * Operazione propria del mock, non prevista dall'API PDND.
+	 */
+	@PostMapping("/_reset")
+	public ResponseEntity<Void> reset() {
+		this.server.reset();
+		return ResponseEntity.noContent().build();
 	}
 
 	@Override

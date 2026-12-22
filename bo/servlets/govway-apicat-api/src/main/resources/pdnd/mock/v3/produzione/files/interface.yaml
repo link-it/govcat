@@ -1,10 +1,10 @@
 openapi: 3.0.3
 info:
-  title: Anagrafe Comunale
+  title: Anagrafe Esempio REST
   description: Interfaccia simulata dell'e-service esposto dal mock PDND v3
-  version: '1'
+  version: '2'
 servers:
-  - url: https://example.gov.it/anagrafe/v1
+  - url: https://govway.ente-capofila.esempio.invalid/govway/rest/in/EnteCapofila-PDND/anagrafe-esempio/v2
 paths:
   /residenti/{codiceFiscale}:
     get:

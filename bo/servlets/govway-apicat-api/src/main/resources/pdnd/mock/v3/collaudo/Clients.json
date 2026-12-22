@@ -1,0 +1,23 @@
+[
+  {
+    "id": "c1e70000-0000-4000-8000-000000000001",
+    "consumerId": "7e570000-0000-4000-8000-000000000002",
+    "name": "Client PDND Comune di Esempio",
+    "description": "Client PDND di Comune di Esempio",
+    "createdAt": "2026-01-15T09:30:00Z"
+  },
+  {
+    "id": "c1e70000-0000-4000-8000-000000000002",
+    "consumerId": "7e570000-0000-4000-8000-000000000003",
+    "name": "Client PDND Ente Aderente",
+    "description": "Client PDND di Ente Aderente",
+    "createdAt": "2026-01-15T09:30:00Z"
+  },
+  {
+    "id": "c1e70000-0000-4000-8000-000000000003",
+    "consumerId": "7e570000-0000-4000-8000-000000000001",
+    "name": "Client PDND Ente Capofila",
+    "description": "Client PDND di Ente Capofila, fruitore dell'e-service di Agenzia Nazionale",
+    "createdAt": "2026-01-15T09:30:00Z"
+  }
+]

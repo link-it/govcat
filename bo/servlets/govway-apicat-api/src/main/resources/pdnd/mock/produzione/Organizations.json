@@ -1,0 +1,101 @@
+[
+  {
+    "id": "7e570000-0000-4000-8000-000000000001",
+    "externalId": {
+      "origin": "IPA",
+      "id": "ente_capofila"
+    },
+    "name": "Ente Capofila",
+    "category": "Comuni e loro Consorzi e Associazioni"
+  },
+  {
+    "id": "7e570000-0000-4000-8000-000000000002",
+    "externalId": {
+      "origin": "IPA",
+      "id": "c_esempio"
+    },
+    "name": "Comune di Esempio",
+    "category": "Comuni e loro Consorzi e Associazioni"
+  },
+  {
+    "id": "7e570000-0000-4000-8000-000000000003",
+    "externalId": {
+      "origin": "IPA",
+      "id": "ente_aderente"
+    },
+    "name": "Ente Aderente",
+    "category": "Comuni e loro Consorzi e Associazioni"
+  },
+  {
+    "id": "7e570000-0000-4000-8000-000000000004",
+    "externalId": {
+      "origin": "IPA",
+      "id": "ag_naz_esempio"
+    },
+    "name": "Agenzia Nazionale Esempio",
+    "category": "Agenzie Fiscali"
+  },
+  {
+    "id": "7e570000-0000-4000-8000-000000000005",
+    "externalId": {
+      "origin": "IPA",
+      "id": "p_esempio"
+    },
+    "name": "Provincia di Esempio",
+    "category": "Province e loro Consorzi e Associazioni"
+  },
+  {
+    "id": "7e570000-0000-4000-8000-000000000006",
+    "externalId": {
+      "origin": "IPA",
+      "id": "cons_esempio"
+    },
+    "name": "Consorzio Esempio",
+    "category": "Comuni e loro Consorzi e Associazioni"
+  },
+  {
+    "id": "7e570000-0000-4000-8000-000000000007",
+    "externalId": {
+      "origin": "IPA",
+      "id": "asl_esempio"
+    },
+    "name": "Azienda Sanitaria Esempio",
+    "category": "Aziende Sanitarie Locali"
+  },
+  {
+    "id": "7e570000-0000-4000-8000-000000000008",
+    "externalId": {
+      "origin": "IPA",
+      "id": "ist_esempio"
+    },
+    "name": "Istituto Scolastico Esempio",
+    "category": "Istituti di Istruzione Statale di Ogni Ordine e Grado"
+  },
+  {
+    "id": "7e570000-0000-4000-8000-000000000009",
+    "externalId": {
+      "origin": "IPA",
+      "id": "univ_esempio"
+    },
+    "name": "Università Esempio",
+    "category": "Università e Istituti di Istruzione Universitaria Pubblici"
+  },
+  {
+    "id": "7e570000-0000-4000-8000-000000000010",
+    "externalId": {
+      "origin": "IPA",
+      "id": "gsp_esempio"
+    },
+    "name": "Gestore Servizi Esempio",
+    "category": "Gestori di Pubblici Servizi"
+  },
+  {
+    "id": "7e570000-0000-4000-8000-000000000011",
+    "externalId": {
+      "origin": "IPA",
+      "id": "scp_esempio"
+    },
+    "name": "Società Partecipata Esempio",
+    "category": "Società in Conto Economico Consolidato"
+  }
+]

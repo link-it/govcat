@@ -1,1 +1,6 @@
-{"id":"c6f72cd8-bd62-4315-a0fe-743332ee4946","state":"ACTIVE","throughput":100}
+{
+  "id": "90e70000-0000-4000-8000-000000000001",
+  "title": "Finalità attiva - quota 1000 al giorno",
+  "state": "ACTIVE",
+  "throughput": 1000
+}

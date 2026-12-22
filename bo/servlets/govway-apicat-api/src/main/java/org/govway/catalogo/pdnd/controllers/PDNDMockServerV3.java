@@ -23,15 +23,25 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 import org.apache.commons.io.IOUtils;
 import org.govway.catalogo.exception.BadRequestException;
+import org.govway.catalogo.exception.ConflictException;
 import org.govway.catalogo.exception.ErrorCode;
 import org.govway.catalogo.exception.InternalException;
 import org.govway.catalogo.exception.NotFoundException;
@@ -46,6 +56,7 @@ import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.EServiceEvents;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.EServiceTemplateEvents;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.KeyEvent;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.KeyEvents;
+import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Pagination;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.ProducerDelegationEvents;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.ProducerKeyEvents;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.ProducerKeychainEvents;
@@ -79,7 +90,6 @@ import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.EServiceDescriptors
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.EServiceMode;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.EServiceTechnology;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.EServices;
-import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.ExternalId;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Key;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Problem;
 import org.govway.catalogo.servlets.pdnd.v3.mockserver.model.Purpose;
@@ -97,12 +107,22 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
+import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 /**
  * Simulazione delle operazioni PDND v3 utilizzate da GovCat, analoga a {@link PDNDMockServer}
- * per l'API v1: le risposte sono lette dai file json presenti in {@code /pdnd/mock/v3/<ambiente>}.
+ * per l'API v1: i dati simulati sono letti dai file json presenti in {@code /pdnd/mock/v3/<ambiente>}.
+ *
+ * Gli oggetti sono restituiti in base al loro identificativo: un identificativo sconosciuto
+ * ottiene un 404, come nella PDND. Le collezioni sono paginate con {@code offset} e {@code limit}
+ * e applicano i filtri principali dell'API.
+ *
+ * Accordi e finalita' hanno uno stato in memoria, separato per ogni istanza (e quindi per
+ * ambiente): approvazione, rifiuto, sospensione e riattivazione lo modificano secondo le regole
+ * della PDND e le letture successive lo riflettono. Lo stato iniziale e' quello dei file e viene
+ * ripristinato da {@link #reset()} o dal riavvio dell'applicazione.
  *
  * Come nel mock v1, gli identificativi che iniziano per {@code eeeee400}, {@code eeeee404} e
  * {@code eeeee500} consentono di simulare rispettivamente un errore 400, 404 e 500.
@@ -110,6 +130,8 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 public class PDNDMockServerV3 {
 
 	private Logger logger = LoggerFactory.getLogger(PDNDMockServerV3.class);
+
+	private static final ObjectMapper MAPPER = new ObjectMapper().registerModule(new JavaTimeModule());
 
 	private String prefix = "/pdnd/mock/v3";
 	private String environment;
@@ -123,34 +145,82 @@ public class PDNDMockServerV3 {
 	/** Interfaccia simulata del descrittore, che la PDND restituisce senza metadati propri. */
 	private static final String NOME_INTERFACCIA = "interface.yaml";
 	private static final String CONTENT_TYPE_INTERFACCIA = "application/yaml";
+	private static final String NOME_INTERFACCIA_SOAP = "interface.wsdl";
+	private static final String CONTENT_TYPE_INTERFACCIA_SOAP = "application/wsdl+xml";
 
-	private Map<String, Object> files = new HashMap<>();
+	private static final String ORIGINE_IPA = "IPA";
+
+	/** Dimensione della pagina quando la richiesta non la indica. */
+	private static final int LIMITE_PREDEFINITO = 50;
+
+	/** File con gli elenchi privi di un modello di collezione nell'API v3. */
+	private static final String FILE_CLIENTS = "Clients.json";
+	private static final String FILE_KEYS = "Keys.json";
+
+	/** Risposte lette dai file: non vanno mai modificate, perche' condivise tra le richieste. */
+	private Map<String, Object> files = new ConcurrentHashMap<>();
+
+	/** Stato corrente di accordi e finalita', protetto da {@link #stato}. */
+	private final Object stato = new Object();
+	private final Map<UUID, Agreement> accordi = new LinkedHashMap<>();
+	private final Map<UUID, Purpose> finalita = new LinkedHashMap<>();
 
 	public PDNDMockServerV3(String environment) {
 		this.environment = environment;
+		reset();
 	}
 
 	private String getPrefix() {
 		return prefix + "/" + environment + "/";
 	}
 
-	private <T> T readMockResponse(Class<T> valueType) {
-		try {
-			String key = valueType.getSimpleName() + ".json";
+	/**
+	 * Riporta accordi e finalita' allo stato iniziale dei dati simulati.
+	 */
+	public void reset() {
+		synchronized(this.stato) {
+			this.accordi.clear();
+			for(Agreement accordo: elenco(readMockResponse(Agreements.class).getResults())) {
+				this.accordi.put(accordo.getId(), copia(accordo, Agreement.class));
+			}
 
+			this.finalita.clear();
+			for(Purpose purpose: elenco(readMockResponse(Purposes.class).getResults())) {
+				this.finalita.put(purpose.getId(), copia(purpose, Purpose.class));
+			}
+		}
+		this.logger.info("Stato del mock PDND v3 [{}] riportato ai dati iniziali", this.environment);
+	}
+
+	// ==================== lettura dei dati simulati ====================
+
+	private <T> T readMockResponse(Class<T> valueType) {
+		return valueType.cast(readMockResponse(valueType.getSimpleName() + ".json", MAPPER.constructType(valueType)));
+	}
+
+	/** Risposta simulata specifica di un oggetto, ad esempio i descrittori di un e-service. */
+	private <T> T readMockResponse(Class<T> valueType, String suffisso) {
+		return valueType.cast(readMockResponse(valueType.getSimpleName() + "_" + suffisso + ".json",
+				MAPPER.constructType(valueType)));
+	}
+
+	/** Elenco simulato di oggetti per cui l'API v3 non prevede un modello di collezione. */
+	@SuppressWarnings("unchecked")
+	private <T> List<T> readMockList(String key, Class<T> valueType) {
+		return (List<T>) readMockResponse(key,
+				MAPPER.getTypeFactory().constructCollectionType(List.class, valueType));
+	}
+
+	private Object readMockResponse(String key, JavaType valueType) {
+		try {
 			this.logger.debug("Cerco key: " + key);
 			if(!files.containsKey(key)) {
 				this.logger.debug("Key non trovata: " + key);
-				InputStream is = null;
-				try {
-					is = PDNDMockServerV3.class.getResourceAsStream(getPrefix() + key);
+				try(InputStream is = PDNDMockServerV3.class.getResourceAsStream(getPrefix() + key)) {
 					if(is != null) {
 						// il modello v3 utilizza OffsetDateTime: senza il modulo dedicato le date
 						// presenti nelle risposte simulate non sarebbero leggibili
-						ObjectMapper om = new ObjectMapper().registerModule(new JavaTimeModule());
-						byte[] value = IOUtils.toByteArray(is);
-
-						Object obj = om.readValue(value, valueType);
+						Object obj = MAPPER.readValue(IOUtils.toByteArray(is), valueType);
 						files.put(key, obj);
 						this.logger.debug("Key aggiunta: " + key);
 					} else {
@@ -158,17 +228,12 @@ public class PDNDMockServerV3 {
 					}
 				} catch (Exception e) {
 					this.logger.error("Errore durante la lettura della risorsa: " + e.getMessage(), e);
-					try {
-						if(is!=null) {
-							is.close();
-						}
-					} catch(IOException ex) {}
 				}
 			}
 
 			if(files.containsKey(key)) {
 				this.logger.debug("Restituisco il file: " + key);
-				return valueType.cast(files.get(key));
+				return files.get(key);
 			} else {
 				this.logger.debug("File "+key+" non trovato. Restituisco BadRequest");
 				throw new BadRequestException(ErrorCode.GEN_400);
@@ -187,7 +252,7 @@ public class PDNDMockServerV3 {
 		}
 
 		if(id.startsWith("eeeee404")) {
-			throw new NotFoundException(ErrorCode.GEN_404);
+			throw new NotFoundException(ErrorCode.GEN_404, Map.of("risorsa", id));
 		}
 
 		if(id.startsWith("eeeee500")) {
@@ -200,13 +265,115 @@ public class PDNDMockServerV3 {
 		checkInput(id.toString());
 	}
 
-	/**
-	 * Le collezioni simulate contengono una sola pagina: le richieste successive alla prima
-	 * restituiscono un risultato vuoto.
-	 */
-	private boolean isPrimaPagina(Integer offset) {
-		return offset == null || offset.intValue() == 0;
+	private static <T> List<T> elenco(List<T> elementi) {
+		return elementi != null ? elementi : List.of();
 	}
+
+	private static <T, K> Optional<T> cerca(List<T> elementi, Function<T, K> chiave, K valore) {
+		return elenco(elementi).stream().filter(e -> Objects.equals(chiave.apply(e), valore)).findFirst();
+	}
+
+	private static NotFoundException nonTrovato(String risorsa, Object id) {
+		return new NotFoundException(ErrorCode.GEN_404, Map.of("risorsa", risorsa + " [" + id + "]"));
+	}
+
+	/** Un filtro non valorizzato non esclude alcun elemento. */
+	private static <T> boolean ammesso(List<T> filtro, T valore) {
+		return filtro == null || filtro.isEmpty() || filtro.contains(valore);
+	}
+
+	private static <T> boolean ammesso(T filtro, T valore) {
+		return filtro == null || filtro.equals(valore);
+	}
+
+	private static boolean isVero(Boolean valore) {
+		return Boolean.TRUE.equals(valore);
+	}
+
+	private static OffsetDateTime adesso() {
+		return OffsetDateTime.now(ZoneOffset.UTC);
+	}
+
+	/**
+	 * Copia un oggetto prima di restituirlo o di modificarlo: i dati letti dai file e lo stato
+	 * corrente non devono essere alterati dai chiamanti, ne' esposti a modifiche concorrenti.
+	 */
+	private static <T> T copia(T risposta, Class<T> valueType) {
+		return MAPPER.convertValue(risposta, valueType);
+	}
+
+	// ==================== paginazione ====================
+
+	/**
+	 * Pagina richiesta di una collezione, come la restituisce la PDND: un offset oltre la fine
+	 * produce una pagina vuota.
+	 */
+	private static <T> List<T> pagina(List<T> elementi, Integer offset, Integer limit) {
+		int inizio = offset != null ? offset : 0;
+		int dimensione = limit != null ? limit : LIMITE_PREDEFINITO;
+		if(inizio < 0 || dimensione < 1) {
+			throw new BadRequestException(ErrorCode.GEN_400_REQUEST);
+		}
+
+		if(inizio >= elementi.size()) {
+			return new ArrayList<>();
+		}
+		return new ArrayList<>(elementi.subList(inizio, Math.min(elementi.size(), inizio + dimensione)));
+	}
+
+	private static Pagination paginazione(Integer offset, Integer limit, int totale) {
+		Pagination paginazione = new Pagination();
+		paginazione.setOffset(offset != null ? offset : 0);
+		paginazione.setLimit(limit != null ? limit : LIMITE_PREDEFINITO);
+		paginazione.setTotalCount(totale);
+		return paginazione;
+	}
+
+	// ==================== oggetti simulati per identificativo ====================
+
+	private EService eservice(UUID eserviceId) {
+		return cerca(readMockResponse(EServices.class).getResults(), EService::getId, eserviceId)
+				.orElseThrow(() -> nonTrovato("e-service", eserviceId));
+	}
+
+	private List<EServiceDescriptor> descrittori(UUID eserviceId) {
+		eservice(eserviceId);
+		return elenco(readMockResponse(EServiceDescriptors.class, eserviceId.toString()).getResults());
+	}
+
+	private EServiceDescriptor descrittore(UUID eserviceId, UUID descriptorId) {
+		return cerca(descrittori(eserviceId), EServiceDescriptor::getId, descriptorId)
+				.orElseThrow(() -> nonTrovato("descrittore", descriptorId));
+	}
+
+	private Tenant tenant(UUID tenantId) {
+		return cerca(readMockResponse(Tenants.class).getResults(), Tenant::getId, tenantId)
+				.orElseThrow(() -> nonTrovato("tenant", tenantId));
+	}
+
+	/** Da invocare con il lock dello stato. */
+	private Agreement accordo(UUID agreementId) {
+		Agreement accordo = this.accordi.get(agreementId);
+		if(accordo == null) {
+			throw nonTrovato("accordo", agreementId);
+		}
+		return accordo;
+	}
+
+	/** Da invocare con il lock dello stato. */
+	private Purpose finalita(UUID purposeId) {
+		Purpose purpose = this.finalita.get(purposeId);
+		if(purpose == null) {
+			throw nonTrovato("finalita'", purposeId);
+		}
+		return purpose;
+	}
+
+	private static ConflictException statoNonAmmesso(String dettagli) {
+		return new ConflictException(ErrorCode.GEN_409_STATE, Map.of("dettagli", dettagli));
+	}
+
+	// ==================== operazioni ====================
 
 	public ResponseEntity<Problem> getStatus() {
 		return ResponseEntity.ok(readMockResponse(Problem.class));
@@ -218,47 +385,83 @@ public class PDNDMockServerV3 {
 
 	public ResponseEntity<Agreement> getAgreement(UUID agreementId) {
 		checkInput(agreementId);
-		return ResponseEntity.ok(readMockResponseAgreement(agreementId));
+		synchronized(this.stato) {
+			return ResponseEntity.ok(copia(accordo(agreementId), Agreement.class));
+		}
 	}
 
 	public ResponseEntity<Agreements> getAgreements(Integer offset, Integer limit, List<AgreementState> states,
 			List<UUID> producerIds, List<UUID> consumerIds, List<UUID> descriptorIds, List<UUID> eserviceIds) {
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new Agreements());
+		List<Agreement> filtrati = new ArrayList<>();
+		synchronized(this.stato) {
+			for(Agreement accordo: this.accordi.values()) {
+				if(ammesso(states, accordo.getState()) && ammesso(producerIds, accordo.getProducerId())
+						&& ammesso(consumerIds, accordo.getConsumerId())
+						&& ammesso(descriptorIds, accordo.getDescriptorId())
+						&& ammesso(eserviceIds, accordo.getEserviceId())) {
+					filtrati.add(copia(accordo, Agreement.class));
+				}
+			}
 		}
 
-		return ResponseEntity.ok(readMockResponse(Agreements.class));
+		return ResponseEntity.ok(new Agreements().results(pagina(filtrati, offset, limit))
+				.pagination(paginazione(offset, limit, filtrati.size())));
+	}
+
+	/**
+	 * Applica un'operazione del ciclo di vita all'accordo e restituisce lo stato risultante.
+	 * L'operazione verifica lo stato prima di modificarlo: se non e' ammessa l'accordo resta invariato.
+	 */
+	private ResponseEntity<Agreement> aggiornaAccordo(UUID agreementId, Consumer<Agreement> operazione) {
+		checkInput(agreementId);
+		synchronized(this.stato) {
+			Agreement accordo = accordo(agreementId);
+			operazione.accept(accordo);
+			accordo.setUpdatedAt(adesso());
+			return ResponseEntity.ok(copia(accordo, Agreement.class));
+		}
 	}
 
 	public ResponseEntity<Agreement> approveAgreement(UUID agreementId) {
-		checkInput(agreementId);
-
-		// le risposte simulate sono condivise tra le richieste: l'accordo approvato e' una copia,
-		// cosi' l'approvazione non altera i dati restituiti dalle chiamate successive
-		Agreement approvato = copia(readMockResponseAgreement(agreementId), Agreement.class);
-		approvato.setState(AgreementState.ACTIVE);
-
-		return ResponseEntity.ok(approvato);
+		return aggiornaAccordo(agreementId, accordo -> {
+			if(!AgreementState.PENDING.equals(accordo.getState())) {
+				throw statoNonAmmesso("l'accordo [" + agreementId + "] e' in stato " + accordo.getState()
+						+ ": solo un accordo PENDING puo' essere approvato");
+			}
+			accordo.setState(AgreementState.ACTIVE);
+		});
 	}
 
 	public ResponseEntity<Agreement> rejectAgreement(UUID agreementId, AgreementRejection agreementRejection) {
-		checkInput(agreementId);
-
-		Agreement rifiutato = copia(readMockResponseAgreement(agreementId), Agreement.class);
-		rifiutato.setState(AgreementState.REJECTED);
-		rifiutato.setRejectionReason(agreementRejection != null ? agreementRejection.getReason() : null);
-
-		return ResponseEntity.ok(rifiutato);
+		return aggiornaAccordo(agreementId, accordo -> {
+			if(!AgreementState.PENDING.equals(accordo.getState())) {
+				throw statoNonAmmesso("l'accordo [" + agreementId + "] e' in stato " + accordo.getState()
+						+ ": solo un accordo PENDING puo' essere rifiutato");
+			}
+			accordo.setState(AgreementState.REJECTED);
+			accordo.setRejectionReason(agreementRejection != null ? agreementRejection.getReason() : null);
+		});
 	}
 
+	/**
+	 * Sospensione dell'erogatore: ammessa su un accordo attivo o sospeso da altri.
+	 */
 	public ResponseEntity<Agreement> suspendAgreement(UUID agreementId) {
-		checkInput(agreementId);
-
-		Agreement sospeso = copia(readMockResponseAgreement(agreementId), Agreement.class);
-		sospeso.setState(AgreementState.SUSPENDED);
-		sospeso.setSuspendedByProducer(true);
-
-		return ResponseEntity.ok(sospeso);
+		return aggiornaAccordo(agreementId, accordo -> {
+			boolean attivo = AgreementState.ACTIVE.equals(accordo.getState());
+			boolean sospesoDaAltri = AgreementState.SUSPENDED.equals(accordo.getState())
+					&& !isVero(accordo.isSuspendedByProducer());
+			if(!attivo && !sospesoDaAltri) {
+				throw statoNonAmmesso("l'accordo [" + agreementId + "] e' in stato " + accordo.getState()
+						+ (isVero(accordo.isSuspendedByProducer()) ? " ed e' gia' sospeso dall'erogatore" : "")
+						+ ": solo un accordo ACTIVE o SUSPENDED da altri puo' essere sospeso dall'erogatore");
+			}
+			accordo.setState(AgreementState.SUSPENDED);
+			accordo.setSuspendedByProducer(true);
+			if(attivo) {
+				accordo.setSuspendedAt(adesso());
+			}
+		});
 	}
 
 	/**
@@ -266,32 +469,64 @@ public class PDNDMockServerV3 {
 	 * sospeso anche dal fruitore o dalla piattaforma, come avviene nella PDND.
 	 */
 	public ResponseEntity<Agreement> unsuspendAgreement(UUID agreementId) {
-		checkInput(agreementId);
+		return aggiornaAccordo(agreementId, accordo -> {
+			if(!AgreementState.SUSPENDED.equals(accordo.getState()) || !isVero(accordo.isSuspendedByProducer())) {
+				throw statoNonAmmesso("l'accordo [" + agreementId + "] e' in stato " + accordo.getState()
+						+ ": solo un accordo sospeso dall'erogatore puo' essere riattivato dall'erogatore");
+			}
+			accordo.setSuspendedByProducer(false);
 
-		Agreement riattivato = copia(readMockResponseAgreement(agreementId), Agreement.class);
-		riattivato.setSuspendedByProducer(false);
-
-		if(!isVero(riattivato.isSuspendedByConsumer()) && !isVero(riattivato.isSuspendedByPlatform())) {
-			riattivato.setState(AgreementState.ACTIVE);
-		}
-
-		return ResponseEntity.ok(riattivato);
+			if(!isVero(accordo.isSuspendedByConsumer()) && !isVero(accordo.isSuspendedByPlatform())) {
+				accordo.setState(AgreementState.ACTIVE);
+				accordo.setSuspendedAt(null);
+			}
+		});
 	}
 
-	public ResponseEntity<Purpose> approvePurpose(UUID purposeId) {
+	/**
+	 * Applica un'operazione del ciclo di vita alla finalita' e restituisce lo stato risultante.
+	 * L'operazione verifica lo stato prima di modificarlo: se non e' ammessa la finalita' resta invariata.
+	 */
+	private ResponseEntity<Purpose> aggiornaFinalita(UUID purposeId, Consumer<Purpose> operazione) {
 		checkInput(purposeId);
-
-		Purpose approvata = copia(readMockResponsePurpose(purposeId), Purpose.class);
-
-		// approvare significa attivare la versione in attesa, che prende il posto di quella corrente
-		PurposeVersion inAttesa = approvata.getWaitingForApprovalVersion();
-		if(inAttesa != null) {
-			inAttesa.setState(PurposeVersionState.ACTIVE);
-			approvata.setCurrentVersion(inAttesa);
-			approvata.setWaitingForApprovalVersion(null);
+		synchronized(this.stato) {
+			Purpose purpose = finalita(purposeId);
+			operazione.accept(purpose);
+			purpose.setUpdatedAt(adesso());
+			return ResponseEntity.ok(copia(purpose, Purpose.class));
 		}
+	}
 
-		return ResponseEntity.ok(approvata);
+	private static PurposeVersion versioneInAttesa(UUID purposeId, Purpose purpose, String operazione) {
+		PurposeVersion inAttesa = purpose.getWaitingForApprovalVersion();
+		if(inAttesa == null) {
+			throw statoNonAmmesso("la finalita' [" + purposeId + "] non ha una versione in attesa di approvazione da "
+					+ operazione);
+		}
+		return inAttesa;
+	}
+
+	/**
+	 * Approvare significa attivare la versione in attesa, che prende il posto di quella corrente
+	 * (archiviata dalla PDND): se la finalita' e' sospesa, la nuova versione resta sospesa.
+	 */
+	public ResponseEntity<Purpose> approvePurpose(UUID purposeId) {
+		return aggiornaFinalita(purposeId, purpose -> {
+			PurposeVersion inAttesa = versioneInAttesa(purposeId, purpose, "approvare");
+
+			OffsetDateTime adesso = adesso();
+			boolean sospesa = isVero(purpose.isSuspendedByProducer()) || isVero(purpose.isSuspendedByConsumer());
+			inAttesa.setState(sospesa ? PurposeVersionState.SUSPENDED : PurposeVersionState.ACTIVE);
+			inAttesa.setUpdatedAt(adesso);
+			if(inAttesa.getFirstActivationAt() == null) {
+				inAttesa.setFirstActivationAt(adesso);
+			}
+			if(sospesa) {
+				inAttesa.setSuspendedAt(adesso);
+			}
+			purpose.setCurrentVersion(inAttesa);
+			purpose.setWaitingForApprovalVersion(null);
+		});
 	}
 
 	/**
@@ -300,32 +535,40 @@ public class PDNDMockServerV3 {
 	 * avviene nella PDND.
 	 */
 	public ResponseEntity<Purpose> rejectPurpose(UUID purposeId, PurposeRejection purposeRejection) {
-		checkInput(purposeId);
+		return aggiornaFinalita(purposeId, purpose -> {
+			PurposeVersion inAttesa = versioneInAttesa(purposeId, purpose, "rifiutare");
 
-		Purpose rifiutata = copia(readMockResponsePurpose(purposeId), Purpose.class);
-
-		PurposeVersion inAttesa = rifiutata.getWaitingForApprovalVersion();
-		if(inAttesa != null) {
 			inAttesa.setState(PurposeVersionState.REJECTED);
 			inAttesa.setRejectionReason(purposeRejection != null ? purposeRejection.getRejectionReason() : null);
-			rifiutata.setRejectedVersion(inAttesa);
-			rifiutata.setWaitingForApprovalVersion(null);
-		}
-
-		return ResponseEntity.ok(rifiutata);
+			inAttesa.setUpdatedAt(adesso());
+			purpose.setRejectedVersion(inAttesa);
+			purpose.setWaitingForApprovalVersion(null);
+		});
 	}
 
+	/**
+	 * Sospensione dell'erogatore: agisce sulla versione corrente, attiva o sospesa dal fruitore.
+	 */
 	public ResponseEntity<Purpose> suspendPurpose(UUID purposeId) {
-		checkInput(purposeId);
-
-		Purpose sospesa = copia(readMockResponsePurpose(purposeId), Purpose.class);
-		sospesa.setSuspendedByProducer(true);
-
-		if(sospesa.getCurrentVersion() != null) {
-			sospesa.getCurrentVersion().setState(PurposeVersionState.SUSPENDED);
-		}
-
-		return ResponseEntity.ok(sospesa);
+		return aggiornaFinalita(purposeId, purpose -> {
+			PurposeVersion corrente = purpose.getCurrentVersion();
+			PurposeVersionState statoCorrente = corrente != null ? corrente.getState() : null;
+			boolean attiva = PurposeVersionState.ACTIVE.equals(statoCorrente);
+			boolean sospesaDaAltri = PurposeVersionState.SUSPENDED.equals(statoCorrente)
+					&& !isVero(purpose.isSuspendedByProducer());
+			if(!attiva && !sospesaDaAltri) {
+				throw statoNonAmmesso("la finalita' [" + purposeId + "] ha la versione corrente in stato "
+						+ statoCorrente
+						+ (isVero(purpose.isSuspendedByProducer()) ? " ed e' gia' sospesa dall'erogatore" : "")
+						+ ": solo una finalita' ACTIVE o SUSPENDED dal fruitore puo' essere sospesa dall'erogatore");
+			}
+			purpose.setSuspendedByProducer(true);
+			corrente.setState(PurposeVersionState.SUSPENDED);
+			corrente.setUpdatedAt(adesso());
+			if(attiva) {
+				corrente.setSuspendedAt(adesso());
+			}
+		});
 	}
 
 	/**
@@ -333,115 +576,160 @@ public class PDNDMockServerV3 {
 	 * sospesa anche dal fruitore, come avviene nella PDND.
 	 */
 	public ResponseEntity<Purpose> unsuspendPurpose(UUID purposeId) {
-		checkInput(purposeId);
+		return aggiornaFinalita(purposeId, purpose -> {
+			PurposeVersion corrente = purpose.getCurrentVersion();
+			if(corrente == null || !PurposeVersionState.SUSPENDED.equals(corrente.getState())
+					|| !isVero(purpose.isSuspendedByProducer())) {
+				throw statoNonAmmesso("la finalita' [" + purposeId + "] non e' sospesa dall'erogatore");
+			}
+			purpose.setSuspendedByProducer(false);
+			corrente.setUpdatedAt(adesso());
 
-		Purpose riattivata = copia(readMockResponsePurpose(purposeId), Purpose.class);
-		riattivata.setSuspendedByProducer(false);
-
-		if(riattivata.getCurrentVersion() != null && !isVero(riattivata.isSuspendedByConsumer())) {
-			riattivata.getCurrentVersion().setState(PurposeVersionState.ACTIVE);
-		}
-
-		return ResponseEntity.ok(riattivata);
+			if(!isVero(purpose.isSuspendedByConsumer())) {
+				corrente.setState(PurposeVersionState.ACTIVE);
+				corrente.setSuspendedAt(null);
+			}
+		});
 	}
 
-	private boolean isVero(Boolean valore) {
-		return Boolean.TRUE.equals(valore);
-	}
-
+	/**
+	 * Finalita' dell'accordo: quelle dello stesso fruitore sullo stesso e-service.
+	 */
 	public ResponseEntity<Purposes> getAgreementPurposes(UUID agreementId, Integer limit, Integer offset) {
 		checkInput(agreementId);
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new Purposes());
-		}
 
-		return ResponseEntity.ok(readMockResponse(Purposes.class));
-	}
-
-	public ResponseEntity<Purpose> getPurpose(UUID purposeId) {
-		checkInput(purposeId);
-		return ResponseEntity.ok(readMockResponsePurpose(purposeId));
-	}
-
-	public ResponseEntity<Agreement> getPurposeAgreement(UUID purposeId) {
-		checkInput(purposeId);
-
-		Purpose purpose = readMockResponsePurpose(purposeId);
-
-		// l'accordo di una finalita' e' quello che lega il suo fruitore all'e-service
-		Agreements agreements = readMockResponse(Agreements.class);
-		if(agreements.getResults() != null) {
-			for(Agreement agreement: agreements.getResults()) {
-				if(agreement.getConsumerId() != null && agreement.getConsumerId().equals(purpose.getConsumerId())
-						&& agreement.getEserviceId() != null && agreement.getEserviceId().equals(purpose.getEserviceId())) {
-					return ResponseEntity.ok(agreement);
+		List<Purpose> filtrate = new ArrayList<>();
+		synchronized(this.stato) {
+			Agreement accordo = accordo(agreementId);
+			for(Purpose purpose: this.finalita.values()) {
+				if(Objects.equals(purpose.getConsumerId(), accordo.getConsumerId())
+						&& Objects.equals(purpose.getEserviceId(), accordo.getEserviceId())) {
+					filtrate.add(copia(purpose, Purpose.class));
 				}
 			}
 		}
 
-		return ResponseEntity.ok(readMockResponse(Agreement.class));
+		return ResponseEntity.ok(new Purposes().results(pagina(filtrate, offset, limit))
+				.pagination(paginazione(offset, limit, filtrate.size())));
+	}
+
+	public ResponseEntity<Purpose> getPurpose(UUID purposeId) {
+		checkInput(purposeId);
+		synchronized(this.stato) {
+			return ResponseEntity.ok(copia(finalita(purposeId), Purpose.class));
+		}
+	}
+
+	/**
+	 * L'accordo di una finalita' e' quello, attivo o sospeso, che lega il suo fruitore
+	 * all'e-service, come nella PDND.
+	 */
+	public ResponseEntity<Agreement> getPurposeAgreement(UUID purposeId) {
+		checkInput(purposeId);
+
+		synchronized(this.stato) {
+			Purpose purpose = finalita(purposeId);
+			Predicate<Agreement> stessoFruitore = a -> Objects.equals(a.getConsumerId(), purpose.getConsumerId())
+					&& Objects.equals(a.getEserviceId(), purpose.getEserviceId());
+
+			return this.accordi.values().stream()
+					.filter(stessoFruitore)
+					.filter(a -> AgreementState.ACTIVE.equals(a.getState())
+							|| AgreementState.SUSPENDED.equals(a.getState()))
+					.min(Comparator.comparing(a -> AgreementState.ACTIVE.equals(a.getState()) ? 0 : 1))
+					.map(a -> ResponseEntity.ok(copia(a, Agreement.class)))
+					.orElseThrow(() -> nonTrovato("accordo della finalita'", purposeId));
+		}
 	}
 
 	public ResponseEntity<CertifiedAttribute> getCertifiedAttribute(UUID attributeId) {
 		checkInput(attributeId);
-		return ResponseEntity.ok(readMockResponse(CertifiedAttribute.class));
+		return ResponseEntity.ok(cerca(readMockResponse(CertifiedAttributes.class).getResults(),
+				CertifiedAttribute::getId, attributeId)
+				.orElseThrow(() -> nonTrovato("attributo certificato", attributeId)));
 	}
 
 	public ResponseEntity<DeclaredAttribute> getDeclaredAttribute(UUID attributeId) {
 		checkInput(attributeId);
-		return ResponseEntity.ok(readMockResponse(DeclaredAttribute.class));
+		DeclaredAttribute attributo = readMockResponse(DeclaredAttribute.class);
+		if(!Objects.equals(attributo.getId(), attributeId)) {
+			throw nonTrovato("attributo dichiarato", attributeId);
+		}
+		return ResponseEntity.ok(attributo);
 	}
 
 	public ResponseEntity<VerifiedAttribute> getVerifiedAttribute(UUID attributeId) {
 		checkInput(attributeId);
-		return ResponseEntity.ok(readMockResponse(VerifiedAttribute.class));
+		VerifiedAttribute attributo = readMockResponse(VerifiedAttribute.class);
+		if(!Objects.equals(attributo.getId(), attributeId)) {
+			throw nonTrovato("attributo verificato", attributeId);
+		}
+		return ResponseEntity.ok(attributo);
 	}
 
 	public ResponseEntity<Client> getClient(UUID clientId) {
 		checkInput(clientId);
-		return ResponseEntity.ok(readMockResponse(Client.class));
+		return ResponseEntity.ok(cerca(readMockList(FILE_CLIENTS, Client.class), Client::getId, clientId)
+				.orElseThrow(() -> nonTrovato("client", clientId)));
 	}
 
 	public ResponseEntity<EService> getEService(UUID eserviceId) {
 		checkInput(eserviceId);
-		return ResponseEntity.ok(readMockResponse(EService.class));
+		return ResponseEntity.ok(eservice(eserviceId));
 	}
 
 	public ResponseEntity<EServices> getEServices(Integer offset, Integer limit, List<UUID> producerIds,
 			List<UUID> templateIds, String name, EServiceTechnology technology, EServiceMode mode,
 			Boolean isSignalHubEnabled, Boolean isConsumerDelegable, Boolean isClientAccessDelegable) {
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new EServices());
-		}
+		String nome = name != null ? name.toLowerCase(Locale.ROOT) : null;
 
-		return ResponseEntity.ok(readMockResponse(EServices.class));
+		List<EService> filtrati = elenco(readMockResponse(EServices.class).getResults()).stream()
+				.filter(e -> ammesso(producerIds, e.getProducerId()))
+				.filter(e -> ammesso(templateIds, e.getTemplateId()))
+				.filter(e -> nome == null || (e.getName() != null && e.getName().toLowerCase(Locale.ROOT).contains(nome)))
+				.filter(e -> ammesso(technology, e.getTechnology()))
+				.filter(e -> ammesso(mode, e.getMode()))
+				.filter(e -> ammesso(isSignalHubEnabled, e.isIsSignalHubEnabled()))
+				.filter(e -> ammesso(isConsumerDelegable, e.isIsConsumerDelegable()))
+				.filter(e -> ammesso(isClientAccessDelegable, e.isIsClientAccessDelegable()))
+				.toList();
+
+		return ResponseEntity.ok(new EServices().results(pagina(filtrati, offset, limit))
+				.pagination(paginazione(offset, limit, filtrati.size())));
 	}
 
 	public ResponseEntity<EServiceDescriptor> getEServiceDescriptor(UUID eserviceId, UUID descriptorId) {
 		checkInput(eserviceId);
 		checkInput(descriptorId);
-		return ResponseEntity.ok(readMockResponse(EServiceDescriptor.class));
+		return ResponseEntity.ok(descrittore(eserviceId, descriptorId));
 	}
 
 	public ResponseEntity<EServiceDescriptors> getEServiceDescriptors(UUID eserviceId, Integer offset, Integer limit,
 			EServiceDescriptorState state) {
 		checkInput(eserviceId);
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new EServiceDescriptors());
-		}
 
-		return ResponseEntity.ok(readMockResponse(EServiceDescriptors.class));
+		List<EServiceDescriptor> filtrati = descrittori(eserviceId).stream()
+				.filter(d -> ammesso(state, d.getState()))
+				.toList();
+
+		return ResponseEntity.ok(new EServiceDescriptors().results(pagina(filtrati, offset, limit))
+				.pagination(paginazione(offset, limit, filtrati.size())));
 	}
+
+	/*
+	 * Documenti e attributi richiesti sono gli stessi per tutti i descrittori simulati, che
+	 * devono comunque esistere.
+	 */
 
 	public ResponseEntity<Documents> getEServiceDescriptorDocuments(UUID eserviceId, UUID descriptorId, Integer offset,
 			Integer limit) {
 		checkInput(eserviceId);
 		checkInput(descriptorId);
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new Documents());
-		}
+		descrittore(eserviceId, descriptorId);
 
-		return ResponseEntity.ok(readMockResponse(Documents.class));
+		List<Document> documenti = elenco(readMockResponse(Documents.class).getResults());
+		return ResponseEntity.ok(new Documents().results(pagina(documenti, offset, limit))
+				.pagination(paginazione(offset, limit, documenti.size())));
 	}
 
 	public ResponseEntity<Resource> downloadEServiceDescriptorDocument(UUID eserviceId, UUID descriptorId,
@@ -449,20 +737,24 @@ public class PDNDMockServerV3 {
 		checkInput(eserviceId);
 		checkInput(descriptorId);
 		checkInput(documentId);
+		descrittore(eserviceId, descriptorId);
 
-		Document documento = readMockResponse(Documents.class).getResults().stream()
-				.filter(d -> documentId.equals(d.getId()))
-				.findFirst()
-				.orElseThrow(() -> new NotFoundException(ErrorCode.GEN_404));
+		Document documento = cerca(readMockResponse(Documents.class).getResults(), Document::getId, documentId)
+				.orElseThrow(() -> nonTrovato("documento", documentId));
 
 		return toMultipart(documento.getId(), documento.getName(), documento.getPrettyName(),
 				documento.getContentType());
 	}
 
+	/** L'interfaccia simulata dipende dalla tecnologia dell'e-service: OpenAPI per REST, WSDL per SOAP. */
 	public ResponseEntity<Resource> downloadEServiceDescriptorInterface(UUID eserviceId, UUID descriptorId) {
 		checkInput(eserviceId);
 		checkInput(descriptorId);
+		descrittore(eserviceId, descriptorId);
 
+		if(EServiceTechnology.SOAP.equals(eservice(eserviceId).getTechnology())) {
+			return toMultipart(descriptorId, NOME_INTERFACCIA_SOAP, null, CONTENT_TYPE_INTERFACCIA_SOAP);
+		}
 		return toMultipart(descriptorId, NOME_INTERFACCIA, null, CONTENT_TYPE_INTERFACCIA);
 	}
 
@@ -541,196 +833,139 @@ public class PDNDMockServerV3 {
 		}
 	}
 
+
 	public ResponseEntity<EServiceDescriptorCertifiedAttributes> getEServiceDescriptorCertifiedAttributes(
 			UUID eserviceId, UUID descriptorId, Integer offset, Integer limit) {
 		checkInput(eserviceId);
 		checkInput(descriptorId);
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new EServiceDescriptorCertifiedAttributes());
-		}
+		descrittore(eserviceId, descriptorId);
 
-		return ResponseEntity.ok(readMockResponse(EServiceDescriptorCertifiedAttributes.class));
+		var attributi = elenco(readMockResponse(EServiceDescriptorCertifiedAttributes.class).getResults());
+		return ResponseEntity.ok(new EServiceDescriptorCertifiedAttributes().results(pagina(attributi, offset, limit))
+				.pagination(paginazione(offset, limit, attributi.size())));
 	}
 
 	public ResponseEntity<EServiceDescriptorDeclaredAttributes> getEServiceDescriptorDeclaredAttributes(
 			UUID eserviceId, UUID descriptorId, Integer offset, Integer limit) {
 		checkInput(eserviceId);
 		checkInput(descriptorId);
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new EServiceDescriptorDeclaredAttributes());
-		}
+		descrittore(eserviceId, descriptorId);
 
-		return ResponseEntity.ok(readMockResponse(EServiceDescriptorDeclaredAttributes.class));
+		var attributi = elenco(readMockResponse(EServiceDescriptorDeclaredAttributes.class).getResults());
+		return ResponseEntity.ok(new EServiceDescriptorDeclaredAttributes().results(pagina(attributi, offset, limit))
+				.pagination(paginazione(offset, limit, attributi.size())));
 	}
 
 	public ResponseEntity<EServiceDescriptorVerifiedAttributes> getEServiceDescriptorVerifiedAttributes(
 			UUID eserviceId, UUID descriptorId, Integer offset, Integer limit) {
 		checkInput(eserviceId);
 		checkInput(descriptorId);
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new EServiceDescriptorVerifiedAttributes());
-		}
+		descrittore(eserviceId, descriptorId);
 
-		return ResponseEntity.ok(readMockResponse(EServiceDescriptorVerifiedAttributes.class));
+		var attributi = elenco(readMockResponse(EServiceDescriptorVerifiedAttributes.class).getResults());
+		return ResponseEntity.ok(new EServiceDescriptorVerifiedAttributes().results(pagina(attributi, offset, limit))
+				.pagination(paginazione(offset, limit, attributi.size())));
 	}
 
 	public ResponseEntity<Key> getJWKByKid(String kid) {
 		checkInput(kid);
-		return ResponseEntity.ok(readMockResponse(Key.class));
+		return ResponseEntity.ok(readMockList(FILE_KEYS, Key.class).stream()
+				.filter(k -> k.getJwk() != null && Objects.equals(k.getJwk().getKid(), kid))
+				.findFirst()
+				.orElseThrow(() -> nonTrovato("chiave", kid)));
 	}
 
 	public ResponseEntity<Tenant> getTenant(UUID tenantId) {
 		checkInput(tenantId);
-		return ResponseEntity.ok(readMockResponseTenant(tenantId));
+		return ResponseEntity.ok(tenant(tenantId));
 	}
 
 	/**
-	 * Il mock non dispone di un registro di organizzazioni: per gli identificativi diversi da
-	 * quello della risposta simulata (ad esempio i fruitori presenti negli accordi) vengono
-	 * restituiti nome e codice IPA derivati dall'identificativo richiesto, in modo che le
-	 * organizzazioni risultino distinguibili.
+	 * Ricerca per codice IPA o per codice fiscale: i tenant simulati sono tutti censiti
+	 * sull'IPA, quindi la ricerca per codice fiscale considera i soli identificativi di altra origine.
 	 */
-	/**
-	 * Restituisce l'accordo con l'identificativo richiesto, se presente tra quelli simulati.
-	 * Un identificativo sconosciuto ottiene comunque l'accordo di default, come per gli altri
-	 * oggetti del mock.
-	 */
-	private Agreement readMockResponseAgreement(UUID agreementId) {
-		if(agreementId != null) {
-			Agreements agreements = readMockResponse(Agreements.class);
-			if(agreements.getResults() != null) {
-				for(Agreement agreement: agreements.getResults()) {
-					if(agreementId.equals(agreement.getId())) {
-						return agreement;
-					}
-				}
-			}
-		}
-
-		return readMockResponse(Agreement.class);
-	}
-
-	/**
-	 * Restituisce la finalita' con l'identificativo richiesto, se presente tra quelle simulate,
-	 * altrimenti quella di default.
-	 */
-	private Purpose readMockResponsePurpose(UUID purposeId) {
-		if(purposeId != null) {
-			Purposes purposes = readMockResponse(Purposes.class);
-			if(purposes.getResults() != null) {
-				for(Purpose purpose: purposes.getResults()) {
-					if(purposeId.equals(purpose.getId())) {
-						return purpose;
-					}
-				}
-			}
-		}
-
-		return readMockResponse(Purpose.class);
-	}
-
-	/**
-	 * Copia una risposta simulata prima di modificarla: le risposte lette dai file sono
-	 * conservate e riutilizzate, quindi non vanno alterate.
-	 */
-	private <T> T copia(T risposta, Class<T> valueType) {
-		return new ObjectMapper().registerModule(new JavaTimeModule()).convertValue(risposta, valueType);
-	}
-
-	private Tenant readMockResponseTenant(UUID tenantId) {
-		Tenant tenant = readMockResponse(Tenant.class);
-
-		if(tenantId == null || tenantId.equals(tenant.getId())) {
-			return tenant;
-		}
-
-		String suffisso = tenantId.toString().substring(0, 4);
-
-		ExternalId externalId = new ExternalId();
-		externalId.setOrigin(tenant.getExternalId() != null ? tenant.getExternalId().getOrigin() : "IPA");
-		externalId.setValue("c_" + suffisso);
-
-		Tenant fruitore = new Tenant();
-		fruitore.setId(tenantId);
-		fruitore.setExternalId(externalId);
-		fruitore.setName("Ente fruitore " + suffisso);
-		fruitore.setKind(tenant.getKind());
-		fruitore.setCreatedAt(tenant.getCreatedAt());
-
-		return fruitore;
-	}
-
 	public ResponseEntity<Tenants> getTenants(Integer offset, Integer limit, String ipACode, String taxCode) {
 		checkInput(ipACode);
 		checkInput(taxCode);
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new Tenants());
-		}
 
-		return ResponseEntity.ok(readMockResponse(Tenants.class));
+		List<Tenant> filtrati = elenco(readMockResponse(Tenants.class).getResults()).stream()
+				.filter(t -> ipACode == null || (t.getExternalId() != null
+						&& ORIGINE_IPA.equalsIgnoreCase(t.getExternalId().getOrigin())
+						&& ipACode.equals(t.getExternalId().getValue())))
+				.filter(t -> taxCode == null || (t.getExternalId() != null
+						&& !ORIGINE_IPA.equalsIgnoreCase(t.getExternalId().getOrigin())
+						&& taxCode.equals(t.getExternalId().getValue())))
+				.toList();
+
+		return ResponseEntity.ok(new Tenants().results(pagina(filtrati, offset, limit))
+				.pagination(paginazione(offset, limit, filtrati.size())));
 	}
 
 	// ==================== attributi assegnati al tenant ====================
 
+	/*
+	 * Gli attributi assegnati sono gli stessi per tutti i tenant simulati, che devono comunque esistere.
+	 */
+
 	public ResponseEntity<TenantCertifiedAttributes> getTenantCertifiedAttributes(UUID tenantId, Integer offset,
 			Integer limit) {
 		checkInput(tenantId);
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new TenantCertifiedAttributes());
-		}
+		tenant(tenantId);
 
-		return ResponseEntity.ok(readMockResponse(TenantCertifiedAttributes.class));
+		var attributi = elenco(readMockResponse(TenantCertifiedAttributes.class).getResults());
+		return ResponseEntity.ok(new TenantCertifiedAttributes().results(pagina(attributi, offset, limit))
+				.pagination(paginazione(offset, limit, attributi.size())));
 	}
 
 	public ResponseEntity<TenantDeclaredAttributes> getTenantDeclaredAttributes(UUID tenantId, Integer offset,
 			Integer limit, UUID delegationId) {
 		checkInput(tenantId);
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new TenantDeclaredAttributes());
-		}
+		tenant(tenantId);
 
-		return ResponseEntity.ok(readMockResponse(TenantDeclaredAttributes.class));
+		var attributi = elenco(readMockResponse(TenantDeclaredAttributes.class).getResults());
+		return ResponseEntity.ok(new TenantDeclaredAttributes().results(pagina(attributi, offset, limit))
+				.pagination(paginazione(offset, limit, attributi.size())));
 	}
 
 	public ResponseEntity<TenantVerifiedAttributes> getTenantVerifiedAttributes(UUID tenantId, Integer offset,
 			Integer limit) {
 		checkInput(tenantId);
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new TenantVerifiedAttributes());
-		}
+		tenant(tenantId);
 
-		return ResponseEntity.ok(readMockResponse(TenantVerifiedAttributes.class));
+		var attributi = elenco(readMockResponse(TenantVerifiedAttributes.class).getResults());
+		return ResponseEntity.ok(new TenantVerifiedAttributes().results(pagina(attributi, offset, limit))
+				.pagination(paginazione(offset, limit, attributi.size())));
 	}
 
 	public ResponseEntity<TenantVerifiedAttributeVerifiers> getTenantVerifiedAttributeVerifiers(UUID tenantId,
 			UUID attributeId, Integer offset, Integer limit) {
 		checkInput(tenantId);
 		checkInput(attributeId);
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new TenantVerifiedAttributeVerifiers());
-		}
+		tenant(tenantId);
 
-		return ResponseEntity.ok(readMockResponse(TenantVerifiedAttributeVerifiers.class));
+		var verificatori = elenco(readMockResponse(TenantVerifiedAttributeVerifiers.class).getResults());
+		return ResponseEntity.ok(new TenantVerifiedAttributeVerifiers().results(pagina(verificatori, offset, limit))
+				.pagination(paginazione(offset, limit, verificatori.size())));
 	}
 
 	public ResponseEntity<TenantCertifiedAttribute> assignTenantCertifiedAttribute(UUID tenantId,
 			TenantCertifiedAttributeSeed tenantCertifiedAttributeSeed) {
 		checkInput(tenantId);
+		tenant(tenantId);
 		return ResponseEntity.ok(readMockResponse(TenantCertifiedAttribute.class));
 	}
 
 	public ResponseEntity<TenantCertifiedAttribute> revokeTenantCertifiedAttribute(UUID tenantId, UUID attributeId) {
 		checkInput(tenantId);
 		checkInput(attributeId);
+		tenant(tenantId);
 		return ResponseEntity.ok(readMockResponse(TenantCertifiedAttribute.class));
 	}
 
 	public ResponseEntity<CertifiedAttributes> getCertifiedAttributes(Integer offset, Integer limit) {
-		if(!isPrimaPagina(offset)) {
-			return ResponseEntity.ok(new CertifiedAttributes());
-		}
-
-		return ResponseEntity.ok(readMockResponse(CertifiedAttributes.class));
+		List<CertifiedAttribute> attributi = elenco(readMockResponse(CertifiedAttributes.class).getResults());
+		return ResponseEntity.ok(new CertifiedAttributes().results(pagina(attributi, offset, limit))
+				.pagination(paginazione(offset, limit, attributi.size())));
 	}
 
 	// ==================== eventi ====================

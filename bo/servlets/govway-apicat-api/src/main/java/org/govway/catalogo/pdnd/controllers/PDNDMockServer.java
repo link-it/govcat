@@ -24,7 +24,10 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 import org.apache.commons.io.IOUtils;
 import org.govway.catalogo.exception.BadRequestException;
@@ -70,12 +73,25 @@ public class PDNDMockServer {
 		this.environment = environment;
 	}
 	
-	private Map<String, Object> files = new HashMap<>();
+	private Map<String, Object> files = new ConcurrentHashMap<>();
     private <T> T readMockResponse(Class<T> valueType) {
     	return readMockResponse(valueType, null);
     }
+    /**
+     * Le organizzazioni simulate sono restituite per identificativo; per le altre il nome e'
+     * derivato dall'identificativo, cosi' da restare distinguibili.
+     */
     private Organization readMockResponseOrganization(UUID idOrganizzazione) {
-    	Organization org = readMockResponse(Organization.class, null);
+    	Organization nota = cerca(readMockList(FILE_ORGANIZZAZIONI, Organization.class), Organization::getId,
+    			idOrganizzazione);
+    	if(nota != null) {
+    		return nota;
+    	}
+
+    	// copia: la risposta letta dal file e' condivisa tra le richieste e non va modificata
+    	Organization org = new ObjectMapper().convertValue(readMockResponse(Organization.class, null),
+    			Organization.class);
+    	org.setId(idOrganizzazione);
 
     	Map<Character, String> names = getNames();
 
@@ -95,6 +111,33 @@ public class PDNDMockServer {
         }
 
         return map;
+	}
+
+	/** File con l'elenco delle organizzazioni, privo di un modello di collezione nell'API v1. */
+	private static final String FILE_ORGANIZZAZIONI = "Organizations.json";
+
+	@SuppressWarnings("unchecked")
+	private <T> List<T> readMockList(String key, Class<T> valueType) {
+		if(!files.containsKey(key)) {
+			try(InputStream is = PDNDClient.class.getResourceAsStream(getPrefix() + key)) {
+				if(is != null) {
+					ObjectMapper om = new ObjectMapper();
+					files.put(key, om.readValue(IOUtils.toByteArray(is),
+							om.getTypeFactory().constructCollectionType(List.class, valueType)));
+				}
+			} catch(Exception e) {
+				this.logger.error("Errore durante la lettura della risorsa: " + e.getMessage(), e);
+			}
+		}
+		return files.containsKey(key) ? (List<T>) files.get(key) : List.of();
+	}
+
+	/** Restituisce l'elemento con l'identificativo richiesto, se presente. */
+	private static <T> T cerca(List<T> elementi, Function<T, UUID> id, UUID valore) {
+		if(elementi == null || valore == null) {
+			return null;
+		}
+		return elementi.stream().filter(e -> Objects.equals(id.apply(e), valore)).findFirst().orElse(null);
 	}
 
 	private <T> T readMockResponse(Class<T> valueType, String suffix) {
@@ -148,9 +191,14 @@ public class PDNDMockServer {
 	}
 
 	
+	/**
+	 * Gli oggetti simulati sono restituiti per identificativo; un identificativo sconosciuto
+	 * ottiene l'oggetto di default, come in precedenza.
+	 */
 	public ResponseEntity<Agreement> getAgreement(UUID agreementId) {
 		checkInput(agreementId);
-		return ResponseEntity.ok(readMockResponse(Agreement.class));
+		Agreement accordo = cerca(readMockResponse(Agreements.class).getAgreements(), Agreement::getId, agreementId);
+		return ResponseEntity.ok(accordo != null ? accordo : readMockResponse(Agreement.class));
 	}
 
 	
@@ -234,7 +282,8 @@ public class PDNDMockServer {
 		checkInput(eserviceId);
 		String suffix = roundTrueEservice ? "1": "0";
 		roundTrueEservice = !roundTrueEservice;
-		return ResponseEntity.ok(readMockResponse(EService.class, suffix));
+		EService eservice = cerca(readMockResponse(EServices.class, suffix).getEservices(), EService::getId, eserviceId);
+		return ResponseEntity.ok(eservice != null ? eservice : readMockResponse(EService.class, suffix));
 	}
 
 	
@@ -299,7 +348,8 @@ public class PDNDMockServer {
 	
 	public ResponseEntity<Purpose> getPurpose(UUID purposeId) {
 		checkInput(purposeId);
-		return ResponseEntity.ok(readMockResponse(Purpose.class));
+		Purpose purpose = cerca(readMockResponse(Purposes.class).getPurposes(), Purpose::getId, purposeId);
+		return ResponseEntity.ok(purpose != null ? purpose : readMockResponse(Purpose.class));
 	}
 
 	

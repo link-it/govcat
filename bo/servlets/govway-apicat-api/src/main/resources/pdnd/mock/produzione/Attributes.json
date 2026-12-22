@@ -1,1 +1,10 @@
-{"certified":[{"id":"cbddada9-ad22-42c9-bb1d-9a832e34179e","validity":"VALID"}],"declared":[],"verified":[]}
+{
+  "certified": [
+    {
+      "id": "88888888-8888-8888-8888-888888888888",
+      "validity": "VALID"
+    }
+  ],
+  "declared": [],
+  "verified": []
+}

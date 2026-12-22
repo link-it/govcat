@@ -1,4 +1,106 @@
-{"agreements":[
-{"consumerId":"a7fb7b18-302c-41f9-9df3-2d41b8d29fac","descriptorId":"cf9a6f9b-3644-4b59-bea1-fbb986546dfc","eserviceId":"3be97a09-6e97-4d85-96e8-ed36b3ff5b2f","id":"a72b8e42-ac50-4c44-a7f7-9464b0d7683e","producerId":"de85e3e5-dceb-4d41-81bf-ce5bb2992fa6","state":"PENDING"},
-{"consumerId":"ba5053ff-9b96-4ecc-b3b7-3c6a88fa9463","descriptorId":"cf9a6f9b-3644-4b59-bea1-fbb986546dfc","eserviceId":"3be97a09-6e97-4d85-96e8-ed36b3ff5b2f","id":"e08073b6-f346-445c-9bec-b8e0d9df2bb6","producerId":"de85e3e5-dceb-4d41-81bf-ce5bb2992fa6","state":"PENDING"},
-{"consumerId":"ce85e3e5-dceb-4d41-81bf-ce5bb2992fa6","descriptorId":"cf9a6f9b-3644-4b59-bea1-fbb986546dfc","eserviceId":"3be97a09-6e97-4d85-96e8-ed36b3ff5b2f","id":"df6c2bba-6288-4545-a315-48d2d7278b3c","producerId":"de85e3e5-dceb-4d41-81bf-ce5bb2992fa6","state":"ACTIVE"}]}
+{
+  "agreements": [
+    {
+      "id": "a9e70000-0000-4000-8000-000000000001",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000001",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000001",
+      "producerId": "7e570000-0000-4000-8000-000000000001",
+      "consumerId": "7e570000-0000-4000-8000-000000000002",
+      "state": "ACTIVE"
+    },
+    {
+      "id": "a9e70000-0000-4000-8000-000000000002",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000001",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000001",
+      "producerId": "7e570000-0000-4000-8000-000000000001",
+      "consumerId": "7e570000-0000-4000-8000-000000000003",
+      "state": "PENDING"
+    },
+    {
+      "id": "a9e70000-0000-4000-8000-000000000003",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000001",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000001",
+      "producerId": "7e570000-0000-4000-8000-000000000001",
+      "consumerId": "7e570000-0000-4000-8000-000000000004",
+      "state": "SUSPENDED",
+      "suspendedByProducer": true
+    },
+    {
+      "id": "a9e70000-0000-4000-8000-000000000004",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000001",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000001",
+      "producerId": "7e570000-0000-4000-8000-000000000001",
+      "consumerId": "7e570000-0000-4000-8000-000000000005",
+      "state": "REJECTED",
+      "rejectionReason": "La richiesta non riporta la finalità del trattamento dei dati richiesta dal disciplinare"
+    },
+    {
+      "id": "a9e70000-0000-4000-8000-000000000005",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000001",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000101",
+      "producerId": "7e570000-0000-4000-8000-000000000001",
+      "consumerId": "7e570000-0000-4000-8000-000000000006",
+      "state": "ARCHIVED"
+    },
+    {
+      "id": "a9e70000-0000-4000-8000-000000000006",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000001",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000001",
+      "producerId": "7e570000-0000-4000-8000-000000000001",
+      "consumerId": "7e570000-0000-4000-8000-000000000007",
+      "state": "MISSING_CERTIFIED_ATTRIBUTES"
+    },
+    {
+      "id": "a9e70000-0000-4000-8000-000000000008",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000001",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000001",
+      "producerId": "7e570000-0000-4000-8000-000000000001",
+      "consumerId": "7e570000-0000-4000-8000-000000000009",
+      "state": "SUSPENDED",
+      "suspendedByConsumer": true
+    },
+    {
+      "id": "a9e70000-0000-4000-8000-000000000009",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000001",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000001",
+      "producerId": "7e570000-0000-4000-8000-000000000001",
+      "consumerId": "7e570000-0000-4000-8000-000000000010",
+      "state": "SUSPENDED",
+      "suspendedByProducer": true,
+      "suspendedByConsumer": true
+    },
+    {
+      "id": "a9e70000-0000-4000-8000-000000000010",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000001",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000001",
+      "producerId": "7e570000-0000-4000-8000-000000000001",
+      "consumerId": "7e570000-0000-4000-8000-000000000011",
+      "state": "SUSPENDED",
+      "suspendedByPlatform": true
+    },
+    {
+      "id": "a9e70000-0000-4000-8000-000000000011",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000002",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000002",
+      "producerId": "7e570000-0000-4000-8000-000000000001",
+      "consumerId": "7e570000-0000-4000-8000-000000000002",
+      "state": "ACTIVE"
+    },
+    {
+      "id": "a9e70000-0000-4000-8000-000000000012",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000003",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000003",
+      "producerId": "7e570000-0000-4000-8000-000000000001",
+      "consumerId": "7e570000-0000-4000-8000-000000000002",
+      "state": "ACTIVE"
+    },
+    {
+      "id": "a9e70000-0000-4000-8000-000000000013",
+      "eserviceId": "e5e70000-0000-4000-8000-000000000004",
+      "descriptorId": "de5c0000-0000-4000-8000-000000000004",
+      "producerId": "7e570000-0000-4000-8000-000000000004",
+      "consumerId": "7e570000-0000-4000-8000-000000000001",
+      "state": "ACTIVE"
+    }
+  ]
+}

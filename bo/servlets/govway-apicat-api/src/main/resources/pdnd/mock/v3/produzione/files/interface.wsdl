@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Interfaccia simulata dell'e-service SOAP "Protocollo Esempio SOAP" esposto dal mock PDND v3 -->
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+		xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:tns="http://esempio.invalid/protocollo"
+		targetNamespace="http://esempio.invalid/protocollo" name="ProtocolloEsempio">
+	<wsdl:types>
+		<xsd:schema targetNamespace="http://esempio.invalid/protocollo" elementFormDefault="qualified">
+			<xsd:element name="registraDocumento">
+				<xsd:complexType>
+					<xsd:sequence>
+						<xsd:element name="oggetto" type="xsd:string"/>
+					</xsd:sequence>
+				</xsd:complexType>
+			</xsd:element>
+			<xsd:element name="registraDocumentoResponse">
+				<xsd:complexType>
+					<xsd:sequence>
+						<xsd:element name="numeroProtocollo" type="xsd:string"/>
+					</xsd:sequence>
+				</xsd:complexType>
+			</xsd:element>
+		</xsd:schema>
+	</wsdl:types>
+	<wsdl:message name="registraDocumentoRequest">
+		<wsdl:part name="parameters" element="tns:registraDocumento"/>
+	</wsdl:message>
+	<wsdl:message name="registraDocumentoResponse">
+		<wsdl:part name="parameters" element="tns:registraDocumentoResponse"/>
+	</wsdl:message>
+	<wsdl:portType name="ProtocolloEsempioPortType">
+		<wsdl:operation name="registraDocumento">
+			<wsdl:input message="tns:registraDocumentoRequest"/>
+			<wsdl:output message="tns:registraDocumentoResponse"/>
+		</wsdl:operation>
+	</wsdl:portType>
+	<wsdl:binding name="ProtocolloEsempioBinding" type="tns:ProtocolloEsempioPortType">
+		<soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+		<wsdl:operation name="registraDocumento">
+			<soap:operation soapAction="registraDocumento"/>
+			<wsdl:input><soap:body use="literal"/></wsdl:input>
+			<wsdl:output><soap:body use="literal"/></wsdl:output>
+		</wsdl:operation>
+	</wsdl:binding>
+	<wsdl:service name="ProtocolloEsempioService">
+		<wsdl:port name="ProtocolloEsempioPort" binding="tns:ProtocolloEsempioBinding">
+			<soap:address location="https://govway.ente-capofila.esempio.invalid/govway/soap/in/EnteCapofila-PDND/protocollo-esempio/v1"/>
+		</wsdl:port>
+	</wsdl:service>
+</wsdl:definitions>
