@@ -1,3 +1,9 @@
+2026-12-23  Alfonso Tatarelli <alfonso.tatarelli@link.it>
+
+	* [Frontend]
+	Issue 532: nella configurazione delle API "Nome gateway" e "Versione gateway" diventano "Nome servizio
+	  sul gateway" e "Versione servizio sul gateway"; nel soggetto resta "Nome gateway".
+
 2026-12-19  Alfonso Tatarelli <alfonso.tatarelli@link.it>
 
 	* [Frontend]
