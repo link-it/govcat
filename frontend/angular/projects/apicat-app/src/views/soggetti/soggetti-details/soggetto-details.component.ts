@@ -27,6 +27,7 @@ import { ConfigService, Tools, YesnoDialogBsComponent, COMPONENTS_IMPORTS } from
 import { UtilService } from '@app/services/utils.service';
 import { OpenAPIService } from '@app/services/openAPI.service';
 import { AuthenticationService } from '@app/services/authentication.service';
+import { configurazioneRemota$ } from '@app/guard/configurazione-remota';
 
 import { Soggetto } from './soggetto';
 import { SoggettoCreate } from './soggettoCreate';
@@ -146,12 +147,18 @@ export class SoggettoDetailsComponent implements OnInit, OnChanges, AfterContent
     private readonly authenticationService: AuthenticationService
   ) {
     this.appConfig = this.configService.getConfiguration();
-    this._soggettoConfig = this.authenticationService._getConfigModule('soggetto');
-    this._profiloGatewayAbilitato = this._soggettoConfig?.profilo_gateway_abilitato || '';
-    this._listaProfiliGateway = this._soggettoConfig?.lista_profili_gateway || this._listaProfiliGateway;
+    this._initProfiloGateway(this.authenticationService._getConfigModule('soggetto'));
   }
 
   ngOnInit() {
+    // Ricaricando la pagina la configurazione remota non è ancora disponibile nel costruttore
+    if (!Tools.Configurazione) {
+      configurazioneRemota$(this.apiService).subscribe({
+        next: (config: any) => this._initProfiloGateway(config?.soggetto),
+        error: (error: any) => console.log('Configurazione remota error', error)
+      });
+    }
+
     this._registroVisibile = registroRisorsaVisibile(this.authenticationService, 'soggetto');
     this._eliminaVisibile = this.authenticationService.hasPermission('soggetti', 'edit') && this.authenticationService.hasPermission('soggetti', 'delete');
     this._trueFalse = ['true', 'false'];
@@ -178,6 +185,12 @@ export class SoggettoDetailsComponent implements OnInit, OnChanges, AfterContent
         this._spin = false;
       }
     });
+  }
+
+  private _initProfiloGateway(soggettoConfig: any) {
+    this._soggettoConfig = soggettoConfig;
+    this._profiloGatewayAbilitato = !!soggettoConfig?.profilo_gateway_abilitato;
+    this._listaProfiliGateway = soggettoConfig?.lista_profili_gateway || this._listaProfiliGateway;
   }
 
   ngOnChanges(changes: SimpleChanges): void {

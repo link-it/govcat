@@ -162,6 +162,50 @@ describe('SoggettoDetailsComponent', () => {
   });
 
   describe('ngOnInit', () => {
+    describe('ricaricando la pagina (configurazione remota non ancora disponibile)', () => {
+      const ricarica = () => {
+        Tools.Configurazione = null;
+        mockAuthenticationService._getConfigModule.mockReturnValue(null);
+        const comp = new SoggettoDetailsComponent(
+          mockRoute, mockRouter, mockTranslate, mockModalService, mockConfigService,
+          mockTools, mockUtils, mockApiService, mockAuthenticationService
+        );
+        comp.ngOnInit();
+        return comp;
+      };
+
+      it('richiede la configurazione e abilita il profilo gateway', () => {
+        mockApiService.getList.mockReturnValue(of({
+          soggetto: { profilo_gateway_abilitato: true, lista_profili_gateway: ['ModIPA'] }
+        }));
+        const comp = ricarica();
+        expect(mockApiService.getList).toHaveBeenCalledWith('configurazione');
+        expect(comp._profiloGatewayAbilitato).toBe(true);
+        expect(comp._listaProfiliGateway).toEqual(['ModIPA']);
+      });
+
+      it('salvando conserva nome e tipo gateway', () => {
+        mockApiService.getList.mockReturnValue(of({ soggetto: { profilo_gateway_abilitato: true } }));
+        const comp = ricarica();
+        comp.__onUpdate(1, { nome: 'Ente', organizzazione: 'o1', nome_gateway: 'GW', tipo_gateway: 'ModIPA' });
+        expect(mockApiService.putElement).toHaveBeenCalledWith(
+          'soggetti', 1, expect.objectContaining({ nome_gateway: 'GW', tipo_gateway: 'ModIPA' })
+        );
+      });
+
+      it('se la richiesta fallisce usa i valori predefiniti', () => {
+        mockApiService.getList.mockReturnValue(throwError(() => new Error('500')));
+        const comp = ricarica();
+        expect(comp._profiloGatewayAbilitato).toBe(false);
+        expect(comp._listaProfiliGateway.length).toBe(5);
+      });
+    });
+
+    it('non richiede la configurazione se è già disponibile', () => {
+      component.ngOnInit();
+      expect(mockApiService.getList).not.toHaveBeenCalledWith('configurazione');
+    });
+
     it('should show the link to the operations log to the gestore only', () => {
       component.ngOnInit();
       expect(component._registroVisibile).toBe(false);
