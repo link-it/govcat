@@ -3,7 +3,7 @@
 	* [Frontend]
 	Issue 532: nella configurazione delle API "Nome gateway" e "Versione gateway" diventano "Nome servizio
 	  sul gateway" e "Versione servizio sul gateway"; nel soggetto resta "Nome gateway".
-	Soggetto: ricaricando la pagina di dettaglio la sezione "Profilo gateway" non sparisce più e il
+	Issue 533: ricaricando il dettaglio del soggetto la sezione "Profilo gateway" non sparisce più e il
 	  salvataggio conserva nome e tipo gateway.
 
 2026-12-19  Alfonso Tatarelli <alfonso.tatarelli@link.it>
